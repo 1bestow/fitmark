@@ -57,8 +57,10 @@ python -m src.motion.analyze --video demo.mp4 --exercise squat --out out/squat.j
 ```
 demo/                  单文件可交互演示页与原型（纯 HTML/CSS/JS，无构建）
 docs/                  产品设计方案、适配与性能规格、方案评审与补强建议
+scripts/               一键发布：建仓库（若不存在）+ 推送
 src/plan-engine/       训练计划引擎：剂量表、按时间反算、按历史定重量、进阶决策
 src/motion/            动线分析：视频导入 → 姿态/器械轨迹 → 几何指标 → 评分与纠正
+tests/                 动线几何与评分的离线测试
 ```
 
 ## 核心设计决策
