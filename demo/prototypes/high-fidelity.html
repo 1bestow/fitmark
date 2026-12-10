@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刻练 FitMark · 界面原型 v2</title>
+<style>
+/* ============ tokens ============ */
+:root{
+  --ink-000:#08090A; --ink-050:#0C0E10; --ink-100:#121417; --ink-150:#191D21;
+  --ink-200:#242A30; --ink-300:#343B42;
+  --paper:#F4EFE7; --paper-2:#B5AEA4; --paper-3:#7E786F;
+  --ember:#E4572E; --ember-2:#F2855C; --ember-dim:#2A1713;
+  --jade:#5C9E8E; --jade-dim:#12211E;
+  --gold:#C9A15A; --gold-dim:#221C12;
+  --clay:#A8543F;
+  --hair:rgba(244,239,231,.075);
+  --hair-2:rgba(244,239,231,.13);
+  --serif:Georgia,"Times New Roman","Songti SC",serif;
+  --sans:"PingFang SC","HarmonyOS Sans","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SF Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+html{background:#060708}
+body{
+  background:
+    radial-gradient(1100px 620px at 12% -6%, rgba(228,87,46,.075), transparent 62%),
+    radial-gradient(900px 560px at 88% 4%, rgba(92,158,142,.06), transparent 60%),
+    #060708;
+  color:var(--paper); font-family:var(--sans); line-height:1.55;
+  padding:74px 46px 130px; position:relative; min-height:100vh;
+}
+/* film grain */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:.032;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;
+}
+
+/* ============ header ============ */
+.masthead{max-width:1460px;margin:0 auto 74px;position:relative}
+.masthead .rule{height:1px;background:linear-gradient(90deg,transparent,var(--hair-2) 18%,var(--hair-2) 82%,transparent)}
+.masthead .top{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding-bottom:26px}
+.eyebrow{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-3)}
+.masthead h1{
+  font-family:var(--serif);font-weight:400;font-size:clamp(38px,4.6vw,62px);
+  letter-spacing:-.028em;line-height:1.02;margin-top:20px;
+}
+.masthead h1 em{font-style:italic;color:var(--ember-2)}
+.masthead .lede{max-width:540px;color:var(--paper-2);font-size:13.5px;line-height:1.85;font-weight:300}
+.masthead .lede b{color:var(--paper);font-weight:500}
+.meta-strip{display:flex;gap:34px;padding-top:22px;flex-wrap:wrap}
+.meta-strip div{min-width:96px}
+.meta-strip .k{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-3)}
+.meta-strip .v{font-size:13px;margin-top:7px;color:var(--paper);font-weight:400}
+.meta-strip .v i{font-style:normal;color:var(--paper-3);font-size:11px}
+
+/* ============ gallery ============ */
+.gallery{
+  max-width:1460px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));
+  gap:86px 54px;
+}
+.item{display:flex;flex-direction:column;align-items:center}
+.cap{margin-top:30px;max-width:392px;width:100%}
+.cap .n{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--ember-2)}
+.cap b{display:block;font-size:14.5px;font-weight:500;margin-top:9px;letter-spacing:.01em}
+.cap small{display:block;color:var(--paper-3);font-size:11.5px;margin-top:6px;line-height:1.65;font-weight:300}
+
+/* ============ phone shell ============ */
+.phone{
+  width:392px;height:846px;flex:0 0 auto;position:relative;
+  background:linear-gradient(168deg,#0B0D0F,#07080A 55%,#0A0C0E);
+  border-radius:54px;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:
+    0 0 0 1px rgba(244,239,231,.075),
+    0 0 0 10px #0A0B0D,
+    0 0 0 11px rgba(244,239,231,.055),
+    0 0 0 12px #07080900,
+    0 44px 90px -26px rgba(0,0,0,.94),
+    0 0 120px -30px rgba(228,87,46,.14);
+}
+.phone::before{ /* inner top sheen */
+  content:"";position:absolute;inset:0;border-radius:54px;pointer-events:none;z-index:2;
+  background:linear-gradient(180deg,rgba(244,239,231,.05),transparent 14%);
+  mix-blend-mode:overlay;
+}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:27px;background:#000;border-radius:15px;z-index:30}
+.statusbar{
+  height:54px;flex:0 0 auto;display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 30px 7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--paper);
+  position:relative;z-index:20;
+}
+.statusbar .r{display:flex;gap:7px;align-items:center;opacity:.92}
+.sig{display:flex;gap:1.6px;align-items:flex-end;height:8px}
+.sig i{width:2.2px;background:var(--paper);border-radius:1px}
+.sig i:nth-child(1){height:3px}.sig i:nth-child(2){height:5px}.sig i:nth-child(3){height:7px}.sig i:nth-child(4){height:8px;opacity:.35}
+.batt{width:17px;height:9px;border:1px solid rgba(244,239,231,.55);border-radius:2.5px;position:relative}
+.batt::before{content:"";position:absolute;inset:1.4px;width:8px;background:var(--paper);border-radius:1px}
+.batt::after{content:"";position:absolute;right:-3px;top:2.4px;width:1.6px;height:4px;background:rgba(244,239,231,.45);border-radius:1px}
+
+.view{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.pad{padding:0 24px 26px}
+
+/* ============ nav (floating capsule) ============ */
+.navbar{
+  flex:0 0 auto;padding:0 24px 12px;display:flex;justify-content:center;position:relative;z-index:10;
+}
+.navcap{
+  width:100%;height:62px;border-radius:22px;
+  background:linear-gradient(180deg,rgba(30,34,39,.92),rgba(16,18,21,.96));
+  border:1px solid rgba(244,239,231,.085);
+  box-shadow:0 14px 34px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(244,239,231,.055);
+  backdrop-filter:blur(18px);
+  display:flex;align-items:center;justify-content:space-around;padding:0 8px;
+}
+.navcap a{display:flex;flex-direction:column;align-items:center;gap:3.5px;color:var(--paper-3);position:relative;width:52px}
+.navcap a svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.navcap a span{font-size:8.5px;letter-spacing:.06em}
+.navcap a.on{color:var(--paper)}
+.navcap a.on::after{content:"";position:absolute;bottom:-9px;width:3px;height:3px;border-radius:50%;background:var(--ember);box-shadow:0 0 8px var(--ember)}
+.navcap a.ai{color:var(--ember-2)}
+.navcap a.ai .orb{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 26%,rgba(242,133,92,.34),rgba(228,87,46,.1) 58%,transparent 72%);
+  border:1px solid rgba(228,87,46,.34);
+  box-shadow:0 0 22px -6px rgba(228,87,46,.6);
+}
+.homebar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:118px;height:3.5px;border-radius:9px;background:rgba(244,239,231,.26);z-index:25}
+
+/* ============ primitives ============ */
+.hd{display:flex;align-items:flex-start;justify-content:space-between;padding:4px 0 22px}
+.hd .date{font-family:var(--mono);font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;color:var(--paper-3)}
+.hd h2{font-size:26px;font-weight:300;letter-spacing:-.035em;margin-top:9px;line-height:1.15}
+.hd h2 em{font-style:normal;color:var(--ember-2);font-weight:300}
+.hd .hact{display:flex;gap:8px;align-items:center;margin-top:5px}
+.ib{width:32px;height:32px;border-radius:11px;border:1px solid var(--hair);display:grid;place-items:center;background:rgba(244,239,231,.028)}
+.ib svg{width:15px;height:15px;stroke:var(--paper-2);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+.card{
+  position:relative;border-radius:20px;padding:18px;
+  background:linear-gradient(168deg,rgba(244,239,231,.045),rgba(244,239,231,.014) 62%);
+  border:1px solid var(--hair);
+  box-shadow:inset 0 1px 0 rgba(244,239,231,.05);
+}
+.card.solid{background:var(--ink-100)}
+.card+.card{margin-top:11px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px}
+.sec .t{font-size:12px;font-weight:500;letter-spacing:.02em;color:var(--paper-2)}
+.sec .i{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--paper-3);text-transform:uppercase}
+.hairline{height:1px;background:linear-gradient(90deg,transparent,var(--hair-2),transparent)}
+.row{display:flex;align-items:center;justify-content:space-between}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.num{font-family:var(--serif);font-variant-numeric:tabular-nums;font-weight:400;letter-spacing:-.02em}
+.u{font-family:var(--sans);font-size:10px;color:var(--paper-3);font-weight:400;margin-left:2px;letter-spacing:0}
+
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:3.5px 8px;border-radius:6px;border:1px solid var(--hair-2);color:var(--paper-2)}
+.tag.ember{color:var(--ember-2);border-color:rgba(228,87,46,.34);background:rgba(228,87,46,.1)}
+.tag.jade{color:var(--jade);border-color:rgba(92,158,142,.34);background:rgba(92,158,142,.1)}
+.tag.gold{color:var(--gold);border-color:rgba(201,161,90,.32);background:rgba(201,161,90,.09)}
+.tag.live{color:var(--jade);border-color:rgba(92,158,142,.3)}
+.tag.live::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--jade);margin-right:5px;vertical-align:middle;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(92,158,142,.5)}50%{opacity:.55;box-shadow:0 0 0 4px rgba(92,158,142,0)}}
+
+.btn{height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:14.5px;font-weight:500;letter-spacing:.01em}
+.btn.pri{background:linear-gradient(168deg,#F0754A,#D94E28);color:#170703;box-shadow:0 12px 28px -12px rgba(228,87,46,.75),inset 0 1px 0 rgba(255,255,255,.24)}
+.btn.ghost{background:rgba(244,239,231,.045);border:1px solid var(--hair-2);color:var(--paper)}
+.btn.quiet{border:1px solid var(--hair-2);color:var(--paper-2)}
+.btn.sm{height:40px;font-size:12.5px;border-radius:12px;padding:0 18px;display:inline-flex}
+
+/* thin meter */
+.meter{height:2px;border-radius:9px;background:rgba(244,239,231,.09);position:relative;overflow:visible}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--ember)}
+.meter i::after{content:"";position:absolute;right:-1.5px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:#FFD9C7;box-shadow:0 0 9px var(--ember)}
+.meter.j i{background:var(--jade)}
+.meter.j i::after{box-shadow:0 0 9px var(--jade);background:#CBEEE4}
+
+/* crosshair corner */
+.xh{position:absolute;width:9px;height:9px;opacity:.32;pointer-events:none}
+.xh::before,.xh::after{content:"";position:absolute;background:var(--paper-2)}
+.xh::before{left:4px;top:0;width:1px;height:9px}
+.xh::after{top:4px;left:0;height:1px;width:9px}
+
+/* ============ 01 onboarding ============ */
+.obnav{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.obbar{display:flex;gap:5px;align-items:center}
+.obbar i{width:22px;height:2px;border-radius:9px;background:rgba(244,239,231,.14)}
+.obbar i.on{background:var(--ember);box-shadow:0 0 10px rgba(228,87,46,.6)}
+.obq{font-size:31px;font-weight:300;line-height:1.34;letter-spacing:-.04em;margin:52px 0 0}
+.obq em{font-family:var(--serif);font-style:italic;color:var(--ember-2)}
+.obsub{font-size:12.5px;color:var(--paper-3);line-height:1.85;margin-top:14px;font-weight:300;max-width:300px}
+.opts{margin-top:42px;display:flex;flex-direction:column;gap:1px;border-top:1px solid var(--hair)}
+.opt{display:flex;align-items:center;gap:15px;padding:19px 2px;border-bottom:1px solid var(--hair);position:relative}
+.opt .oic{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border-radius:10px;border:1px solid var(--hair)}
+.opt .oic svg{width:16px;height:16px;stroke:var(--paper-3);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.opt b{display:block;font-size:14.5px;font-weight:400;letter-spacing:-.005em}
+.opt small{display:block;font-size:11px;color:var(--paper-3);margin-top:3px;font-weight:300}
+.opt .dot{margin-left:auto;width:14px;height:14px;border-radius:50%;border:1px solid var(--ink-300);position:relative;flex:0 0 auto}
+.opt.on .oic{border-color:rgba(228,87,46,.4);background:rgba(228,87,46,.09)}
+.opt.on .oic svg{stroke:var(--ember-2)}
+.opt.on b{color:var(--paper)}
+.opt.on .dot{border-color:var(--ember)}
+.opt.on .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ember);box-shadow:0 0 8px var(--ember)}
+.opt:not(.on) b{color:var(--paper-2)}
+
+/* ============ 02 today ============ */
+.dsp{font-family:var(--serif);font-weight:400;font-size:15px;letter-spacing:.02em;color:var(--paper-3)}
+.taskcard{
+  position:relative;border-radius:22px;padding:22px;overflow:hidden;
+  background:
+    radial-gradient(150% 120% at 100% 0%,rgba(228,87,46,.19),transparent 58%),
+    linear-gradient(166deg,#1A1310,#101214 66%);
+  border:1px solid rgba(228,87,46,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 22px 44px -26px rgba(0,0,0,.9);
+}
+.taskcard .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.19em;text-transform:uppercase;color:var(--ember-2)}
+.taskcard h3{font-size:22px;font-weight:400;letter-spacing:-.03em;margin-top:12px;line-height:1.28}
+.taskcard .ms{display:flex;gap:16px;margin-top:14px;font-family:var(--mono);font-size:10px;color:var(--paper-2);letter-spacing:.03em}
+.taskcard .ms b{color:var(--paper);font-weight:500}
+.taskcard .btn{margin-top:20px;height:48px;font-size:14px;border-radius:14px}
+.taskcard .ghostline{position:absolute;right:-30px;bottom:-46px;width:170px;height:170px;border-radius:50%;border:1px solid rgba(228,87,46,.16)}
+
+.three{padding:20px 18px}
+.trow{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
+.trow .k{font-size:11.5px;color:var(--paper-3);letter-spacing:.02em}
+.trow .v{font-family:var(--serif);font-size:19px;letter-spacing:-.02em}
+.trow .v small{font-family:var(--sans);font-size:9.5px;color:var(--paper-3);margin-left:3px;letter-spacing:0}
+.tgap{margin-bottom:17px}
+.mini3{display:flex;gap:14px;margin-top:20px;padding-top:17px;border-top:1px solid var(--hair)}
+.mini3 div{flex:1}
+.mini3 .ml{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--paper-3);letter-spacing:.06em;margin-bottom:6px}
+.mini3 .bar{height:1.5px;background:rgba(244,239,231,.1);border-radius:9px;overflow:hidden}
+.mini3 .bar i{display:block;height:100%;border-radius:9px}
+
+.wline{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px}
+.wline .wv{font-family:var(--serif);font-size:25px;letter-spacing:-.025em;line-height:1}
+.wline .wv small{font-family:var(--sans);font-size:10px;color:var(--paper-3);margin-left:3px}
+.wtrend{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;color:var(--jade);margin-top:8px;letter-spacing:.04em}
+.wtrend svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+.recover{display:flex;align-items:center;gap:13px;padding:15px 18px}
+.recover .ringo{width:34px;height:34px;flex:0 0 auto;position:relative;display:grid;place-items:center}
+.recover .ringo svg{transform:rotate(-90deg)}
+.recover b{font-size:12.5px;font-weight:400}
+.recover small{display:block;font-family:var(--mono);font-size:9.5px;color:var(--paper-3);margin-top:4px;letter-spacing:.04em}
+
+/* ============ 03 chat ============ */
+.chat{display:flex;flex-direction:column;gap:18px;padding-top:8px}
+.msg{max-width:88%;font-size:13.5px;line-height:1.72;font-weight:300}
+.msg.me{align-self:flex-end;background:rgba(228,87,46,.13);border:1px solid rgba(228,87,46,.24);padding:12px 15px;border-radius:17px 17px 5px 17px;color:#F8E6DC}
+.msg.bot{align-self:flex-start;color:var(--paper-2)}
+.msg.bot .who{display:flex;align-items:center;gap:7px;margin-bottom:9px;font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-3)}
+.msg.bot .who .sp{width:13px;height:13px;color:var(--ember-2)}
+.msg.bot .who .sp svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.4}
+.parse{border-radius:15px;border:1px solid var(--hair-2);overflow:hidden;margin-top:12px;background:rgba(244,239,231,.025)}
+.parse .ph{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--hair);font-family:var(--mono);font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--paper-3)}
+.parse .pi{display:flex;justify-content:space-between;align-items:baseline;padding:11px 14px;border-bottom:1px solid var(--hair);font-size:12px}
+.parse .pi:last-child{border:0}
+.parse .pi .nm{color:var(--paper)}
+.parse .pi .nm small{color:var(--paper-3);font-size:10px;margin-left:6px}
+.parse .pi .vv{font-family:var(--mono);font-size:11px;color:var(--paper-2)}
+.parse .pi .vv i{font-style:normal;color:var(--paper-3);font-size:9px;margin-left:3px}
+.totals{display:flex;gap:0;margin-top:4px;border-top:1px solid var(--hair);padding-top:13px}
+.totals div{flex:1}
+.totals .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--paper-3)}
+.totals .v{font-family:var(--serif);font-size:17px;margin-top:5px;letter-spacing:-.02em}
+.totals .v small{font-family:var(--sans);font-size:9px;color:var(--paper-3);margin-left:2px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
+.chips span{font-size:11px;padding:7px 12px;border-radius:9px;border:1px solid var(--hair-2);color:var(--paper-2)}
+.composer{
+  position:sticky;bottom:0;margin:0 -24px;padding:14px 24px 6px;
+  background:linear-gradient(180deg,transparent,#08090A 34%);
+}
+.cwrap{position:relative;border-radius:19px;padding:1.2px;background:linear-gradient(112deg,rgba(228,87,46,.6),rgba(201,161,90,.34) 42%,rgba(92,158,142,.42) 78%,rgba(244,239,231,.1))}
+.cinner{display:flex;align-items:center;gap:11px;background:#0E1114;border-radius:18px;padding:11px 13px}
+.cinner .txt{flex:1;font-size:12.5px;color:var(--paper-3);font-weight:300}
+.cinner .mics{display:flex;gap:7px;align-items:center}
+.cinner .mics .cb{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;background:rgba(244,239,231,.055);border:1px solid var(--hair)}
+.cinner .mics .cb svg{width:15px;height:15px;stroke:var(--paper-2);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.cinner .send{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,#F0754A,#D94E28)}
+.cinner .send svg{width:15px;height:15px;stroke:#170703;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ============ 04 plan ============ */
+.wk{display:flex;gap:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin-bottom:4px}
+.wk .d{flex:1;text-align:center;padding:14px 0;position:relative;border-right:1px solid var(--hair)}
+.wk .d:last-child{border:0}
+.wk .d .wd{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:var(--paper-3)}
+.wk .d .dn{font-family:var(--serif);font-size:16px;margin-top:6px;color:var(--paper-2);letter-spacing:-.02em}
+.wk .d .dd{width:3px;height:3px;border-radius:50%;background:var(--ember);margin:7px auto 0}
+.wk .d.rest .dd{background:rgba(244,239,231,.16)}
+.wk .d.on{background:linear-gradient(180deg,rgba(228,87,46,.16),transparent)}
+.wk .d.on .dn{color:var(--paper)}
+.wk .d.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--ember)}
+.plan{display:flex;align-items:center;gap:14px;padding:0 2px;height:46px;border-bottom:1px solid var(--hair)}
+.plan .idx{font-family:var(--mono);font-size:9.5px;color:var(--paper-3);width:18px;flex:0 0 auto;letter-spacing:.06em}
+.plan .bd{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+.plan b{font-size:13px;font-weight:400;letter-spacing:-.005em;white-space:nowrap}
+.plan .mt{font-family:var(--mono);font-size:9px;color:var(--paper-3);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan .st{flex:0 0 auto;text-align:right}
+.plan.done b{color:var(--paper-3);text-decoration:line-through;text-decoration-color:rgba(244,239,231,.24)}
+.plan.done .idx{color:var(--jade)}
+.prog{display:flex;align-items:center;gap:11px;margin-top:14px}
+.prog .lb{font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:var(--paper-3);text-transform:uppercase}
+.prog .meter{flex:1}
+
+/* ============ 05 training ============ */
+.exhd{padding:6px 0 0}
+.exhd h3{font-size:28px;font-weight:300;letter-spacing:-.04em;line-height:1.16;margin-top:12px}
+.chiprow{display:flex;gap:6px;margin-top:13px;flex-wrap:wrap}
+.chiprow .tag{font-size:8.5px;padding:3px 7px}
+.lastref{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;padding:11px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);font-family:var(--mono);font-size:10px;color:var(--paper-3);letter-spacing:.04em}
+.lastref b{color:var(--paper-2);font-weight:400}
+.stp{margin-top:23px}
+.stp .sl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-3);margin-bottom:11px}
+.stp .sr{display:flex;align-items:center;gap:10px}
+.stp .pm{width:52px;height:60px;border-radius:15px;border:1px solid var(--hair-2);display:grid;place-items:center;background:rgba(244,239,231,.03)}
+.stp .pm svg{width:16px;height:16px;stroke:var(--paper);fill:none;stroke-width:1.7;stroke-linecap:round}
+.stp .val{flex:1;height:60px;border-radius:15px;border:1px solid rgba(244,239,231,.16);background:linear-gradient(180deg,rgba(244,239,231,.05),rgba(244,239,231,.015));display:flex;align-items:baseline;justify-content:center;gap:4px}
+.stp .val b{font-family:var(--serif);font-size:30px;font-weight:400;letter-spacing:-.03em;line-height:60px}
+.stp .val small{font-family:var(--sans);font-size:10px;color:var(--paper-3)}
+.sets{margin-top:22px;border-top:1px solid var(--hair-2)}
+.sr2{display:flex;align-items:center;gap:12px;height:44px;padding:0 2px;border-bottom:1px solid var(--hair);font-size:12.5px}
+.sr2 .no{font-family:var(--mono);font-size:9.5px;color:var(--paper-3);width:14px}
+.sr2 .wt{font-family:var(--serif);font-size:17px;letter-spacing:-.015em;width:68px;text-align:right}
+.sr2 .rp{font-family:var(--mono);font-size:11px;color:var(--paper-2);width:46px;text-align:right}
+.sr2 .ck{margin-left:auto;width:19px;height:19px;border-radius:50%;border:1px solid var(--ink-300);display:grid;place-items:center}
+.sr2 .ck svg{width:10px;height:10px;stroke:#0B1A18;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.sr2.done .wt{color:var(--paper-3)}
+.sr2.done .ck{background:var(--jade);border-color:var(--jade)}
+.sr2.done .ck svg{opacity:1}
+.sr2.now{background:linear-gradient(90deg,rgba(228,87,46,.1),transparent)}
+.rest{margin-top:16px;border-radius:16px;padding:14px 17px;display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(100deg,rgba(228,87,46,.1),rgba(228,87,46,.03));border:1px solid rgba(228,87,46,.2)}
+.rest .l{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ember-2)}
+.rest .s{font-size:11px;color:var(--paper-3);margin-top:5px;font-weight:300}
+.rest .t{font-family:var(--serif);font-size:26px;letter-spacing:-.02em;color:#F8D9C9}
+.hintbox{text-align:center;font-size:10.5px;color:var(--paper-3);line-height:1.85;margin-top:18px;font-weight:300}
+.hintbox b{color:var(--jade);font-weight:400}
+
+/* ============ 06 exercise ============ */
+.demo{height:196px;border-radius:20px;position:relative;overflow:hidden;border:1px solid var(--hair);
+  background:radial-gradient(120% 90% at 30% 10%,rgba(92,158,142,.12),transparent 60%),linear-gradient(160deg,#11181A,#0C0F11 62%,#141116)}
+.demo .vg{position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,rgba(244,239,231,.035) 0 1px,transparent 1px 26px),
+  repeating-linear-gradient(90deg,rgba(244,239,231,.035) 0 1px,transparent 1px 26px)}
+.demo .lbl{position:absolute;left:14px;top:13px;font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--jade)}
+.demo .ph2{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:#2E3A38;text-transform:uppercase}
+.demo .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;
+  border:1px solid rgba(244,239,231,.2);background:rgba(8,9,10,.4);display:grid;place-items:center;backdrop-filter:blur(6px)}
+.demo .pl svg{width:14px;height:14px;fill:var(--paper);margin-left:2px}
+.demo .corner{position:absolute;right:13px;bottom:12px;font-family:var(--mono);font-size:8px;letter-spacing:.12em;color:var(--paper-3)}
+.mpill{display:flex;gap:6px;margin-top:15px;flex-wrap:wrap}
+.cue{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair);font-size:12px;line-height:1.75;color:var(--paper-2);font-weight:300}
+.cue:last-child{border:0}
+.cue .n{font-family:var(--mono);font-size:9px;color:var(--paper-3);width:13px;flex:0 0 auto;padding-top:3px}
+.cue.err .n{color:var(--clay)}
+.cue.err{color:rgba(168,84,63,.92)}
+.alts{display:flex;gap:7px;margin-top:12px}
+.alts div{flex:1;border:1px solid var(--hair);border-radius:11px;padding:12px 10px;font-size:11px;color:var(--paper-2);text-align:center;font-weight:300}
+
+/* ============ 07/08 video analysis ============ */
+.vidstage{position:relative;height:262px;border-radius:20px;overflow:hidden;border:1px solid var(--hair-2);
+  background:radial-gradient(110% 80% at 50% 0%,rgba(92,158,142,.1),transparent 62%),linear-gradient(170deg,#101516,#0A0D0E)}
+.vidstage .grid{position:absolute;inset:0;opacity:.5;background:
+  repeating-linear-gradient(0deg,rgba(244,239,231,.04) 0 1px,transparent 1px 30px),
+  repeating-linear-gradient(90deg,rgba(244,239,231,.04) 0 1px,transparent 1px 30px)}
+.vidstage .hud{position:absolute;left:12px;top:12px;display:flex;gap:6px;z-index:3}
+.vidstage .hud span{font-family:var(--mono);font-size:8px;letter-spacing:.13em;text-transform:uppercase;padding:3.5px 7px;border-radius:5px;background:rgba(8,9,10,.55);border:1px solid rgba(244,239,231,.14);color:var(--paper-2);backdrop-filter:blur(5px)}
+.vidstage .hud span.rec{color:var(--ember-2);border-color:rgba(228,87,46,.34)}
+.vidstage .hud span.rec::before{content:"";display:inline-block;width:3.5px;height:3.5px;border-radius:50%;background:var(--ember);margin-right:5px;vertical-align:middle;animation:pulse2 1.6s infinite}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.25}}
+/* angle arc badge */
+.angbadge{position:absolute;right:11px;top:44px;z-index:3;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--jade);border:1px solid rgba(92,158,142,.34);background:rgba(8,9,10,.55);border-radius:6px;padding:4px 7px;backdrop-filter:blur(5px)}
+.angbadge.warn{color:#C98A6A;border-color:rgba(168,84,63,.42)}
+/* timeline */
+.tl{margin-top:14px}
+.tl .tr{display:flex;gap:3px;align-items:flex-end;height:30px}
+.tl .tr i{flex:1;background:rgba(244,239,231,.11);border-radius:2px}
+.tl .tr i.k{background:var(--jade)}
+.tl .tr i.bad{background:rgba(168,84,63,.8)}
+.tl .tk{display:flex;justify-content:space-between;margin-top:7px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--paper-3)}
+.score{display:flex;align-items:center;gap:16px}
+.score .big{font-family:var(--serif);font-size:38px;letter-spacing:-.03em;line-height:1}
+.score .big small{font-family:var(--sans);font-size:11px;color:var(--paper-3);margin-left:3px}
+.score .bd{flex:1}
+.score .bd b{font-size:12.5px;font-weight:400;display:block}
+.score .bd small{display:block;font-size:10.5px;color:var(--paper-3);margin-top:5px;line-height:1.65;font-weight:300}
+.fault{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--hair)}
+.fault:last-child{border:0}
+.fault .sev{width:2px;border-radius:9px;flex:0 0 auto;margin:2px 0}
+.fault .sev.hi{background:var(--clay)}
+.fault .sev.mid{background:var(--gold)}
+.fault .bd{flex:1}
+.fault .bd .tt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fault b{font-size:12.5px;font-weight:400}
+.fault .when{font-family:var(--mono);font-size:9px;color:var(--paper-3);letter-spacing:.05em;flex:0 0 auto}
+.fault p{font-size:11px;color:var(--paper-3);line-height:1.75;margin-top:6px;font-weight:300}
+.fault p em{font-style:normal;color:var(--paper-2)}
+.compare{display:flex;gap:9px;margin-top:12px}
+.frame{flex:1;border-radius:12px;overflow:hidden;border:1px solid var(--hair);position:relative;height:112px;background:linear-gradient(160deg,#121718,#0B0E0F)}
+.frame span{position:absolute;left:7px;bottom:6px;font-family:var(--mono);font-size:7.5px;letter-spacing:.1em;color:var(--paper-3);text-transform:uppercase}
+.frame.a{border-color:rgba(168,84,63,.4)}
+.frame.b{border-color:rgba(92,158,142,.4)}
+
+/* ============ 09 heatmap ============ */
+.hm{display:flex;gap:4px;justify-content:center;padding:10px 0 4px}
+.hms{flex:1;display:flex;flex-direction:column;align-items:center;gap:9px}
+.hms .lb{font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--paper-3);text-transform:uppercase}
+.lgd{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;padding-top:15px;border-top:1px solid var(--hair)}
+.lgd .l{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--paper-3)}
+.lgd .l i{width:6px;height:6px;border-radius:2px}
+.note{font-size:10px;color:var(--paper-3);line-height:1.85;margin-top:13px;font-weight:300}
+.sg{display:flex;align-items:center;gap:12px;height:48px;padding:0 0;border-bottom:1px solid var(--hair)}
+.sg:last-child{border:0}
+.sg .bar{width:2px;height:26px;border-radius:9px;flex:0 0 auto}
+.sg b{font-size:12.5px;font-weight:400;display:block}
+.sg small{display:block;font-family:var(--mono);font-size:8.5px;color:var(--paper-3);margin-top:3px;letter-spacing:.03em}
+.sg .st{margin-left:auto;flex:0 0 auto}
+
+/* ============ 10 diet ============ */
+.ringwrap{display:flex;align-items:center;gap:20px}
+.ringbox{position:relative;width:104px;height:104px;flex:0 0 auto}
+.ringbox .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ringbox .ctr .v{font-family:var(--serif);font-size:24px;letter-spacing:-.03em;line-height:1}
+.ringbox .ctr .l{font-family:var(--mono);font-size:7.5px;letter-spacing:.12em;color:var(--paper-3);margin-top:5px;text-transform:uppercase}
+.rside{flex:1}
+.rside .rv{font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;color:var(--paper-3);text-transform:uppercase}
+.rside .rn{display:flex;gap:14px;margin-top:11px}
+.rside .rn div .k{font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--paper-3)}
+.rside .rn div .v{font-family:var(--serif);font-size:15px;margin-top:3px}
+.rside .tip{font-size:10.5px;color:var(--jade);margin-top:13px;line-height:1.6;font-weight:300}
+.meal{padding:13px 16px 11px;border-radius:14px;border:1px solid var(--hair);background:rgba(244,239,231,.02);margin-top:8px}
+.meal .mh{display:flex;justify-content:space-between;align-items:baseline}
+.meal .mh b{font-size:12.5px;font-weight:400}
+.meal .mh b span{font-family:var(--mono);font-size:9px;color:var(--paper-3);margin-left:7px;letter-spacing:.05em}
+.meal .mh .kc{font-family:var(--serif);font-size:14px}
+.meal .mi{display:flex;justify-content:space-between;font-size:11.5px;color:var(--paper-2);margin-top:6px;font-weight:300;line-height:1.6}
+.meal .mi .k{font-family:var(--mono);font-size:9.5px;color:var(--paper-3);margin-left:6px}
+.meal .ai{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;margin-top:8px}
+.meal .ai svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:1.6}
+.meal.emp{border-style:dashed;background:transparent;text-align:center;padding:15px;font-size:11.5px;color:var(--paper-3)}
+.ch4{display:flex;gap:7px;margin-top:16px}
+.ch4 .c{flex:1;border:1px solid var(--hair);border-radius:13px;padding:11px 0;display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(244,239,231,.025)}
+.ch4 .c svg{width:16px;height:16px;stroke:var(--paper-2);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.ch4 .c span{font-size:8.5px;color:var(--paper-3);letter-spacing:.03em}
+.ch4 .c.pri{border-color:rgba(228,87,46,.36);background:linear-gradient(170deg,rgba(228,87,46,.16),rgba(228,87,46,.04))}
+.ch4 .c.pri svg{stroke:var(--ember-2)}
+.ch4 .c.pri span{color:#F0B39A}
+
+/* ============ 11 confirm ============ */
+.grab{width:34px;height:3px;border-radius:9px;background:rgba(244,239,231,.2);margin:0 auto 18px}
+.shhd{text-align:center;margin-bottom:16px}
+.shhd .t{font-size:15px;font-weight:400}
+.shhd .s{font-family:var(--mono);font-size:8.5px;letter-spacing:.13em;color:var(--paper-3);margin-top:6px;text-transform:uppercase}
+.photo{height:132px;border-radius:16px;position:relative;overflow:hidden;border:1px solid var(--hair);
+  background:radial-gradient(100% 90% at 26% 20%,rgba(201,161,90,.14),transparent 58%),linear-gradient(150deg,#171A16,#0E1211 60%,#151013)}
+.photo .grid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(244,239,231,.03) 0 1px,transparent 1px 32px)}
+.photo .ph3{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;color:#333B36;text-transform:uppercase}
+.photo .bd{position:absolute;left:11px;bottom:10px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--paper-2);background:rgba(8,9,10,.55);padding:3.5px 7px;border-radius:5px;backdrop-filter:blur(5px)}
+.idt{position:relative;border-radius:14px;border:1px solid var(--hair);padding:13px 15px;margin-top:9px;background:rgba(244,239,231,.025)}
+.idt .h{display:flex;align-items:center;gap:8px;padding-right:30px}
+.idt .h b{font-size:12.5px;font-weight:400}
+.idt .q{font-family:var(--mono);font-size:9.5px;color:var(--paper-3);margin-top:6px;letter-spacing:.03em}
+.idt .m{display:flex;gap:11px;margin-top:8px;font-family:var(--mono);font-size:9px;color:var(--paper-3);letter-spacing:.03em}
+.idt .m b{color:var(--paper-2);font-weight:400}
+.idt .cb{position:absolute;right:13px;top:13px;width:18px;height:18px;border-radius:5px;border:1px solid var(--ink-300);display:grid;place-items:center}
+.idt .cb svg{width:10px;height:10px;stroke:#170703;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.idt .cb.on{background:var(--ember);border-color:var(--ember)}
+.idt .cb.on svg{opacity:1}
+.idt.lo{border-color:rgba(201,161,90,.3);background:rgba(201,161,90,.055)}
+.cook{display:flex;gap:5px;margin-top:10px}
+.cook span{font-family:var(--mono);font-size:8px;letter-spacing:.05em;padding:4px 8px;border-radius:6px;border:1px solid var(--hair);color:var(--paper-3)}
+.cook span.on{border-color:rgba(228,87,46,.36);color:var(--ember-2);background:rgba(228,87,46,.1)}
+.foot{margin-top:18px;padding-top:16px;border-top:1px solid var(--hair)}
+
+/* ============ 12 search ============ */
+.sbar{height:44px;border-radius:13px;border:1px solid var(--hair-2);background:rgba(244,239,231,.035);display:flex;align-items:center;gap:10px;padding:0 14px}
+.sbar svg{width:14px;height:14px;stroke:var(--paper-3);fill:none;stroke-width:1.6;stroke-linecap:round}
+.sbar span{font-size:12px;color:var(--paper)}
+.sbar .cur{width:1px;height:14px;background:var(--ember);animation:pulse2 1.2s infinite}
+.tb2{display:flex;gap:18px;margin:18px 0 0;border-bottom:1px solid var(--hair);padding-bottom:12px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-3)}
+.tb2 span.on{color:var(--paper);position:relative}
+.tb2 span.on::after{content:"";position:absolute;left:0;right:0;bottom:-13px;height:1.5px;background:var(--ember)}
+.srcflag{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:7.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--paper-3);border:1px solid var(--hair);padding:2.5px 5px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.srcflag.ai{color:var(--gold);border-color:rgba(201,161,90,.3)}
+.fr{display:flex;align-items:center;gap:12px;height:46px;padding:0 2px;border-bottom:1px solid var(--hair)}
+.fr .bd{flex:1;min-width:0;display:flex;align-items:baseline;gap:9px}
+.fr b{font-size:12.5px;font-weight:400;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr small{display:block;font-family:var(--mono);font-size:9px;color:var(--paper-3);letter-spacing:.03em;white-space:nowrap}
+.fr .add{width:26px;height:26px;border-radius:8px;border:1px solid var(--hair-2);display:grid;place-items:center;flex:0 0 auto}
+.fr .add svg{width:12px;height:12px;stroke:var(--ember-2);fill:none;stroke-width:2;stroke-linecap:round}
+.qwrap{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.qwrap span{font-family:var(--mono);font-size:9px;letter-spacing:.04em;padding:7px 10px;border-radius:8px;border:1px solid var(--hair);color:var(--paper-2)}
+.qwrap span.on{border-color:rgba(228,87,46,.4);color:var(--ember-2);background:rgba(228,87,46,.1)}
+
+/* ============ 13/14 trend ============ */
+.seg{display:flex;border:1px solid var(--hair);border-radius:11px;padding:3px;gap:2px}
+.seg span{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:8px;color:var(--paper-3);font-family:var(--mono);letter-spacing:.05em}
+.seg span.on{background:rgba(244,239,231,.09);color:var(--paper)}
+.bigwrap{padding:18px 4px 0}
+.bigrow{display:flex;align-items:flex-end;justify-content:space-between}
+.bigrow .bv{font-family:var(--serif);font-size:40px;letter-spacing:-.035em;line-height:.95}
+.bigrow .bv small{font-family:var(--sans);font-size:12px;color:var(--paper-3);margin-left:4px;letter-spacing:0}
+.bigrow .br{text-align:right}
+.bigrow .br .dl{font-family:var(--mono);font-size:10px;color:var(--jade);letter-spacing:.05em}
+.bigrow .br .sm{font-family:var(--mono);font-size:8.5px;color:var(--paper-3);margin-top:6px;letter-spacing:.05em}
+.stat3{display:flex;margin-top:20px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.stat3 div{flex:1;padding:14px 0;border-right:1px solid var(--hair)}
+.stat3 div:last-child{border:0}
+.stat3 div:not(:first-child){padding-left:14px}
+.stat3 .k{font-family:var(--mono);font-size:8px;letter-spacing:.13em;text-transform:uppercase;color:var(--paper-3)}
+.stat3 .v{font-family:var(--serif);font-size:19px;margin-top:6px;letter-spacing:-.02em}
+.stat3 .v small{font-family:var(--sans);font-size:9px;color:var(--paper-3);margin-left:2px}
+.lrow{display:flex;justify-content:space-between;align-items:baseline;height:42px;padding:0 2px;border-bottom:1px solid var(--hair);font-size:11.5px;color:var(--paper-2)}
+.lrow:last-child{border:0}
+.lrow b{font-family:var(--serif);font-size:15px;font-weight:400;color:var(--paper)}
+.lrow em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--jade);margin-left:8px}
+.lrow em.fl{color:var(--paper-3)}
+
+/* ============ 15 report ============ */
+.rep{position:relative;border-radius:20px;padding:22px;overflow:hidden;
+  background:radial-gradient(130% 100% at 100% 0%,rgba(201,161,90,.13),transparent 56%),linear-gradient(166deg,#161410,#101214 66%);
+  border:1px solid rgba(201,161,90,.2)}
+.rep .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.19em;text-transform:uppercase;color:var(--gold)}
+.rep h3{font-size:20px;font-weight:300;line-height:1.52;letter-spacing:-.02em;margin-top:13px}
+.rep h3 em{font-family:var(--serif);font-style:italic;color:#E8C79A}
+.rep .fine{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--paper-3);margin-top:15px}
+.quote{font-size:11.5px;line-height:1.9;color:var(--paper-2);padding:15px 16px;border-radius:13px;
+  background:rgba(244,239,231,.03);border-left:1.5px solid rgba(228,87,46,.5);font-weight:300}
+.quote .dis{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.08em;color:var(--paper-3);margin-top:11px;line-height:1.8}
+
+/* ============ 16 me ============ */
+.mehd{display:flex;align-items:center;gap:14px;padding:6px 0 22px}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;position:relative;
+  background:linear-gradient(150deg,#E4572E,#96341C);font-family:var(--serif);font-size:20px;color:#1A0803;
+  box-shadow:0 0 0 1px rgba(244,239,231,.14),0 0 26px -8px rgba(228,87,46,.7)}
+.mehd b{font-size:16px;font-weight:400;letter-spacing:-.01em}
+.mehd small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--paper-3);margin-top:5px}
+.gcard{border-radius:18px;padding:19px;background:linear-gradient(160deg,rgba(92,158,142,.11),rgba(244,239,231,.02) 60%);border:1px solid rgba(92,158,142,.2)}
+.gcard .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:#6FA99C}
+.gcard .v{font-family:var(--serif);font-size:24px;margin-top:11px;letter-spacing:-.03em}
+.gcard .v i{font-style:normal;color:var(--paper-3);margin:0 6px;font-size:16px}
+.gcard .s{font-family:var(--mono);font-size:9px;color:var(--paper-3);margin-top:9px;letter-spacing:.04em}
+.mlist{border-top:1px solid var(--hair)}
+.mi2{display:flex;align-items:center;gap:13px;height:46px;padding:0 2px;border-bottom:1px solid var(--hair);font-size:12.5px;color:var(--paper-2);font-weight:300}
+.mi2 .ic{width:27px;height:27px;border-radius:8px;border:1px solid var(--hair);display:grid;place-items:center;flex:0 0 auto}
+.mi2 .ic svg{width:13px;height:13px;stroke:var(--paper-2);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.mi2 .ar{margin-left:auto;color:var(--ink-300);font-size:13px}
+.sw{margin-left:auto;width:36px;height:21px;border-radius:99px;border:1px solid var(--hair-2);position:relative;flex:0 0 auto;background:rgba(244,239,231,.05)}
+.sw i{position:absolute;top:2.5px;left:2.5px;width:14px;height:14px;border-radius:50%;background:var(--paper-3);transition:none}
+.sw.on{background:rgba(228,87,46,.28);border-color:rgba(228,87,46,.5)}
+.sw.on i{left:17.5px;background:var(--ember-2);box-shadow:0 0 8px rgba(228,87,46,.8)}
+.disc{font-size:9.5px;color:var(--paper-3);line-height:1.85;margin-top:20px;font-weight:300}
+.disc b{color:var(--paper-2);font-weight:400}
+
+/* ============ 17 states ============ */
+.empty{text-align:center;padding:34px 22px;border-radius:20px;border:1px solid var(--hair);background:radial-gradient(90% 70% at 50% 0%,rgba(244,239,231,.05),transparent 70%)}
+.empty .orb2{width:58px;height:58px;border-radius:19px;border:1px solid var(--hair-2);display:grid;place-items:center;margin:0 auto 20px;background:rgba(244,239,231,.04)}
+.empty .orb2 svg{width:23px;height:23px;stroke:var(--paper-3);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.empty h4{font-size:15px;font-weight:400;letter-spacing:-.01em}
+.empty p{font-size:11.5px;color:var(--paper-3);line-height:1.85;margin-top:9px;font-weight:300}
+.plateau{border-radius:18px;padding:19px;background:linear-gradient(160deg,rgba(201,161,90,.1),rgba(244,239,231,.02) 62%);border:1px solid rgba(201,161,90,.22)}
+.plateau p{font-size:11.5px;color:rgba(201,161,90,.92);line-height:1.85;margin-top:11px;font-weight:300}
+.popt{display:flex;flex-direction:column;gap:7px;margin-top:15px}
+.popt .po{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:11px;border:1px solid var(--hair);font-size:11.5px;color:var(--paper-2);font-weight:300}
+.popt .po .n{font-family:var(--mono);font-size:8.5px;color:var(--paper-3);width:12px}
+
+/* ============ design system ============ */
+.ds{max-width:1460px;margin:120px auto 0;position:relative}
+.ds>h2{font-family:var(--serif);font-size:36px;font-weight:400;letter-spacing:-.03em;margin-top:20px}
+.ds>p{color:var(--paper-3);font-size:12.5px;margin-top:12px;max-width:600px;line-height:1.85;font-weight:300}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(296px,1fr));gap:14px;margin-top:34px}
+.dcard{border:1px solid var(--hair);border-radius:18px;padding:20px;background:rgba(244,239,231,.022)}
+.dcard h3{font-family:var(--mono);font-size:9px;letter-spacing:.19em;text-transform:uppercase;color:var(--paper-3);font-weight:500;margin-bottom:17px}
+.swl{display:flex;align-items:center;gap:11px;padding:6px 0;font-size:11.5px}
+.swl i{width:26px;height:26px;border-radius:8px;flex:0 0 auto;border:1px solid rgba(244,239,231,.1)}
+.swl .nm{flex:1;color:var(--paper-2);font-weight:300}
+.swl .hx{font-family:var(--mono);font-size:9.5px;color:var(--paper-3);letter-spacing:.05em}
+.ts div{padding:7px 0;border-bottom:1px solid var(--hair);display:flex;align-items:baseline;gap:14px}
+.ts div:last-child{border:0}
+.ts .lb{font-family:var(--mono);font-size:8.5px;color:var(--paper-3);width:64px;flex:0 0 auto;letter-spacing:.05em}
+.iconset{display:grid;grid-template-columns:repeat(6,1fr);gap:13px}
+.iconset .ig{aspect-ratio:1;border:1px solid var(--hair);border-radius:10px;display:grid;place-items:center;background:rgba(244,239,231,.02)}
+.iconset .ig svg{width:17px;height:17px;stroke:var(--paper-2);fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+.crow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px;align-items:center}
+.dtxt{font-size:11.5px;color:var(--paper-2);line-height:2;font-weight:300}
+.dtxt b{color:var(--paper);font-weight:400}
+</style>
+</head>
+<body>
+
+<!-- ===== icon system ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.4 12 4l8 6.4V19a1 1 0 0 1-1 1h-4.4v-5.6H9.4V20H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-dumb" viewBox="0 0 24 24"><path d="M6.8 9v6M4.2 10.6v2.8M17.2 9v6M19.8 10.6v2.8M6.8 12h10.4"/></symbol>
+<symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3.6 11.4h16.8a8.4 8.4 0 0 1-16.8 0Z"/><path d="M9.2 8c0-1 .9-1.2.9-2.1M13 8c0-1 .9-1.2.9-2.1"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24"><path d="M3.6 16.4 8.6 11l3.4 3 7-7"/><path d="M15 7h4v4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.3"/><path d="M5.2 20c0-3.5 3-5.5 6.8-5.5s6.8 2 6.8 5.5"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M3.6 8.6h3l1.2-2h8.4l1.2 2h3v10.4h-16.8z"/><circle cx="12" cy="13.4" r="3.1"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9.3" y="3.6" width="5.4" height="10.2" rx="2.7"/><path d="M6 11.4a6 6 0 0 0 12 0M12 17.4V20.4"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><rect x="3.4" y="6.4" width="17.2" height="11.2" rx="2.4"/><path d="M7 10.4h10M7 13.8h6"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.4V5.2h3.2M20 8.4V5.2h-3.2M4 15.6v3.2h3.2M20 15.6v3.2h-3.2M3.4 12h17.2"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3.2" y="6.4" width="12.4" height="11.2" rx="2"/><path d="M15.6 11 20.6 8.4v7.2L15.6 13z"/></symbol>
+<symbol id="i-bone" viewBox="0 0 24 24"><circle cx="8.2" cy="8.2" r="2.1"/><circle cx="15.8" cy="15.8" r="2.1"/><path d="M9.6 9.6 14.4 14.4"/></symbol>
+<symbol id="i-angle" viewBox="0 0 24 24"><path d="M4.4 19.4V4.6M4.4 19.4h15"/><path d="M4.4 13.4a6 6 0 0 1 5.6 6"/></symbol>
+<symbol id="i-split" viewBox="0 0 24 24"><path d="M12 3.4v17.2"/><rect x="3.6" y="7.4" width="5.2" height="9.2" rx="1.4"/><rect x="15.2" y="7.4" width="5.2" height="9.2" rx="1.4"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 20.4c2.9 0 5.3-2.1 5.3-5 0-3.5-5.3-11.2-5.3-11.2S6.7 11.9 6.7 15.4c0 2.9 2.4 5 5.3 5Z"/><path d="M12 20.4c1.4 0 2.5-1.1 2.5-2.5 0-1.7-2.5-5.2-2.5-5.2s-2.5 3.5-2.5 5.2c0 1.4 1.1 2.5 2.5 2.5Z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.2" y="10.4" width="13.6" height="9.4" rx="2"/><path d="M8.6 10.4V7.6a3.4 3.4 0 0 1 6.8 0v2.8"/></symbol>
+<symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3.6v10.8M8.4 11.2 12 14.8l3.6-3.6"/><path d="M4.4 16.4v3.4h15.2v-3.4"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4 13.5 8.6 18.7 10.1 13.5 11.6 12 16.8 10.5 11.6 5.3 10.1 10.5 8.6z"/><path d="M18.4 15.6l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.6 9.6a5.4 5.4 0 0 1 10.8 0c0 4.4 1.5 5.4 1.5 5.4h-13.8s1.5-1 1.5-5.4Z"/><path d="M10.1 18.4a2 2 0 0 0 3.8 0"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3.1 1.9"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.4"/><rect x="13" y="4" width="7" height="7" rx="1.4"/><rect x="4" y="13" width="7" height="7" rx="1.4"/><rect x="13" y="13" width="7" height="7" rx="1.4"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4.4c0 8.4-5 12.2-11.2 12.2"/><path d="M20 4.4C10.4 4.4 5.2 8.4 5.2 14.4c0 2.2 1 3.8 2 4.4"/></symbol>
+<symbol id="i-slider" viewBox="0 0 24 24"><path d="M4 8.4h9.4M17.4 8.4h2.6M4 15.6h4.4M12.4 15.6h7.6"/><circle cx="15.4" cy="8.4" r="1.9"/><circle cx="10.4" cy="15.6" r="1.9"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.2"/><path d="M15.4 15.4 20.4 20.4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.8 12.4 9.6 17.2 19.4 6.6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.4 12h13.2"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.6 19.4 12 8 19.4z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M14.4 5.6 8 12l6.4 6.4"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9.6 5.6 16 12l-6.4 6.4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6.2 13.2 12 19l5.8-5.8"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15.4V3.6M8.4 7.2 12 3.6l3.6 3.6"/><path d="M4.6 13.4v7h14.8v-7"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.2 10.8 12 5l5.8 5.8"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.6 3.6 8 12 12.4 20.4 8z"/><path d="M3.6 12.4 12 16.8l8.4-4.4M3.6 16.6 12 21l8.4-4.4"/></symbol>
+</defs>
+</svg>
+
+<!-- ===== masthead ===== -->
+<header class="masthead">
+  <div class="rule" style="margin-bottom:26px"></div>
+  <div class="top">
+    <div>
+      <div class="eyebrow">FitMark &nbsp;/&nbsp; Interface System &nbsp;/&nbsp; v2.0</div>
+      <h1>刻练 <em>FitMark</em></h1>
+    </div>
+    <div class="lede">
+      把训练、饮食、体重缝在一条时间线上。<br>
+      输入是一句话、一张照片、一段视频——<b>回答永远是三行</b>：今天练什么、能吃多少、在不在进步。
+    </div>
+  </div>
+  <div class="rule" style="margin-top:26px"></div>
+  <div class="meta-strip">
+    <div><div class="k">Screens</div><div class="v">17 <i>+ design system</i></div></div>
+    <div><div class="k">Canvas</div><div class="v">392 × 846</div></div>
+    <div><div class="k">Type</div><div class="v">Serif <i>×</i> Mono</div></div>
+    <div><div class="k">Palette</div><div class="v">Ink <i>·</i> Ember <i>·</i> Jade</div></div>
+    <div><div class="k">Icons</div><div class="v">Hand-drawn SVG <i>36</i></div></div>
+  </div>
+</header>
+
+<div class="gallery">
+
+<!-- 01 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view">
+      <div class="pad">
+        <div class="obnav">
+          <div class="ib"><svg><use href="#i-left"/></svg></div>
+          <div class="obbar"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          <span class="mono" style="font-size:9px;letter-spacing:.14em;color:var(--paper-3)">02 / 04</span>
+        </div>
+        <h1 class="obq">这次想<br>达成<em>什么</em>？</h1>
+        <p class="obsub">选一个主目标。它决定你的热量预算、蛋白质下限，以及每周训练量的安排方式。之后随时能改。</p>
+
+        <div class="opts">
+          <div class="opt on">
+            <div class="oic"><svg><use href="#i-flame"/></svg></div>
+            <div><b>减脂</b><small>保住肌肉的前提下降低体脂</small></div>
+            <div class="dot"></div>
+          </div>
+          <div class="opt">
+            <div class="oic"><svg><use href="#i-dumb"/></svg></div>
+            <div><b>增肌</b><small>以力量与围度增长为主</small></div>
+            <div class="dot"></div>
+          </div>
+          <div class="opt">
+            <div class="oic"><svg><use href="#i-target"/></svg></div>
+            <div><b>保持</b><small>维持体态，改善体能与饮食结构</small></div>
+            <div class="dot"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:34px" class="btn pri">继续</div>
+        <div style="text-align:center;margin-top:16px;font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:var(--paper-3);text-transform:uppercase">稍后再设置</div>
+      </div>
+    </div>
+    <div class="navbar"><div class="navcap" style="justify-content:center"><span style="font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--paper-3);text-transform:uppercase">Step 02 — 目标</span></div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">01 / ONBOARDING</span><b>建档引导</b><small>四步六项，英文衬线做节奏，中文细体压住信息量</small></div>
+</div>
+
+<!-- 02 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view">
+      <div class="pad">
+        <div class="hd">
+          <div>
+            <div class="date">Wed · Dec 09 · Day 03</div>
+            <h2>今天</h2>
+          </div>
+          <div class="hact">
+            <span class="tag live">连续 12 天</span>
+            <div class="ib"><svg><use href="#i-bell"/></svg></div>
+          </div>
+        </div>
+
+        <div class="taskcard">
+          <div class="xh" style="left:14px;top:14px"></div>
+          <div class="ghostline"></div>
+          <div class="lbl">Today's Focus</div>
+          <h3>上肢推<br>五个动作，45 分钟</h3>
+          <div class="ms">
+            <span><b>20</b> 组</span>
+            <span><b>310</b> kcal</span>
+            <span>18:30 <b>后开始</b></span>
+          </div>
+          <div class="btn pri">开始训练</div>
+        </div>
+
+        <div class="sec"><span class="t">今日热量</span><span class="i">Budget 1,980</span></div>
+        <div class="card three">
+          <div class="trow"><span class="k">吃进来</span><span class="v">1,420<small>kcal</small></span></div>
+          <div class="meter tgap"><i style="width:71%"></i></div>
+          <div class="trow"><span class="k">练掉</span><span class="v">310<small>kcal</small></span></div>
+          <div class="meter j tgap"><i style="width:16%"></i></div>
+          <div class="trow" style="margin-bottom:0"><span class="k">还剩</span><span class="v" style="color:var(--ember-2)">560<small>kcal</small></span></div>
+
+          <div class="mini3">
+            <div><div class="ml"><span>PRO</span><span>78/120</span></div><div class="bar"><i style="width:65%;background:#8C9BE0"></i></div></div>
+            <div><div class="ml"><span>CHO</span><span>162/210</span></div><div class="bar"><i style="width:77%;background:var(--gold)"></i></div></div>
+            <div><div class="ml"><span>FAT</span><span>48/62</span></div><div class="bar"><i style="width:77%;background:var(--jade)"></i></div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:11px;padding:0">
+          <div class="wline" style="border-bottom:1px solid var(--hair)">
+            <div>
+              <div class="eyebrow">7-Day Average</div>
+              <div class="wv" style="margin-top:9px">72.4<small>kg</small></div>
+              <div class="wtrend"><svg><use href="#i-down"/></svg>0.3 kg / week</div>
+            </div>
+            <svg width="126" height="58" viewBox="0 0 126 58" fill="none">
+              <path d="M2 15 L22 18 L42 15 L62 25 L82 28 L102 34 L122 38" stroke="#E4572E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M2 15 L22 18 L42 15 L62 25 L82 28 L102 34 L122 38 L122 50 L2 50 Z" fill="url(#g2)" opacity=".18"/>
+              <defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E4572E"/><stop offset="1" stop-color="#E4572E" stop-opacity="0"/></linearGradient></defs>
+              <circle cx="122" cy="38" r="2.6" fill="#E4572E"/><circle cx="122" cy="38" r="7" fill="#E4572E" opacity=".2"/>
+            </svg>
+          </div>
+          <div class="recover">
+            <div class="ringo">
+              <svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" stroke="rgba(244,239,231,.09)" stroke-width="2.2" fill="none"/><circle cx="17" cy="17" r="14" stroke="#C9A15A" stroke-width="2.2" fill="none" stroke-dasharray="88" stroke-dashoffset="56" stroke-linecap="round"/></svg>
+            </div>
+            <div><b>胸肩已恢复 38 小时</b><small>Readiness 62 · 可练上肢推</small></div>
+            <span class="tag gold" style="margin-left:auto">恢复中</span>
+          </div>
+        </div>
+        <div style="height:8px"></div>
+      </div>
+    </div>
+    <div class="navbar"><div class="navcap">
+      <a class="on"><svg><use href="#i-home"/></svg><span>今日</span></a>
+      <a><svg><use href="#i-dumb"/></svg><span>训练</span></a>
+      <a class="ai"><span class="orb"><svg><use href="#i-spark"/></svg></span></a>
+      <a><svg><use href="#i-bowl"/></svg><span>饮食</span></a>
+      <a><svg><use href="#i-trend"/></svg><span>趋势</span></a>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">02 / TODAY</span><b>今日首页</b><small>细线仪表 + 衬线数字，主任务卡带十字准星与光斑</small></div>
+</div>
+
+<!-- 03 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view">
+      <div class="pad" style="padding-bottom:0">
+        <div class="hd">
+          <div><div class="date">Conversation</div><h2>跟刻练说<em>一句</em></h2></div>
+          <div class="ib"><svg><use href="#i-layers"/></svg></div>
+        </div>
+
+        <div class="chat">
+          <div class="msg me">中午吃了碗红烧牛肉面，加了一个卤蛋</div>
+
+          <div class="msg bot">
+            <div class="who"><span class="sp"><svg><use href="#i-spark"/></svg></span>FitMark · 已解析</div>
+            <div class="parse">
+              <div class="ph"><span>2 items · 中式家常</span><span>93%</span></div>
+              <div class="pi"><span class="nm">红烧牛肉面<small>1 碗 ≈ 520g</small></span><span class="vv">610<i>kcal</i></span></div>
+              <div class="pi"><span class="nm">卤蛋<small>1 个 ≈ 52g</small></span><span class="vv">78<i>kcal</i></span></div>
+            </div>
+            <div class="totals">
+              <div><div class="k">kcal</div><div class="v">688</div></div>
+              <div><div class="k">Protein</div><div class="v">35<small>g</small></div></div>
+              <div><div class="k">Carb</div><div class="v">73<small>g</small></div></div>
+              <div><div class="k">Fat</div><div class="v">26<small>g</small></div></div>
+            </div>
+            <div style="font-size:10.5px;color:var(--paper-3);margin-top:12px;line-height:1.8;font-weight:300">
+              面是自建库里最接近的同款。烹饪方式选「红烧」已按 +15% 用油修正。要改份量可以直接说。
+            </div>
+          </div>
+
+          <div class="chips"><span>记成午餐</span><span>面只有半碗</span><span>换清汤</span></div>
+
+          <div class="msg me">晚上练了腿，深蹲 4 组</div>
+          <div class="msg bot">
+            <div class="who"><span class="sp"><svg><use href="#i-spark"/></svg></span>FitMark</div>
+            记上了：深蹲 4 组。要顺手把今天剩下的 560 kcal 吃掉吗？蛋白还差 42g，建议高蛋白。
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="cwrap"><div class="cinner">
+            <span class="txt">说一句、拍一张，或者贴张菜单</span>
+            <div class="mics">
+              <div class="cb"><svg><use href="#i-cam"/></svg></div>
+              <div class="cb"><svg><use href="#i-mic"/></svg></div>
+              <div class="send"><svg><use href="#i-arrow-up"/></svg></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="navbar"><div class="navcap">
+      <a><svg><use href="#i-home"/></svg><span>今日</span></a>
+      <a><svg><use href="#i-dumb"/></svg><span>训练</span></a>
+      <a class="ai on"><span class="orb"><svg><use href="#i-spark"/></svg></span></a>
+      <a><svg><use href="#i-bowl"/></svg><span>饮食</span></a>
+      <a><svg><use href="#i-trend"/></svg><span>趋势</span></a>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">03 / CHAT-FIRST</span><b>AI 会话记录</b><small>借鉴 Journable：一句话入库，解析结果用细表格而非卡片堆叠</small></div>
+</div>
+
+<!-- 04 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="hd">
+        <div><div class="date">Week 03 / 12</div><h2>训练计划</h2></div>
+        <span class="tag">25%</span>
+      </div>
+
+      <div class="wk">
+        <div class="d"><div class="wd">MON</div><div class="dn">08</div><div class="dd"></div></div>
+        <div class="d"><div class="wd">TUE</div><div class="dn">09</div><div class="dd"></div></div>
+        <div class="d on"><div class="wd">WED</div><div class="dn">10</div><div class="dd"></div></div>
+        <div class="d rest"><div class="wd">THU</div><div class="dn">11</div><div class="dd"></div></div>
+        <div class="d"><div class="wd">FRI</div><div class="dn">12</div><div class="dd"></div></div>
+        <div class="d rest"><div class="wd">SAT</div><div class="dn">13</div><div class="dd"></div></div>
+        <div class="d"><div class="wd">SUN</div><div class="dn">14</div><div class="dd"></div></div>
+      </div>
+
+      <div class="prog">
+        <span class="lb">This week</span>
+        <div class="meter"><i style="width:50%"></i></div>
+        <span class="mono" style="font-size:9px;color:var(--paper-3);letter-spacing:.05em">2 / 4</span>
+      </div>
+
+      <div class="sec"><span class="t">本周安排</span><span class="i">04 sessions</span></div>
+
+      <div class="plan done">
+        <span class="idx">01</span>
+        <div class="bd"><b>下肢 · 深蹲日</b><div class="mt">6 动作 · 4,820 kg · 已验证</div></div>
+        <div class="st"><span class="tag jade">完成</span></div>
+      </div>
+      <div class="plan">
+        <span class="idx">02</span>
+        <div class="bd"><b>上肢推 · 胸肩三头</b><div class="mt">5 动作 · 45 min</div></div>
+        <div class="st"><span class="tag ember">今天</span></div>
+      </div>
+      <div class="plan">
+        <span class="idx">03</span>
+        <div class="bd"><b>上肢拉 · 背二头</b><div class="mt">5 动作 · 42 min</div></div>
+        <div class="st"><span class="mono" style="font-size:9px;color:var(--paper-3)">FRI</span></div>
+      </div>
+      <div class="plan">
+        <span class="idx">04</span>
+        <div class="bd"><b>全身 · 代谢循环</b><div class="mt">7 动作 · 35 min</div></div>
+        <div class="st"><span class="mono" style="font-size:9px;color:var(--paper-3)">SUN</span></div>
+      </div>
+
+      <div class="sec"><span class="t">更多</span><span class="i">library</span></div>
+      <div class="mlist">
+        <div class="mi2"><div class="ic"><svg><use href="#i-grid"/></svg></div>训练模板库<span class="ar">›</span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-dumb"/></svg></div>动作库 <span class="mono" style="font-size:9px;color:var(--paper-3);margin-left:6px">1,240</span><span class="ar">›</span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-video"/></svg></div>我的动线记录 <span class="mono" style="font-size:9px;color:var(--jade);margin-left:6px">8</span><span class="ar">›</span></div>
+      </div>
+    </div></div>
+    <div class="navbar"><div class="navcap">
+      <a><svg><use href="#i-home"/></svg><span>今日</span></a>
+      <a class="on"><svg><use href="#i-dumb"/></svg><span>训练</span></a>
+      <a class="ai"><span class="orb"><svg><use href="#i-spark"/></svg></span></a>
+      <a><svg><use href="#i-bowl"/></svg><span>饮食</span></a>
+      <a><svg><use href="#i-trend"/></svg><span>趋势</span></a>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">04 / PLAN</span><b>训练计划</b><small>表格化排期代替卡片列表，Hairline 分隔更克制</small></div>
+</div>
+
+<!-- 05 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="exhd">
+        <div class="row">
+          <div class="ib"><svg><use href="#i-left"/></svg></div>
+          <span class="mono" style="font-size:9px;letter-spacing:.14em;color:var(--paper-3)">02 / 05 · SET 2 / 4</span>
+          <span class="mono" style="font-size:10.5px;letter-spacing:.06em;color:var(--ember-2)">26:14</span>
+        </div>
+        <div class="meter" style="margin-top:18px"><i style="width:40%"></i></div>
+        <h3>上斜哑铃<br>卧推</h3>
+        <div class="chiprow">
+          <span class="tag">胸大肌上束</span><span class="tag">三角前束</span><span class="tag">哑铃</span>
+        </div>
+        <div class="lastref"><span>LAST · DEC 02</span><b>22.5 kg × 10 / 10 / 9</b></div>
+      </div>
+
+      <div class="stp">
+        <div class="sl"><span>Weight</span><span>+2.5 kg vs last</span></div>
+        <div class="sr">
+          <div class="pm"><svg><use href="#i-minus"/></svg></div>
+          <div class="val"><b>25</b><small>kg</small></div>
+          <div class="pm"><svg><use href="#i-plus"/></svg></div>
+        </div>
+      </div>
+
+      <div class="stp">
+        <div class="sl"><span>Reps</span><span>Target 8–10</span></div>
+        <div class="sr">
+          <div class="pm"><svg><use href="#i-minus"/></svg></div>
+          <div class="val"><b>10</b><small>次</small></div>
+          <div class="pm"><svg><use href="#i-plus"/></svg></div>
+        </div>
+      </div>
+
+      <div class="btn pri" style="margin-top:18px;height:50px">完成这组</div>
+
+      <div class="rest">
+        <div><div class="l">Rest</div><div class="s">下一组 25 kg × 10</div></div>
+        <div class="t">01:07</div>
+      </div>
+
+      <div class="sec"><span class="t">本动作组记录</span><span class="i">4 sets</span></div>
+      <div class="sets">
+        <div class="sr2 done"><span class="no">01</span><span class="wt">25 kg</span><span class="rp">× 10</span><span class="tag" style="margin-left:12px">热身</span><span class="ck"><svg><use href="#i-check"/></svg></span></div>
+        <div class="sr2 done"><span class="no">02</span><span class="wt">25 kg</span><span class="rp">× 10</span><span class="ck"><svg><use href="#i-check"/></svg></span></div>
+        <div class="sr2 now"><span class="no">03</span><span class="wt">25 kg</span><span class="rp">× —</span><span class="ck"><svg><use href="#i-check"/></svg></span></div>
+        <div class="sr2"><span class="no">04</span><span class="wt">25 kg</span><span class="rp">× —</span><span class="ck"><svg><use href="#i-check"/></svg></span></div>
+      </div>
+
+      <div class="hintbox">全部 4 组达标 → 下周建议 <b>27.5 kg</b><br>连续两次未达标则进入减量周</div>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">05 / TRAINING</span><b>训练进行中</b><small>衬线大字承重，步进器只留符号，不画图标框</small></div>
+</div>
+
+<!-- 06 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="row" style="padding:6px 0 16px">
+        <div class="ib"><svg><use href="#i-left"/></svg></div>
+        <span class="mono" style="font-size:9px;letter-spacing:.15em;color:var(--paper-3)">LIBRARY · CHEST</span>
+        <div class="ib"><svg><use href="#i-plus"/></svg></div>
+      </div>
+
+      <div class="demo">
+        <div class="vg"></div>
+        <div class="lbl">3s Loop</div>
+        <div class="ph2">Motion Demo</div>
+        <div class="pl"><svg><use href="#i-play"/></svg></div>
+        <div class="corner">30° BENCH · LATERAL VIEW</div>
+      </div>
+
+      <h3 style="font-size:25px;font-weight:300;letter-spacing:-.04em;margin-top:20px">上斜哑铃卧推</h3>
+      <div class="mono" style="font-size:9px;letter-spacing:.1em;color:var(--paper-3);margin-top:8px">INCLINE DUMBBELL PRESS · 中级</div>
+
+      <div class="mpill">
+        <span class="tag ember">主发力 胸大肌上束</span>
+        <span class="tag">协同 三角前束</span>
+        <span class="tag">稳定 肱三头</span>
+      </div>
+
+      <div class="sec"><span class="t">动作要点</span><span class="i">03 keys</span></div>
+      <div style="border-top:1px solid var(--hair)">
+        <div class="cue"><span class="n">01</span><span>凳面 30–45°。过高会变成前束主导，胸部刺激掉一半。</span></div>
+        <div class="cue"><span class="n">02</span><span>下放到哑铃与胸同高即可，肩低于躯干平面容易伤。</span></div>
+        <div class="cue"><span class="n">03</span><span>顶端不锁肘，保持张力；呼气上推，别憋气。</span></div>
+      </div>
+
+      <div class="sec"><span class="t">常见错误</span><span class="i">02 faults</span></div>
+      <div style="border-top:1px solid var(--hair)">
+        <div class="cue err"><span class="n">!</span><span>耸肩借力：斜方全程紧绷 = 重量偏大，降 2.5 kg 重试。</span></div>
+        <div class="cue err"><span class="n">!</span><span>左右不对称：先减重量，不要加大弱侧发力。</span></div>
+      </div>
+
+      <div class="sec"><span class="t">做不了？替代动作</span><span class="i">swap</span></div>
+      <div class="alts"><div>上斜杠铃</div><div>器械推胸</div><div>脚抬高俯卧撑</div></div>
+
+      <div style="display:flex;gap:8px;margin-top:22px">
+        <div class="btn ghost" style="flex:1;height:46px;font-size:12.5px"><svg style="width:14px;height:14px;stroke:var(--paper-2);fill:none;stroke-width:1.5"><use href="#i-video"/></svg>看动线分析</div>
+        <div class="btn pri" style="flex:1;height:46px;font-size:12.5px">加入今天</div>
+      </div>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">06 / EXERCISE</span><b>动作详情</b><small>演示区带网格坐标与视角标注，像运动实验室而非健身 App</small></div>
+</div>
+
+<!-- 07 视频动线分析 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="row" style="padding:6px 0 16px">
+        <div class="ib"><svg><use href="#i-left"/></svg></div>
+        <span class="mono" style="font-size:9px;letter-spacing:.15em;color:var(--paper-3)">MOTION ANALYSIS</span>
+        <div class="ib"><svg><use href="#i-share"/></svg></div>
+      </div>
+
+      <div class="hd" style="padding:0 0 18px">
+        <div><div class="date">Squat · Set 3 · 42s clip</div><h2>动线分析</h2></div>
+      </div>
+
+      <div class="vidstage">
+        <div class="grid"></div>
+        <div class="hud">
+          <span class="rec">Skeleton 33pt</span>
+          <span>60 fps</span>
+        </div>
+        <div class="angbadge" id="ab1">膝角 96°</div>
+
+        <!-- skeleton overlay -->
+        <svg width="100%" height="100%" viewBox="0 0 344 262" fill="none" style="position:absolute;inset:0">
+          <g stroke="rgba(92,158,142,.85)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M172 48 L172 66"/>
+            <path d="M172 66 L150 92 L134 132"/>
+            <path d="M172 66 L194 92 L210 132"/>
+            <path d="M172 66 L172 128"/>
+            <path d="M172 128 L150 168 L146 218 L152 258"/>
+            <path d="M172 128 L194 168 L198 218 L192 258"/>
+            <path d="M150 168 L146 218"/>
+            <path d="M194 168 L198 218"/>
+          </g>
+          <g fill="#5C9E8E">
+            <circle cx="172" cy="42" r="9" fill="none" stroke="#5C9E8E" stroke-width="1.6"/>
+            <circle cx="172" cy="66" r="2.6"/><circle cx="150" cy="92" r="2.6"/><circle cx="194" cy="92" r="2.6"/>
+            <circle cx="134" cy="132" r="2.6"/><circle cx="210" cy="132" r="2.6"/>
+            <circle cx="172" cy="128" r="3"/>
+            <circle cx="150" cy="168" r="2.6"/><circle cx="194" cy="168" r="2.6"/>
+            <circle cx="146" cy="218" r="2.6"/><circle cx="198" cy="218" r="2.6"/>
+            <circle cx="152" cy="258" r="2.6"/><circle cx="192" cy="258" r="2.6"/>
+          </g>
+          <!-- angle arc at left knee -->
+          <path d="M150 168 A 34 34 0 0 0 146 218" stroke="#C9A15A" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/>
+          <!-- vertical reference -->
+          <path d="M172 30 L172 262" stroke="rgba(244,239,231,.16)" stroke-width="1" stroke-dasharray="4 5"/>
+          <!-- barbell -->
+          <path d="M126 96 L218 96" stroke="rgba(244,239,231,.5)" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="126" cy="96" r="4.5" fill="none" stroke="rgba(244,239,231,.5)" stroke-width="1.8"/>
+          <circle cx="218" cy="96" r="4.5" fill="none" stroke="rgba(244,239,231,.5)" stroke-width="1.8"/>
+        </svg>
+
+        <div style="position:absolute;left:12px;bottom:12px;right:12px">
+          <div class="tl" style="margin:0">
+            <div class="tr">
+              <i style="height:40%"></i><i style="height:58%"></i><i style="height:74%"></i><i style="height:88%"></i>
+              <i class="k" style="height:100%"></i><i style="height:92%"></i><i class="bad" style="height:66%"></i>
+              <i style="height:78%"></i><i style="height:56%"></i><i style="height:44%"></i><i style="height:30%"></i>
+            </div>
+            <div class="tk"><span>0:00</span><span>0:42</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="score">
+          <div class="big">82<small>/100</small></div>
+          <div class="bd">
+            <b>整体动作干净，膝内扣是唯一明显问题</b>
+            <small>本次分析 33 个关键点，有效帧 2,140 / 2,520</small>
+          </div>
+        </div>
+        <div class="compare">
+          <div class="frame a">
+            <span style="color:#C98A6A">0:18 · 膝内扣</span>
+            <svg width="100%" height="100%" viewBox="0 0 160 112" style="position:absolute;inset:0">
+              <g stroke="rgba(168,84,63,.75)" stroke-width="1.5" stroke-linecap="round"><path d="M80 26v18M80 44l-11 14M80 44l11 14M80 44v26M80 70l-9 20M80 70l9 20"/></g>
+              <path d="M69 58 L91 58" stroke="#A8543F" stroke-width="1.4" stroke-dasharray="3 3"/>
+              <circle cx="69" cy="58" r="2.2" fill="#A8543F"/><circle cx="91" cy="58" r="2.2" fill="#A8543F"/>
+            </svg>
+          </div>
+          <div class="frame b">
+            <span style="color:#6FA99C">0:31 · 对齐</span>
+            <svg width="100%" height="100%" viewBox="0 0 160 112" style="position:absolute;inset:0">
+              <g stroke="rgba(92,158,142,.8)" stroke-width="1.5" stroke-linecap="round"><path d="M80 26v18M80 44l-14 14M80 44v26M80 70l-16 20M80 70l16 20"/></g>
+              <path d="M80 26 L80 96" stroke="rgba(92,158,142,.5)" stroke-width="1.2" stroke-dasharray="3 3"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec"><span class="t">关键帧对照</span><span class="i">compare</span></div>
+      <div class="card" style="padding:16px 18px">
+        <div class="lrow"><span>下蹲最低点 · 膝角</span><span><b>96°</b><em>目标 90–110°</em></span></div>
+        <div class="lrow"><span>躯干前倾角</span><span><b>31°</b><em>目标 25–35°</em></span></div>
+        <div class="lrow"><span>膝踝对齐偏差</span><span><b>14°</b><em style="color:#C98A6A">偏大</em></span></div>
+        <div class="lrow"><span>左右负重差</span><span><b>3.2%</b><em>正常</em></span></div>
+      </div>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">07 / MOTION</span><b>视频动线分析 · 骨架叠加</b><small>33 关键点骨架 + 角度弧 + 时间轴热区，错误帧与正确帧并排</small></div>
+</div>
+
+<!-- 08 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="row" style="padding:6px 0 16px">
+        <div class="ib"><svg><use href="#i-left"/></svg></div>
+        <span class="mono" style="font-size:9px;letter-spacing:.15em;color:var(--paper-3)">CORRECTION</span>
+        <div class="ib"><svg><use href="#i-bell"/></svg></div>
+      </div>
+
+      <div class="hd" style="padding:0 0 8px">
+        <div><div class="date">3 faults · 1 high priority</div><h2>需要改的<br>三个地方</h2></div>
+      </div>
+
+      <div style="border-top:1px solid var(--hair);margin-top:16px">
+        <div class="fault">
+          <div class="sev hi"></div>
+          <div class="bd">
+            <div class="tt"><b>膝内扣（Valgus）</b><span class="when">0:16–0:22</span></div>
+            <p>下蹲末段双膝向内塌 <em>14°</em>。常见原因是臀中肌未发力、重量超前。<br>改法：降 10% 重量，加 2 组蚌式开合激活臀中肌。</p>
+          </div>
+        </div>
+        <div class="fault">
+          <div class="sev mid"></div>
+          <div class="bd">
+            <div class="tt"><b>起身先抬臀</b><span class="when">0:24–0:28</span></div>
+            <p>臀部先于胸部上升，负荷从腿转到了腰。<br>改法：起身口令改成「胸口先走」，或降 5 kg 找背部角度。</p>
+          </div>
+        </div>
+        <div class="fault">
+          <div class="sev mid"></div>
+          <div class="bd">
+            <div class="tt"><b>下放速度偏快</b><span class="when">全程</span></div>
+            <p>离心平均 <em>0.8s</em>，建议 2s。离心控制直接决定增肌效率。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec"><span class="t">下次自动带入</span><span class="i">carry over</span></div>
+      <div class="card" style="background:linear-gradient(160deg,rgba(92,158,142,.09),rgba(244,239,231,.02) 60%);border-color:rgba(92,158,142,.24)">
+        <div style="font-size:12px;line-height:1.85;color:#B7D6CE;font-weight:300">
+          下周二深蹲日，这三条会变成训练中的提示卡：<br>
+          「胸口先走」·「离心 2 秒」·「膝推向外」
+        </div>
+        <div class="btn ghost" style="margin-top:15px;height:40px;font-size:12px;border-color:rgba(92,158,142,.3)">确认带入</div>
+      </div>
+
+      <div class="sec"><span class="t">历史趋势</span><span class="i">8 clips</span></div>
+      <div class="card" style="padding:16px 18px">
+        <div class="lrow"><span>12/02 膝内扣 18°</span><span><b>→ 14°</b><em>改善</em></span></div>
+        <div class="lrow"><span>11/25 离心 0.6s</span><span><b>→ 0.8s</b><em>改善</em></span></div>
+        <div class="lrow"><span>11/18 躯干前倾 41°</span><span><b>→ 31°</b><em>改善</em></span></div>
+      </div>
+
+      <div style="font-size:9.5px;color:var(--paper-3);line-height:1.85;margin-top:18px;font-weight:300">
+        分析在设备本地完成，视频默认不上传。侧向 45°、全身入镜、光线均匀时准确率最高。
+      </div>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">08 / MOTION</span><b>纠错清单与带入</b><small>分析结果必须落到"下次练什么"，否则只是数据噪音</small></div>
+</div>
+
+<!-- 09 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="hd">
+        <div><div class="date">Load · 7 Days</div><h2>肌肉恢复</h2></div>
+        <span class="tag">算法说明</span>
+      </div>
+
+      <div class="card" style="padding:16px 10px 18px">
+        <div class="hm">
+          <div class="hms">
+            <svg width="152" height="272" viewBox="0 0 200 360" fill="none">
+              <g fill="#1D2126"><circle cx="100" cy="42" r="19"/><rect x="90" y="58" width="20" height="14" rx="5"/><path d="M70 78 Q100 70 130 78 L137 152 Q137 180 128 190 L72 190 Q63 180 63 152 Z"/></g>
+              <g stroke="#1D2126" stroke-width="14" stroke-linecap="round"><path d="M66 88 L48 108 L44 154"/><path d="M134 88 L152 108 L156 154"/></g>
+              <g stroke="#1D2126" stroke-width="18" stroke-linecap="round"><path d="M86 188 L84 260 L82 330"/><path d="M114 188 L116 260 L118 330"/></g>
+              <g>
+                <circle cx="66" cy="92" r="9" fill="#5C9E8E"/><circle cx="134" cy="92" r="9" fill="#5C9E8E"/>
+                <ellipse cx="85" cy="112" rx="13.5" ry="9.5" fill="#C9A15A"/><ellipse cx="115" cy="112" rx="13.5" ry="9.5" fill="#C9A15A"/>
+                <ellipse cx="50" cy="118" rx="6.5" ry="14.5" fill="#E4572E" transform="rotate(-6 50 118)"/>
+                <ellipse cx="150" cy="118" rx="6.5" ry="14.5" fill="#E4572E" transform="rotate(6 150 118)"/>
+                <rect x="83" y="128" width="34" height="50" rx="9" fill="#5C9E8E" opacity=".9"/>
+                <g stroke="#0B0D0F" stroke-width="2.2" stroke-linecap="round"><path d="M100 131v45M85 146h30M85 162h30"/></g>
+                <ellipse cx="86" cy="232" rx="11.5" ry="27" fill="#5C9E8E"/><ellipse cx="114" cy="232" rx="11.5" ry="27" fill="#5C9E8E"/>
+                <ellipse cx="82" cy="300" rx="8.5" ry="19" fill="#5F5A53"/><ellipse cx="118" cy="300" rx="8.5" ry="19" fill="#5F5A53"/>
+              </g>
+            </svg>
+            <span class="lb">Front</span>
+          </div>
+          <div class="hms">
+            <svg width="152" height="272" viewBox="0 0 200 360" fill="none">
+              <g fill="#1D2126"><circle cx="100" cy="42" r="19"/><rect x="90" y="58" width="20" height="14" rx="5"/><path d="M70 78 Q100 70 130 78 L137 152 Q137 180 128 190 L72 190 Q63 180 63 152 Z"/></g>
+              <g stroke="#1D2126" stroke-width="14" stroke-linecap="round"><path d="M66 88 L48 108 L44 154"/><path d="M134 88 L152 108 L156 154"/></g>
+              <g stroke="#1D2126" stroke-width="18" stroke-linecap="round"><path d="M86 188 L84 260 L82 330"/><path d="M114 188 L116 260 L118 330"/></g>
+              <g>
+                <path d="M72 96 Q88 104 90 130 L78 158 Q68 140 70 110 Z" fill="#E4572E"/>
+                <path d="M128 96 Q112 104 110 130 L122 158 Q132 140 130 110 Z" fill="#E4572E"/>
+                <path d="M86 74 Q100 66 114 74 L108 96 Q100 92 92 96 Z" fill="#C9A15A"/>
+                <ellipse cx="48" cy="122" rx="6.5" ry="15.5" fill="#C9A15A" transform="rotate(6 48 122)"/>
+                <ellipse cx="152" cy="122" rx="6.5" ry="15.5" fill="#C9A15A" transform="rotate(-6 152 122)"/>
+                <ellipse cx="86" cy="196" rx="12.5" ry="10.5" fill="#5C9E8E"/><ellipse cx="114" cy="196" rx="12.5" ry="10.5" fill="#5C9E8E"/>
+                <ellipse cx="86" cy="234" rx="10.5" ry="25" fill="#5C9E8E" opacity=".85"/><ellipse cx="114" cy="234" rx="10.5" ry="25" fill="#5C9E8E" opacity=".85"/>
+                <ellipse cx="82" cy="300" rx="8.5" ry="19" fill="#5F5A53"/><ellipse cx="118" cy="300" rx="8.5" ry="19" fill="#5F5A53"/>
+              </g>
+            </svg>
+            <span class="lb">Back</span>
+          </div>
+        </div>
+
+        <div class="lgd">
+          <span class="l"><i style="background:#E4572E"></i>恢复不足</span>
+          <span class="l"><i style="background:#C9A15A"></i>恢复中</span>
+          <span class="l"><i style="background:#5C9E8E"></i>可训练</span>
+          <span class="l"><i style="background:#5F5A53"></i>14 天未练</span>
+        </div>
+        <div class="note">刺激量 = 重量 × 次数 × 组数 × 肌群参与系数，再映射为恢复窗口（48h 起，随负荷线性延长至 72h）。点任一部位看明细。</div>
+      </div>
+
+      <div class="sec"><span class="t">建议今天练</span><span class="i">ranked</span></div>
+      <div class="card" style="padding:4px 18px">
+        <div class="sg"><div class="bar" style="background:var(--jade)"></div><div><b>下肢 · 股四头与臀</b><small>READY 4 DAYS · 本周负荷 62</small></div><span class="tag jade st">最推荐</span></div>
+        <div class="sg"><div class="bar" style="background:var(--jade)"></div><div><b>核心 · 抗旋转</b><small>ABS LOAD 71 · 有余量</small></div><span class="tag st">可加</span></div>
+        <div class="sg"><div class="bar" style="background:var(--gold)"></div><div><b>胸 · 上斜推</b><small>38H SINCE LAST · 建议再等 10h</small></div><span class="tag gold st">偏早</span></div>
+        <div class="sg"><div class="bar" style="background:var(--ember)"></div><div><b>背阔 / 二头</b><small>TRAINED YESTERDAY · LOAD 94</small></div><span class="tag ember st">不足</span></div>
+      </div>
+
+      <div class="card" style="margin-top:11px;background:linear-gradient(160deg,rgba(92,158,142,.08),rgba(244,239,231,.02) 60%);border-color:rgba(92,158,142,.22)">
+        <div style="font-size:11.5px;line-height:1.85;color:#A9CBC3;font-weight:300">
+          小腿已 19 天没练。长期只练上半身容易体态失衡——加 2 组提踵就够。
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <div class="btn ghost sm" style="flex:1;height:36px;font-size:11.5px;border-color:rgba(92,158,142,.28)">加入训练</div>
+          <div class="btn quiet sm" style="flex:1;height:36px;font-size:11.5px">这周不用</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="navbar"><div class="navcap">
+      <a><svg><use href="#i-home"/></svg><span>今日</span></a>
+      <a class="on"><svg><use href="#i-dumb"/></svg><span>训练</span></a>
+      <a class="ai"><span class="orb"><svg><use href="#i-spark"/></svg></span></a>
+      <a><svg><use href="#i-bowl"/></svg><span>饮食</span></a>
+      <a><svg><use href="#i-trend"/></svg><span>趋势</span></a>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">09 / RECOVERY</span><b>肌肉热力图</b><small>低饱和四色，人形用路径细描而非色块堆叠</small></div>
+</div>
+
+<!-- 10 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="hd">
+        <div><div class="date">Wed · Dec 09</div><h2>饮食</h2></div>
+        <span class="tag">昨日可复制</span>
+      </div>
+
+      <div class="card" style="padding:20px 18px">
+        <div class="ringwrap">
+          <div class="ringbox">
+            <svg width="104" height="104" viewBox="0 0 104 104">
+              <circle cx="52" cy="52" r="45" stroke="rgba(244,239,231,.08)" stroke-width="1.6" fill="none"/>
+              <circle cx="52" cy="52" r="45" stroke="#E4572E" stroke-width="1.6" fill="none"
+                stroke-dasharray="282.7" stroke-dashoffset="78" stroke-linecap="round" transform="rotate(-90 52 52)"/>
+              <circle cx="52" cy="52" r="38" stroke="rgba(244,239,231,.06)" stroke-width="1" fill="none"/>
+            </svg>
+            <div class="ctr"><div><div class="v">560</div><div class="l">Left</div></div></div>
+          </div>
+          <div class="rside">
+            <div class="rv">1,420 / 1,980 kcal</div>
+            <div class="rn">
+              <div><div class="k">PRO</div><div class="v">78<span class="u">g</span></div></div>
+              <div><div class="k">CHO</div><div class="v">162<span class="u">g</span></div></div>
+              <div><div class="k">FAT</div><div class="v">48<span class="u">g</span></div></div>
+            </div>
+            <div class="tip">蛋白差 42 g，晚餐优先高蛋白</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec"><span class="t">餐次</span><span class="i">3 logged</span></div>
+
+      <div class="meal">
+        <div class="mh"><b>早餐<span>08:20</span></b><span class="kc">420</span></div>
+        <div class="mi"><span>全麦吐司<span class="k">2 片</span></span><span>180</span></div>
+        <div class="mi"><span>水煮蛋<span class="k">2 个</span></span><span>144</span></div>
+        <div class="mi"><span>无糖豆浆<span class="k">250 ml</span></span><span>96</span></div>
+        <div class="ai"><svg><use href="#i-spark"/></svg>AI 识别 · 未修改</div>
+      </div>
+
+      <div class="meal">
+        <div class="mh"><b>午餐<span>12:40</span></b><span class="kc">688</span></div>
+        <div class="mi"><span>红烧牛肉面<span class="k">1 碗</span></span><span>610</span></div>
+        <div class="mi"><span>卤蛋<span class="k">1 个</span></span><span>78</span></div>
+        <div class="ai"><svg><use href="#i-spark"/></svg>对话记录 · 已人工确认</div>
+      </div>
+
+      <div class="meal">
+        <div class="mh"><b>加餐<span>16:05</span></b><span class="kc">312</span></div>
+        <div class="mi"><span>希腊酸奶<span class="k">135 g</span></span><span>140</span></div>
+        <div class="mi"><span>混合坚果<span class="k">一小把</span></span><span>172</span></div>
+      </div>
+
+      <div class="meal emp">+ 记录晚餐</div>
+
+      <div class="sec"><span class="t">记录方式</span><span class="i">4 channels</span></div>
+      <div class="ch4">
+        <div class="c pri"><svg><use href="#i-cam"/></svg><span>拍照</span></div>
+        <div class="c"><svg><use href="#i-mic"/></svg><span>语音</span></div>
+        <div class="c"><svg><use href="#i-text"/></svg><span>文字</span></div>
+        <div class="c"><svg><use href="#i-scan"/></svg><span>扫码</span></div>
+      </div>
+    </div></div>
+    <div class="navbar"><div class="navcap">
+      <a><svg><use href="#i-home"/></svg><span>今日</span></a>
+      <a><svg><use href="#i-dumb"/></svg><span>训练</span></a>
+      <a class="ai"><span class="orb"><svg><use href="#i-spark"/></svg></span></a>
+      <a class="on"><svg><use href="#i-bowl"/></svg><span>饮食</span></a>
+      <a><svg><use href="#i-trend"/></svg><span>趋势</span></a>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">10 / DIET</span><b>饮食今日</b><small>环形用 1.6px 细线，餐次做纵向表格而非独立卡片堆</small></div>
+</div>
+
+<!-- 11 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div style="height:12px"></div>
+      <div class="grab"></div>
+      <div class="shhd">
+        <div class="t">确认这顿吃了什么</div>
+        <div class="s">Confirm before it enters your budget</div>
+      </div>
+
+      <div class="photo">
+        <div class="grid"></div>
+        <div class="ph3">Plate Capture</div>
+        <div class="bd">3 items · 1.8s · 自建库 4,120 品</div>
+      </div>
+
+      <div class="idt">
+        <div class="h"><b>红烧牛肉面</b><span class="tag jade" style="font-size:7.5px">94%</span></div>
+        <div class="q">1 碗 ≈ 520 g · 可调份量</div>
+        <div class="m"><span><b>610</b> kcal</span><span>P <b>28</b></span><span>C <b>72</b></span><span>F <b>21</b></span></div>
+        <div class="cook"><span>清汤</span><span class="on">红烧</span><span>干拌</span><span>加辣油</span></div>
+        <div class="cb on"><svg><use href="#i-check"/></svg></div>
+      </div>
+
+      <div class="idt lo">
+        <div class="h"><b>卤蛋</b><span class="tag gold" style="font-size:7.5px">71%</span></div>
+        <div class="q">1 个 ≈ 52 g</div>
+        <div class="m"><span><b>78</b> kcal</span><span>P <b>7</b></span><span>C <b>1</b></span><span>F <b>5</b></span></div>
+        <div class="cb on"><svg><use href="#i-check"/></svg></div>
+      </div>
+
+      <div class="idt lo">
+        <div class="h"><b>凉拌黄瓜</b><span class="tag gold" style="font-size:7.5px">54%</span></div>
+        <div class="q">1 小碟 ≈ 90 g</div>
+        <div class="m"><span><b>42</b> kcal</span><span>P <b>1</b></span><span>C <b>4</b></span><span>F <b>2</b></span></div>
+        <div class="cb"><svg><use href="#i-check"/></svg></div>
+      </div>
+
+      <div style="font-size:9.5px;color:var(--paper-3);line-height:1.85;margin-top:13px;font-weight:300">
+        低于 60% 的项默认不勾选。没识别到的菜，可以手动加或直接说一句。
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <div class="btn quiet sm" style="flex:1;height:38px;font-size:11.5px">手动添加</div>
+        <div class="btn quiet sm" style="flex:1;height:38px;font-size:11.5px">重拍</div>
+      </div>
+
+      <div class="foot">
+        <div class="row" style="margin-bottom:13px">
+          <span class="mono" style="font-size:9px;letter-spacing:.1em;color:var(--paper-3)">已选 2 项</span>
+          <span><span class="num" style="font-size:15px">688</span><span class="u">kcal</span><span class="mono" style="font-size:9px;color:var(--paper-3);margin-left:9px">P 35 g</span></span>
+        </div>
+        <div class="btn pri" style="height:48px;font-size:14px">加入今日午餐</div>
+      </div>
+    </div></div>
+    <div class="navbar"><div class="navcap" style="justify-content:center"><span class="mono" style="font-size:9px;letter-spacing:.16em;color:var(--paper-3);text-transform:uppercase">Sheet · 90% Height</span></div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">11 / CONFIRM</span><b>拍照识别确认</b><small>置信度用数字不用颜色深浅，烹饪方式单独一行修正</small></div>
+</div>
+
+<!-- 12 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="row" style="padding:6px 0 16px">
+        <div class="ib"><svg><use href="#i-left"/></svg></div>
+        <div style="flex:1;margin-left:10px">
+          <div class="sbar"><svg><use href="#i-search"/></svg><span>鸡胸</span><span class="cur"></span></div>
+        </div>
+      </div>
+
+      <div class="tb2"><span class="on">自建库</span><span>AI 估算</span><span>包装食品</span><span>常吃</span></div>
+
+      <div class="qwrap">
+        <span class="on">鸡胸肉</span><span>鸡蛋</span><span>米饭</span><span>牛奶</span><span>燕麦</span>
+      </div>
+
+      <div class="sec"><span class="t">按蛋白密度排序</span><span class="i">4,120 items</span></div>
+
+      <div class="fr">
+        <div class="bd"><b>鸡胸肉（水煮）<span class="srcflag">自建库</span></b><small>100 g · 165 kcal · P 31 / C 0 / F 3.6</small></div>
+        <div class="add"><svg><use href="#i-plus"/></svg></div>
+      </div>
+      <div class="fr">
+        <div class="bd"><b>鸡胸肉（煎，少油）<span class="srcflag">自建库</span></b><small>100 g · 189 kcal · P 30 / C 0 / F 7.2</small></div>
+        <div class="add"><svg><use href="#i-plus"/></svg></div>
+      </div>
+      <div class="fr">
+        <div class="bd"><b>宫保鸡丁（家常）<span class="srcflag">自建库</span></b><small>1 份 ≈ 220 g · 396 kcal · P 24 / C 19 / F 25</small></div>
+        <div class="add"><svg><use href="#i-plus"/></svg></div>
+      </div>
+      <div class="fr">
+        <div class="bd"><b>鸡胸肉沙拉（外卖常见）<span class="srcflag ai">AI 估算</span></b><small>1 盒 ≈ 320 g · 342 kcal · P 33 / C 14 / F 16</small></div>
+        <div class="add"><svg><use href="#i-plus"/></svg></div>
+      </div>
+      <div class="fr" style="border:0">
+        <div class="bd"><b>照烧鸡腿饭（连锁）<span class="srcflag">自建库</span></b><small>1 份 ≈ 480 g · 712 kcal · P 34 / C 88 / F 24</small></div>
+        <div class="add"><svg><use href="#i-plus"/></svg></div>
+      </div>
+
+      <div class="sec"><span class="t">份量</span><span class="i">semantic</span></div>
+      <div class="card" style="padding:17px 18px">
+        <div class="row">
+          <span style="font-size:12.5px">鸡胸肉（水煮）</span>
+          <span class="mono" style="font-size:9px;color:var(--paper-3)">165 / 100g</span>
+        </div>
+        <div class="qwrap">
+          <span class="on">100 g</span><span>150 g</span><span>200 g</span><span>一块</span><span>半块</span><span>自定</span>
+        </div>
+        <div class="row" style="margin-top:18px;padding-top:15px;border-top:1px solid var(--hair)">
+          <div>
+            <div class="eyebrow">本次计入</div>
+            <div class="num" style="font-size:22px;margin-top:6px">165<span class="u">kcal</span></div>
+          </div>
+          <div class="btn pri sm" style="padding:0 20px;height:38px;font-size:11.5px">加入晚餐</div>
+        </div>
+      </div>
+
+      <div class="note" style="margin-top:14px">
+        自建库覆盖中式家常、连锁快餐、外卖常见单品与食堂套餐；库里没有的，切到「AI 估算」按照片或描述给出区间值。
+      </div>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">12 / FOOD DB</span><b>食物搜索与来源标注</b><small>每条结果标来源（自建库 / AI 估算），不让人猜数据哪来的</small></div>
+</div>
+
+<!-- 13 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="hd">
+        <div><div class="date">Last 90 Days</div><h2>趋势</h2></div>
+        <div class="ib"><svg><use href="#i-share"/></svg></div>
+      </div>
+
+      <div class="seg"><span class="on">体重</span><span>围度</span><span>力量</span><span>饮食</span></div>
+
+      <div class="bigwrap">
+        <div class="bigrow">
+          <div>
+            <div class="eyebrow">7-Day Average</div>
+            <div class="bv" style="margin-top:11px">72.4<small>kg</small></div>
+          </div>
+          <div class="br">
+            <div class="dl">−0.3 kg / week</div>
+            <div class="sm">76.8 → 已减 4.4</div>
+          </div>
+        </div>
+
+        <svg width="100%" height="158" viewBox="0 0 320 158" preserveAspectRatio="none" fill="none" style="margin-top:20px">
+          <path d="M8 60 L52 56 L96 64 L140 58 L184 78 L228 84 L272 92 L312 96 L312 118 L272 114 L228 106 L184 100 L140 80 L96 86 L52 78 L8 82 Z" fill="#E4572E" opacity=".1"/>
+          <g stroke="rgba(244,239,231,.07)" stroke-width="1"><path d="M0 38h320M0 78h320M0 118h320"/></g>
+          <path d="M8 72 L52 68 L96 76 L140 70 L184 88 L228 94 L272 102 L312 106" stroke="#E4572E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <g fill="rgba(244,239,231,.24)">
+            <circle cx="14" cy="58" r="1.6"/><circle cx="26" cy="80" r="1.6"/><circle cx="38" cy="66" r="1.6"/>
+            <circle cx="58" cy="60" r="1.6"/><circle cx="70" cy="84" r="1.6"/><circle cx="82" cy="70" r="1.6"/>
+            <circle cx="104" cy="76" r="1.6"/><circle cx="116" cy="92" r="1.6"/><circle cx="128" cy="72" r="1.6"/>
+            <circle cx="150" cy="64" r="1.6"/><circle cx="162" cy="88" r="1.6"/><circle cx="174" cy="72" r="1.6"/>
+            <circle cx="196" cy="94" r="1.6"/><circle cx="208" cy="76" r="1.6"/><circle cx="220" cy="98" r="1.6"/>
+            <circle cx="242" cy="90" r="1.6"/><circle cx="254" cy="110" r="1.6"/><circle cx="266" cy="94" r="1.6"/>
+            <circle cx="288" cy="102" r="1.6"/><circle cx="300" cy="114" r="1.6"/>
+          </g>
+          <circle cx="312" cy="106" r="3" fill="#E4572E"/><circle cx="312" cy="106" r="8" fill="#E4572E" opacity=".18"/>
+        </svg>
+        <div class="row" style="margin-top:8px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--paper-3)">
+          <span>9/10</span><span>10/01</span><span>10/22</span><span>11/12</span><span>TODAY</span>
+        </div>
+
+        <div class="stat3">
+          <div><div class="k">Avg Intake</div><div class="v">1,842<small>kcal</small></div></div>
+          <div><div class="k">Sessions</div><div class="v">3.4<small>/wk</small></div></div>
+          <div><div class="k">Coverage</div><div class="v">86<small>%</small></div></div>
+        </div>
+      </div>
+
+      <div class="sec"><span class="t">围度 · 近 8 周</span><span class="i">cm</span></div>
+      <div>
+        <div class="lrow"><span>腰围</span><span><b>78.5</b><em>−3.0</em></span></div>
+        <div class="lrow"><span>臀围</span><span><b>95.0</b><em>−1.5</em></span></div>
+        <div class="lrow"><span>上臂</span><span><b>28.0</b><em class="fl">持平</em></span></div>
+        <div class="lrow"><span>大腿</span><span><b>54.2</b><em>−0.8</em></span></div>
+      </div>
+
+      <div class="card" style="margin-top:16px;background:linear-gradient(160deg,rgba(92,158,142,.08),rgba(244,239,231,.02) 60%);border-color:rgba(92,158,142,.22)">
+        <div class="eyebrow" style="color:#6FA99C">本周小结</div>
+        <div style="font-size:12px;line-height:1.9;margin-top:10px;color:#BED9D2;font-weight:300">
+          腰围降幅大于体重降幅，说明掉的是脂肪不是肌肉。
+        </div>
+      </div>
+    </div></div>
+    <div class="navbar"><div class="navcap">
+      <a><svg><use href="#i-home"/></svg><span>今日</span></a>
+      <a><svg><use href="#i-dumb"/></svg><span>训练</span></a>
+      <a class="ai"><span class="orb"><svg><use href="#i-spark"/></svg></span></a>
+      <a><svg><use href="#i-bowl"/></svg><span>饮食</span></a>
+      <a class="on"><svg><use href="#i-trend"/></svg><span>趋势</span></a>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">13 / TREND</span><b>趋势总览</b><small>单日只做极淡散点，视觉重心全给均线与趋势带</small></div>
+</div>
+
+<!-- 14 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="row" style="padding:6px 0 16px">
+        <div class="ib"><svg><use href="#i-left"/></svg></div>
+        <span class="mono" style="font-size:9px;letter-spacing:.15em;color:var(--paper-3)">STRENGTH</span>
+        <div class="ib"><svg><use href="#i-share"/></svg></div>
+      </div>
+
+      <div class="hd" style="padding:0 0 6px">
+        <div><div class="date">Barbell Back Squat · 12 Weeks</div><h2>深蹲</h2></div>
+      </div>
+
+      <div class="stat3" style="margin-top:18px">
+        <div><div class="k">Best Set</div><div class="v">110<small>kg×5</small></div></div>
+        <div><div class="k">Est. 1RM</div><div class="v">126<small>kg</small></div></div>
+        <div><div class="k">Δ 12W</div><div class="v" style="color:var(--jade)">+18.5<small>%</small></div></div>
+      </div>
+
+      <div class="card" style="margin-top:16px;padding:18px 16px 14px">
+        <div class="row" style="margin-bottom:14px">
+          <span class="mono" style="font-size:8.5px;letter-spacing:.13em;color:var(--paper-3);text-transform:uppercase">Est. 1RM · Epley</span>
+          <span class="tag jade">上升中</span>
+        </div>
+        <svg width="100%" height="130" viewBox="0 0 320 130" preserveAspectRatio="none" fill="none">
+          <g stroke="rgba(244,239,231,.07)" stroke-width="1"><path d="M0 34h320M0 68h320M0 102h320"/></g>
+          <path d="M10 104 L54 100 L98 88 L142 84 L186 66 L230 58 L274 44 L310 32 L310 122 L10 122 Z" fill="url(#g14)" opacity=".18"/>
+          <path d="M10 104 L54 100 L98 88 L142 84 L186 66 L230 58 L274 44 L310 32" stroke="#5C9E8E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <g fill="#5C9E8E"><circle cx="10" cy="104" r="2.2"/><circle cx="98" cy="88" r="2.2"/><circle cx="186" cy="66" r="2.2"/><circle cx="310" cy="32" r="3"/></g>
+          <circle cx="310" cy="32" r="7" fill="#5C9E8E" opacity=".2"/>
+          <defs><linearGradient id="g14" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5C9E8E"/><stop offset="1" stop-color="#5C9E8E" stop-opacity="0"/></linearGradient></defs>
+        </svg>
+        <div class="row" style="margin-top:6px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--paper-3)">
+          <span>9/17</span><span>10/15</span><span>11/12</span><span>TODAY</span>
+        </div>
+      </div>
+
+      <div class="sec"><span class="t">个人纪录</span><span class="i">all lifts</span></div>
+      <div>
+        <div class="lrow"><span>深蹲 <span class="mono" style="font-size:8.5px;color:var(--paper-3)">12/08</span></span><span><b>110 × 5</b></span></div>
+        <div class="lrow"><span>硬拉 <span class="mono" style="font-size:8.5px;color:var(--paper-3)">12/05</span></span><span><b>135 × 3</b></span></div>
+        <div class="lrow"><span>卧推 <span class="mono" style="font-size:8.5px;color:var(--paper-3)">11/29</span></span><span><b>72.5 × 6</b></span></div>
+        <div class="lrow"><span>引体 <span class="mono" style="font-size:8.5px;color:var(--paper-3)">11/22</span></span><span><b>12</b><em>自重</em></span></div>
+      </div>
+
+      <div class="sec"><span class="t">周容量 · 千 kg</span><span class="i">9 weeks</span></div>
+      <div class="card" style="padding:18px 16px 14px">
+        <svg width="100%" height="72" viewBox="0 0 320 72" fill="none">
+          <g fill="rgba(244,239,231,.15)">
+            <rect x="14" y="38" width="19" height="30" rx="2.5"/><rect x="48" y="30" width="19" height="38" rx="2.5"/>
+            <rect x="82" y="42" width="19" height="26" rx="2.5"/><rect x="116" y="22" width="19" height="46" rx="2.5"/>
+            <rect x="150" y="34" width="19" height="34" rx="2.5"/><rect x="184" y="18" width="19" height="50" rx="2.5"/>
+          </g>
+          <g fill="#E4572E">
+            <rect x="218" y="26" width="19" height="42" rx="2.5"/><rect x="252" y="10" width="19" height="58" rx="2.5"/><rect x="286" y="16" width="19" height="52" rx="2.5"/>
+          </g>
+        </svg>
+        <div class="row" style="margin-top:9px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--paper-3)">
+          <span>W1</span><span>近 3 周递增</span>
+        </div>
+      </div>
+
+      <div class="note" style="text-align:center;margin-top:16px">预估 1RM = 重量 × (1 + 次数 ÷ 30)，仅供参考</div>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">14 / STRENGTH</span><b>力量曲线与 PR</b><small>只用两色：历史灰、当期橙，避免图表花哨</small></div>
+</div>
+
+<!-- 15 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="hd">
+        <div><div class="date">Dec 02 — Dec 08</div><h2>本周报告</h2></div>
+        <div class="ib"><svg><use href="#i-export"/></svg></div>
+      </div>
+
+      <div class="rep">
+        <div class="xh" style="right:14px;bottom:14px"></div>
+        <div class="k">One-line Summary</div>
+        <h3>按计划走了，体重降 <em>0.3 kg</em>，训练没掉量。</h3>
+        <div class="fine">仅陈述事实 · 不评分 · 不评判</div>
+      </div>
+
+      <div class="sec"><span class="t">吃</span><span class="i">intake</span></div>
+      <div>
+        <div class="lrow"><span>平均每日摄入</span><span><b>1,842</b><em class="fl">kcal</em></span></div>
+        <div class="lrow"><span>预算执行率</span><span><b>93</b><em class="fl">%</em></span></div>
+        <div class="lrow"><span>蛋白达标天数</span><span><b>5 / 7</b><em class="fl">天</em></span></div>
+        <div class="lrow"><span>记录覆盖</span><span><b>86</b><em class="fl">%</em></span></div>
+      </div>
+
+      <div class="sec"><span class="t">练</span><span class="i">training</span></div>
+      <div>
+        <div class="lrow"><span>训练次数</span><span><b>3</b><em class="fl">计划 4</em></span></div>
+        <div class="lrow"><span>总时长</span><span><b>132</b><em class="fl">min</em></span></div>
+        <div class="lrow"><span>总容量</span><span><b>14,260</b><em class="fl">kg</em></span></div>
+        <div class="lrow"><span>新 PR</span><span><b>1</b><em>深蹲 110</em></span></div>
+        <div class="lrow"><span>动线分析</span><span><b>2</b><em class="fl">段</em></span></div>
+      </div>
+
+      <div class="sec"><span class="t">身体</span><span class="i">body</span></div>
+      <div>
+        <div class="lrow"><span>7 日均线</span><span><b>72.4</b><em>−0.3</em></span></div>
+        <div class="lrow"><span>腰围</span><span><b>78.5</b><em>−0.5</em></span></div>
+        <div class="lrow"><span>训练消耗</span><span><b>890</b><em class="fl">kcal</em></span></div>
+      </div>
+
+      <div class="sec"><span class="t">下周建议</span><span class="i">optional</span></div>
+      <div class="quote">
+        下肢只练了一次，可以补一个深蹲日。蛋白连续两天没达标，早餐加一杯希腊酸奶是最省事的补法。深蹲那段的膝内扣还没完全改掉，下次先降 10% 重量找对齐感。
+        <span class="dis">这是建议，不是要求。可以逐条忽略。</span>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:18px">
+        <div class="btn ghost" style="flex:1;height:46px;font-size:12.5px">生成图片</div>
+        <div class="btn pri" style="flex:1;height:46px;font-size:12.5px"><svg style="width:14px;height:14px;stroke:#170703;fill:none;stroke-width:1.9"><use href="#i-export"/></svg>导出 PDF</div>
+      </div>
+      <div class="note" style="text-align:center;margin-top:14px">可导出交给教练或医生查看</div>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">15 / REPORT</span><b>周报</b><small>金色只用于"结论区"，其余全部黑白，层级靠字号</small></div>
+</div>
+
+<!-- 16 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="mehd">
+        <div class="av">林</div>
+        <div style="flex:1"><b>林小满</b><small>减脂 · WEEK 03 / 12</small></div>
+        <span class="tag">免费版</span>
+      </div>
+
+      <div class="gcard">
+        <div class="k">Current Goal</div>
+        <div class="v">76.8<i>→</i>68.0<span class="u">kg</span></div>
+        <div class="s">已减 4.4 · 剩余 4.4 · 约需 15 周</div>
+        <div class="meter j" style="margin-top:15px"><i style="width:50%"></i></div>
+      </div>
+
+      <div class="sec"><span class="t">目标与计划</span><span class="i">settings</span></div>
+      <div class="mlist">
+        <div class="mi2"><div class="ic"><svg><use href="#i-target"/></svg></div>调整目标与减脂速度<span class="ar">›</span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-dumb"/></svg></div>训练计划与进阶规则<span class="ar">›</span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-video"/></svg></div>动线分析设置<span class="ar">›</span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-bowl"/></svg></div>饮食偏好与过敏原<span class="ar">›</span></div>
+      </div>
+
+      <div class="sec"><span class="t">数据主权</span><span class="i">ownership</span></div>
+      <div class="mlist">
+        <div class="mi2"><div class="ic"><svg><use href="#i-export"/></svg></div>导出全部数据 CSV + JSON<span class="ar">›</span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-lock"/></svg></div>本地加密<span class="sw on"><i></i></span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-video"/></svg></div>视频仅存本机<span class="sw on"><i></i></span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-grid"/></svg></div>自托管 / 开放 API<span class="ar">›</span></div>
+        <div class="mi2"><div class="ic"><svg><use href="#i-bell"/></svg></div>崩溃上报<span class="sw"><i></i></span></div>
+      </div>
+
+      <div class="sec"><span class="t">AI 会员</span><span class="i">unlock</span></div>
+      <div class="card" style="background:radial-gradient(130% 100% at 100% 0%,rgba(228,87,46,.17),transparent 58%),linear-gradient(166deg,#1A1310,#101214 68%);border-color:rgba(228,87,46,.24);padding:20px">
+        <div class="eyebrow" style="color:var(--ember-2)">FitMark AI</div>
+        <div style="font-size:14px;margin-top:11px;line-height:1.6">无限 AI 记餐、动线分析与计划重排</div>
+        <div style="font-size:10.5px;color:var(--paper-3);margin-top:9px;line-height:1.75;font-weight:300">
+          历史数据永不上锁，到期不删任何记录。记录、趋势、导出永久免费。
+        </div>
+        <div class="btn pri" style="margin-top:17px;height:44px;font-size:13px">查看方案</div>
+      </div>
+
+      <div class="disc">
+        <b>本产品提供记录与生活方式建议，不进行疾病诊断，不替代医疗意见。</b><br>
+        孕期、慢病、BMI 异常人群请遵医嘱。动线分析结果为运动参考，不构成医学或康复评估。
+      </div>
+    </div></div>
+    <div class="navbar"><div class="navcap">
+      <a><svg><use href="#i-home"/></svg><span>今日</span></a>
+      <a><svg><use href="#i-dumb"/></svg><span>训练</span></a>
+      <a class="ai"><span class="orb"><svg><use href="#i-spark"/></svg></span></a>
+      <a><svg><use href="#i-bowl"/></svg><span>饮食</span></a>
+      <a class="on"><svg><use href="#i-user"/></svg><span>我的</span></a>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">16 / ACCOUNT</span><b>我的 · 数据主权</b><small>开关用暖橙微光，不用系统绿；把隐私做成可操作的开关而非声明</small></div>
+</div>
+
+<!-- 17 -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view"><div class="pad">
+      <div class="hd">
+        <div><div class="date">States</div><h2>空状态<br>与出口</h2></div>
+      </div>
+
+      <div class="empty">
+        <div class="orb2"><svg><use href="#i-dumb"/></svg></div>
+        <h4>还没有训练记录</h4>
+        <p>第一次不用想太多。<br>跟着做 20 分钟，先完成一次。</p>
+        <div class="btn pri" style="margin-top:22px;height:44px;font-size:13px">试试新手第一课</div>
+        <div style="margin-top:15px;font-family:var(--mono);font-size:8.5px;letter-spacing:.13em;color:var(--paper-3);text-transform:uppercase">或先逛逛动作库</div>
+      </div>
+
+      <div class="sec"><span class="t">未记录 · 不做红色警示</span><span class="i">soft</span></div>
+      <div class="card" style="padding:16px 18px">
+        <div class="row">
+          <div>
+            <div style="font-size:12.5px">今天还没记饮食</div>
+            <div style="font-size:10.5px;color:var(--paper-3);margin-top:6px;font-weight:300">忘了也没关系，补记昨天的就行</div>
+          </div>
+          <span class="tag">补记</span>
+        </div>
+      </div>
+
+      <div class="sec"><span class="t">2 分钟保底</span><span class="i">minimum</span></div>
+      <div class="card" style="padding:17px 18px;background:linear-gradient(150deg,rgba(244,239,231,.05),rgba(244,239,231,.015) 70%)">
+        <div style="display:flex;gap:13px;align-items:center">
+          <div style="width:38px;height:38px;border-radius:11px;border:1px solid rgba(228,87,46,.3);background:rgba(228,87,46,.09);display:grid;place-items:center;flex:0 0 auto">
+            <svg width="16" height="16" style="stroke:var(--ember-2);fill:none;stroke-width:1.5;stroke-linecap:round"><use href="#i-flame"/></svg>
+          </div>
+          <div>
+            <div style="font-size:12.5px">今天很累？做 2 分钟</div>
+            <div class="mono" style="font-size:9px;color:var(--paper-3);margin-top:6px;letter-spacing:.04em">开合跳 40s · 深蹲 40s · 平板 40s</div>
+          </div>
+        </div>
+        <div class="btn ghost" style="margin-top:15px;height:40px;font-size:12px">开始 · 保连续</div>
+      </div>
+
+      <div class="sec"><span class="t">平台期</span><span class="i">plateau</span></div>
+      <div class="plateau">
+        <div class="row"><span class="tag gold">18 天未变</span><span class="mono" style="font-size:8.5px;color:var(--paper-3)">覆盖率 86%</span></div>
+        <p>记录很完整，说明不是你不够努力，是身体在适应。选一个方向试试。</p>
+        <div class="popt">
+          <div class="po"><span class="n">01</span>饮食休息周 · 回到维持热量 7 天</div>
+          <div class="po"><span class="n">02</span>调整训练变量 · 换动作 + 降组间休息</div>
+          <div class="po"><span class="n">03</span>提升日常步数 · 每天 +2000 步</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap"><span class="n">17 / STATES</span><b>空态 · 保底 · 平台期</b><small>三种"没做好"的场景，都不使用惩罚性视觉语言</small></div>
+</div>
+
+</div><!-- /gallery -->
+
+<!-- ===== design system ===== -->
+<section class="ds">
+  <div class="rule" style="margin-bottom:34px"></div>
+  <div class="eyebrow">Appendix / Design System</div>
+  <h2>设计规范</h2>
+  <p>上一版的问题在"平均"——每屏都用同一套卡片、同样的圆角、同样的灰。这一版的解法是：文字分三档（衬线承重、细体叙述、等宽标注），线条统一 1px 半透明，颜色只允许出现在三个地方。</p>
+
+  <div class="dgrid">
+    <div class="dcard">
+      <h3>色板 · Palette</h3>
+      <div class="swl"><i style="background:#08090A"></i><span class="nm">画布 Ink 000</span><span class="hx">08090A</span></div>
+      <div class="swl"><i style="background:#121417"></i><span class="nm">卡面 Ink 100</span><span class="hx">121417</span></div>
+      <div class="swl"><i style="background:#242A30"></i><span class="nm">描边 Ink 200</span><span class="hx">242A30</span></div>
+      <div class="swl"><i style="background:#F4EFE7"></i><span class="nm">暖白 Paper</span><span class="hx">F4EFE7</span></div>
+      <div class="swl"><i style="background:#B5AEA4"></i><span class="nm">次文字 Paper 2</span><span class="hx">B5AEA4</span></div>
+      <div class="swl"><i style="background:#E4572E"></i><span class="nm">朱砂 Ember</span><span class="hx">E4572E</span></div>
+      <div class="swl"><i style="background:#5C9E8E"></i><span class="nm">玉青 Jade</span><span class="hx">5C9E8E</span></div>
+      <div class="swl"><i style="background:#C9A15A"></i><span class="nm">赤金 Gold</span><span class="hx">C9A15A</span></div>
+      <div class="swl"><i style="background:#A8543F"></i><span class="nm">陶土 Clay · 错误</span><span class="hx">A8543F</span></div>
+    </div>
+
+    <div class="dcard">
+      <h3>字阶 · Type</h3>
+      <div class="ts">
+        <div><span class="lb">40 SERIF</span><b style="font-family:var(--serif);font-size:40px;letter-spacing:-.035em;font-weight:400">72.4</b></div>
+        <div><span class="lb">28 LIGHT</span><b style="font-size:28px;font-weight:300;letter-spacing:-.04em">训练计划</b></div>
+        <div><span class="lb">20 SERIF</span><b style="font-family:var(--serif);font-size:20px">One-line Summary</b></div>
+        <div><span class="lb">13 BODY</span><b style="font-size:13px;font-weight:300;color:var(--paper-2)">正文用细体，靠留白而不是字重</b></div>
+        <div><span class="lb">9 MONO</span><b style="font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-3)">Section Label</b></div>
+      </div>
+      <div style="font-size:10.5px;color:var(--paper-3);margin-top:14px;line-height:1.8;font-weight:300">
+        Georgia 的旧式数字天然有杂志感，是这套界面"不 AI"的最大来源。所有数据用 tabular-nums。
+      </div>
+    </div>
+
+    <div class="dcard">
+      <h3>线条与圆角</h3>
+      <div style="display:flex;gap:11px;margin-bottom:16px">
+        <div style="flex:1;text-align:center"><div style="height:44px;border-radius:20px;border:1px solid var(--hair-2);background:rgba(244,239,231,.03)"></div><div style="font-family:var(--mono);font-size:8px;color:var(--paper-3);margin-top:7px">20 卡片</div></div>
+        <div style="flex:1;text-align:center"><div style="height:44px;border-radius:16px;border:1px solid var(--hair-2);background:rgba(244,239,231,.03)"></div><div style="font-family:var(--mono);font-size:8px;color:var(--paper-3);margin-top:7px">16 按钮</div></div>
+        <div style="flex:1;text-align:center"><div style="height:44px;border-radius:8px;border:1px solid var(--hair-2);background:rgba(244,239,231,.03)"></div><div style="font-family:var(--mono);font-size:8px;color:var(--paper-3);margin-top:7px">8 标签</div></div>
+      </div>
+      <div class="dtxt">
+        描边一律 <b>1px rgba(244,239,231,.075)</b>，强调时 .13<br>
+        分割线用渐变，两端透明<br>
+        进度条 <b>1.5–2px</b>，端头带发光圆点<br>
+        屏边距 24 ｜ 卡片内边距 18 ｜ 间距 8 倍数<br>
+        触达区 ≥ 44×44
+      </div>
+    </div>
+
+    <div class="dcard">
+      <h3>按钮与标签</h3>
+      <div class="crow"><span class="btn pri" style="height:38px;font-size:12px;padding:0 20px">主按钮</span><span class="btn ghost" style="height:38px;font-size:12px;padding:0 20px">次按钮</span></div>
+      <div class="crow"><span class="btn quiet" style="height:38px;font-size:12px;padding:0 20px">描边</span><span class="btn" style="height:38px;font-size:12px;padding:0 20px;background:rgba(244,239,231,.04);color:#5C5852;border:1px solid var(--hair)">禁用</span></div>
+      <div class="crow">
+        <span class="tag">默认</span><span class="tag ember">今天</span><span class="tag jade">完成</span><span class="tag gold">恢复中</span><span class="tag live">进行中</span>
+      </div>
+      <div style="font-size:10.5px;color:var(--paper-3);margin-top:12px;line-height:1.8;font-weight:300">
+        标签全部等宽字体 + 大写字距。颜色只用于状态，不用于装饰。
+      </div>
+    </div>
+
+    <div class="dcard" style="grid-column:span 2">
+      <h3>图标系统 · 手绘 36 枚</h3>
+      <div class="iconset">
+        <div class="ig"><svg><use href="#i-home"/></svg></div>
+        <div class="ig"><svg><use href="#i-dumb"/></svg></div>
+        <div class="ig"><svg><use href="#i-bowl"/></svg></div>
+        <div class="ig"><svg><use href="#i-trend"/></svg></div>
+        <div class="ig"><svg><use href="#i-user"/></svg></div>
+        <div class="ig"><svg><use href="#i-spark"/></svg></div>
+        <div class="ig"><svg><use href="#i-cam"/></svg></div>
+        <div class="ig"><svg><use href="#i-mic"/></svg></div>
+        <div class="ig"><svg><use href="#i-text"/></svg></div>
+        <div class="ig"><svg><use href="#i-scan"/></svg></div>
+        <div class="ig"><svg><use href="#i-video"/></svg></div>
+        <div class="ig"><svg><use href="#i-bone"/></svg></div>
+        <div class="ig"><svg><use href="#i-angle"/></svg></div>
+        <div class="ig"><svg><use href="#i-split"/></svg></div>
+        <div class="ig"><svg><use href="#i-flame"/></svg></div>
+        <div class="ig"><svg><use href="#i-target"/></svg></div>
+        <div class="ig"><svg><use href="#i-lock"/></svg></div>
+        <div class="ig"><svg><use href="#i-export"/></svg></div>
+        <div class="ig"><svg><use href="#i-bell"/></svg></div>
+        <div class="ig"><svg><use href="#i-clock"/></svg></div>
+        <div class="ig"><svg><use href="#i-grid"/></svg></div>
+        <div class="ig"><svg><use href="#i-leaf"/></svg></div>
+        <div class="ig"><svg><use href="#i-slider"/></svg></div>
+        <div class="ig"><svg><use href="#i-search"/></svg></div>
+        <div class="ig"><svg><use href="#i-layers"/></svg></div>
+        <div class="ig"><svg><use href="#i-share"/></svg></div>
+      </div>
+      <div style="font-size:10.5px;color:var(--paper-3);margin-top:16px;line-height:1.85;font-weight:300">
+        统一规则：24×24 视框、stroke 1.35、圆头圆角、无填充（播放键除外）。全部用 SVG 符号定义，避免位图在小尺寸下发虚。若后续要用素材库，需按此线宽与圆角重新描一遍，不能混用两套。
+      </div>
+    </div>
+
+    <div class="dcard">
+      <h3>"不经意的细节"清单</h3>
+      <div class="dtxt">
+        ① 卡片角上的<b>十字准星</b>（9px，透明度 .32）<br>
+        ② 大号数字旁的<b>上标单位</b>，字号掉到 9–10px<br>
+        ③ 分区标题右侧的<b>英文小标</b>（0.16em 字距）<br>
+        ④ 进度条端头的<b>发光圆点</b><br>
+        ⑤ 分割线<b>两端渐隐</b>，不做通栏实线<br>
+        ⑥ 时间轴上的<b>错误帧红块</b>与关键帧青块<br>
+        ⑦ 图表右侧的<b>当前值双环点</b><br>
+        ⑧ 演示区里的<b>网格坐标与视角标注</b><br>
+        ⑨ 全屏 <b>2.8% 噪点</b>叠层，压掉塑料感<br>
+        ⑩ 会话气泡<b>非对称圆角</b>（右下 5px）
+      </div>
+    </div>
+
+    <div class="dcard">
+      <h3>动效</h3>
+      <div class="dtxt">
+        页面进入 <b>220ms</b> cubic-bezier(.2,.8,.2,1)<br>
+        抽屉上滑 <b>300ms</b><br>
+        进度/环形 <b>500ms</b> ease-out<br>
+        静息脉冲 <b>2.4s</b> 无限（仅用于 live 标记）<br>
+        组完成 <b>140ms</b> 缩放 0.98→1<br>
+        <span style="color:var(--paper-3)">不做烟花、不做弹跳、不做庆祝粒子</span>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <h3>文案原则</h3>
+      <div class="dtxt">
+        禁用：胖 / 丑 / 失败 / 坚持不住 / 前功尽弃<br>
+        禁用：红色感叹号标记未完成<br>
+        用：<b>「忘了也没关系」</b><br>
+        用：<b>「这不是你不够努力」</b><br>
+        用：<b>「仅陈述事实 · 不评分」</b><br>
+        用：<b>「这是建议，不是要求」</b>
+      </div>
+    </div>
+
+    <div class="dcard">
+      <h3>无障碍</h3>
+      <div class="dtxt">
+        正文对比度 ≥ <b>7:1</b>（暖白配 Ink 000 达 18.6:1）<br>
+        主色上文字用深墨 <b>#170703</b>，不用白<br>
+        状态永远配文字，不单靠颜色<br>
+        字号可放大至 130% 不破版<br>
+        动效遵循系统「减弱动态」
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

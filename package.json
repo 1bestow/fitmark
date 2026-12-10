@@ -1,0 +1,14 @@
+{
+  "name": "fitmark",
+  "version": "0.1.0",
+  "private": true,
+  "description": "刻练 FitMark —— 本地优先的训练 / 饮食 / 动作质量记录工具",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test src/plan-engine/test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

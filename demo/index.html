@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刻练 FitMark · 适配演示 v3（计划生成 / 动线 / 宽屏重排）</title>
+<style>
+:root{
+  --bg:#0A0A0B; --card:#141416; --card-2:#1B1B1E; --hair:#26262A; --hair-2:#33333A;
+  --t1:#F2F0EC; --t2:#9A9AA0; --t3:#6B6B72;
+  --accent:#E4572E; --good:#3EA37F; --warn:#C8A24A; --jade:#5C9E8E; --gold:#C9A15A;
+  --sans:-apple-system,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono","Cascadia Mono",Consolas,monospace;
+  --m:16px; --fs:13px; --scale:1; --rowh:44px; --gutter:12px; --r:18px;
+  --noise:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#111214;color:var(--t1);font-family:var(--sans);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#app{display:flex;height:100%}
+
+/* ===== 控制台 ===== */
+#panel{width:292px;flex:0 0 292px;background:#0D0E10;border-right:1px solid var(--hair);padding:18px 16px;overflow:auto;font-size:12.5px}
+#panel h1{font-size:16px;margin:0 0 2px;letter-spacing:.02em}
+#panel .sub{color:var(--t3);font-size:10.5px;margin-bottom:16px;letter-spacing:.08em;font-family:var(--mono)}
+.grp{margin-bottom:14px}
+.grp>label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--t3);margin-bottom:7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 9px;border:1px solid var(--hair);border-radius:8px;font-size:11.5px;color:var(--t2)}
+.chip.on{border-color:var(--accent);color:var(--t1);background:rgba(228,87,46,.13)}
+.rowl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+.rowl span{color:var(--t2);font-size:12px}
+.sw{width:38px;height:20px;border-radius:10px;background:#2A2A30;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--t3);transition:.2s}
+.sw.on{background:rgba(228,87,46,.4)}
+.sw.on::after{left:20px;background:var(--accent)}
+.tokens{border-top:1px solid var(--hair);padding-top:10px;margin-top:4px;font-family:var(--mono);font-size:10.5px;line-height:1.75;color:#8B8B92;white-space:pre-wrap}
+.tokens b{color:var(--t1);font-weight:500}
+.hint{color:#5F5F66;font-size:11px;line-height:1.65;margin-top:12px;border-left:2px solid var(--hair);padding-left:9px}
+
+/* ===== 舞台 ===== */
+#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(1100px 560px at 50% 0%,#1A1C21,#0D0E10 70%);overflow:hidden}
+#frame{position:relative;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.07);transition:width .18s,height .18s}
+#screen{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+#screen::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--noise);opacity:.022;mix-blend-mode:overlay}
+#screen.safe{padding-top:30px}
+#screen.w-expanded #dock,#screen.w-wide #dock{display:none}
+#screen.w-expanded #rail,#screen.w-wide #rail{display:flex}
+#screen.w-expanded .topbar,#screen.w-wide .topbar,
+#screen.w-expanded .weekstrip,#screen.w-wide .weekstrip,
+#screen.w-expanded .content,#screen.w-wide .content,
+#screen.w-expanded #hud,#screen.w-wide #hud{margin-left:76px}
+
+/* 顶栏 / 日期条 */
+.topbar{flex:0 0 54px;display:flex;align-items:center;gap:10px;padding:0 var(--m);position:relative;z-index:3}
+.ibtn{width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--t2);border-radius:9px}
+.ibtn:active{background:var(--card-2)}
+.datebtn{display:flex;align-items:center;gap:6px;font-size:calc(20px * var(--scale));font-weight:600;letter-spacing:.01em}
+.datebtn i{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--t2);margin-top:3px}
+.topbar .r{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--t2);font-size:11px;font-family:var(--mono)}
+.weekstrip{flex:0 0 52px;display:flex;gap:4px;padding:0 var(--m);overflow-x:auto;scrollbar-width:none;z-index:2}
+.weekstrip::-webkit-scrollbar{display:none}
+.wd{flex:1 0 auto;min-width:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border-radius:10px;color:var(--t3)}
+.wd span{font-size:calc(10.5px * var(--scale));letter-spacing:.02em}
+.wd b{font-size:calc(14px * var(--scale));font-weight:500;font-variant-numeric:tabular-nums;color:var(--t1);position:relative}
+.wd.on{background:var(--card-2)}
+.wd.on b{color:var(--accent)}
+.wd.trained b::after{content:"";position:absolute;left:50%;bottom:-6px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:var(--jade)}
+.content{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow:auto;padding:4px var(--m) 106px;display:none;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.view.on{display:block;animation:fin .18s ease}
+@keyframes fin{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* 通用卡 */
+.card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r);padding:14px 15px;margin-bottom:var(--gutter)}
+.card-h{font-size:10.5px;letter-spacing:.12em;color:var(--t3);font-family:var(--mono);display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.card-h .tag{margin-left:auto;color:var(--t3)}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:.08em;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.05);color:var(--t2)}
+.foot{font-family:var(--mono);font-size:9.5px;color:var(--t3);margin-top:9px;line-height:1.7}
+.btnrow{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;height:40px;border-radius:12px;border:1px solid var(--hair-2);display:flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--t1)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#16110F;font-weight:600}
+.btn.ghost{color:var(--t2)}
+.btn:active{transform:scale(.99)}
+
+/* ===== 今日：统计卡 ===== */
+.stat{max-width:560px}
+.stat-top{display:flex;align-items:baseline;gap:8px}
+.stat-lb{font-size:10px;color:var(--t3);letter-spacing:.12em;font-family:var(--mono)}
+.stat-meta{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--t3)}
+.stat-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 8px}
+.sn span{display:block;font-size:10.5px;color:var(--t3);margin-bottom:2px}
+.sn b{font-size:calc(25px * var(--scale));font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.sn.on b{color:var(--accent)}
+.budget{height:3px;border-radius:2px;background:var(--hair);overflow:hidden}
+.budget i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.stat-mac{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid var(--hair)}
+.mac .mt{display:flex;align-items:baseline;justify-content:space-between;font-size:10.5px;color:var(--t3)}
+.mac .mt b{font-family:var(--mono);color:var(--t2);font-weight:500}
+.mac .mb{height:2px;background:var(--hair);border-radius:2px;margin:5px 0 4px;overflow:hidden}
+.mac .mb i{display:block;height:100%;background:var(--jade)}
+.mac.acc .mb i{background:var(--accent)}
+.mac .md{font-family:var(--mono);font-size:9px;color:var(--t3)}
+
+/* 计划卡 */
+.plan-card{max-width:430px}
+.plan-top{display:flex;align-items:flex-start;gap:8px}
+.plan-top .t{font-size:calc(16px * var(--scale));font-weight:600}
+.plan-top .tag{margin-left:auto}
+.plan-meta{font-family:var(--mono);font-size:9.5px;color:var(--t3);margin:6px 0 10px;letter-spacing:.04em}
+.plan-acts{display:flex;gap:8px;margin-top:12px}
+.plan-acts .btn{height:44px}
+
+/* 迷你卡 */
+.mini{max-width:360px;padding:13px 15px}
+.mini .t{font-size:12.5px;color:var(--t1);margin-bottom:4px}
+.mini .d{font-size:11px;color:var(--t3);line-height:1.6}
+.dots{display:flex;gap:5px;margin-top:10px}
+.dot{width:16px;height:16px;border-radius:5px;background:var(--card-2);border:1px solid var(--hair)}
+.dot.on{background:rgba(62,163,127,.45);border-color:transparent}
+
+/* 日历 sheet */
+#sheet{position:absolute;inset:0;display:none;z-index:40}
+#sheet.open{display:block}
+#sheet .mask{position:absolute;inset:0;background:rgba(4,5,6,.6)}
+#sheet .pan{position:absolute;left:0;right:0;bottom:0;background:#121214;border-top:1px solid var(--hair-2);border-radius:22px 22px 0 0;padding:14px var(--m) calc(16px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,.6);max-height:86%;overflow:auto}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--hair-2);margin:0 auto 12px}
+.sheet-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.sheet-hd .t{font-size:16px;font-weight:600}
+.sheet-hd .j{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--t3)}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:4px}
+.mg-w{font-family:var(--mono);font-size:9px;color:var(--t3);text-align:center;padding:4px 0}
+.dcell{height:36px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;font-size:12px;color:var(--t2);gap:2px}
+.dcell.i{color:var(--t3)}
+.dcell.on{outline:1px solid var(--accent);color:var(--t1)}
+.dcell.tod{background:var(--card-2)}
+.dcell i{width:3px;height:3px;border-radius:50%;background:var(--jade)}
+.dcell i.no{background:transparent}
+.sheet-sum{display:flex;gap:14px;margin:12px 0 4px;font-family:var(--mono);font-size:10px;color:var(--t3)}
+.ruler{margin-top:12px}
+.ruler .rk{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--t3);margin-bottom:6px}
+.ruler .bars{position:relative;height:34px}
+.ruler .ln{position:absolute;top:14px;left:0;right:0;height:1px;background:var(--hair-2)}
+.ruler .st{position:absolute;top:9px;width:10px;height:10px;border-radius:50%;background:var(--card-2);border:1.5px solid var(--hair-2)}
+.ruler .st.on{background:var(--accent);border-color:var(--accent)}
+.ruler .st.goal{border-color:var(--jade)}
+.ruler .lab{position:absolute;top:26px;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--t3);text-align:center;line-height:1.3}
+.ruler .lab b{display:block;color:var(--t2);font-weight:500}
+.ruler .now{position:absolute;top:-2px;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--accent)}
+
+/* 底栏 dock / 侧栏 rail */
+#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:20;display:flex;align-items:center;gap:2px;padding:5px;border-radius:24px;background:rgba(22,22,25,.86);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.07);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.dk{width:56px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:18px;color:var(--t3)}
+.dk span{font-size:9.5px;letter-spacing:.02em}
+.dk.on{color:var(--t1);background:rgba(255,255,255,.06)}
+.dk.on svg{color:var(--accent)}
+.dk svg,.ibtn svg,.rail a svg{width:19px;height:19px}
+#rail{display:none;position:absolute;left:0;top:0;bottom:0;width:76px;z-index:21;flex-direction:column;align-items:center;padding-top:18px;gap:4px;background:rgba(14,14,16,.9);border-right:1px solid var(--hair)}
+.rail a{width:56px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;color:var(--t3);font-size:9.5px}
+.rail a.on{color:var(--t1);background:rgba(255,255,255,.06)}
+.rail a.on svg{color:var(--accent)}
+.rail .sp{flex:1}
+
+/* HUD */
+#hud{position:absolute;right:10px;top:10px;z-index:30;font-family:var(--mono);font-size:9px;line-height:1.55;color:#7C7C84;background:rgba(10,10,11,.72);border:1px solid var(--hair);border-radius:8px;padding:6px 8px;display:none;pointer-events:none;white-space:pre;max-width:250px}
+#hud.on{display:block}
+#hud b{color:#D8D8DC;font-weight:500}
+#stress{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5;display:none}
+#stress.on{display:block}
+#stress i{position:absolute;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,rgba(228,87,46,.5),transparent 70%);animation:mv 2.2s linear infinite}
+@keyframes mv{from{transform:translate(0,0)}to{transform:translate(46px,64px)}}
+
+/* ===== 宽屏重排 ===== */
+.hgrid{display:block}
+.hcol>.card:last-child{margin-bottom:var(--gutter)}
+#screen.w-expanded .hgrid,#screen.w-wide .hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gutter);align-items:start}
+#screen.w-expanded .hgrid .hcol:nth-child(3){grid-column:1/-1}
+#screen.w-expanded .hgrid .hcol{display:flex;flex-direction:column;gap:var(--gutter)}
+#screen.w-wide .hgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+#screen.w-wide .hgrid .hcol:nth-child(3){grid-column:auto}
+#screen.w-wide .hgrid .hcol:nth-child(3){display:flex}
+#screen.w-expanded .hgrid .card{margin-bottom:0}
+.hcol{display:block}
+
+/* ===== 计划页 ===== */
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.opt{padding:8px 11px;border:1px solid var(--hair);border-radius:10px;font-size:12px;color:var(--t2)}
+.opt.on{border-color:var(--accent);color:var(--t1);background:rgba(228,87,46,.12)}
+.opt small{display:block;font-family:var(--mono);font-size:8.5px;color:var(--t3);margin-top:2px}
+.sechd{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--t3);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.sechd::after{content:"";flex:1;height:1px;background:var(--hair)}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.prow:last-child{border-bottom:0}
+.prow .no{font-family:var(--mono);font-size:10px;color:var(--t3);width:18px}
+.prow .bd{flex:1;min-width:0}
+.prow .bd b{display:block;font-size:13.5px;font-weight:500;margin-bottom:3px}
+.prow .mt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.prow .m1{font-family:var(--mono);font-size:10px;color:var(--t2)}
+.src{font-family:var(--mono);font-size:8.5px;padding:1px 5px;border-radius:4px;border:1px solid var(--hair-2);color:var(--t3)}
+.src.h{color:var(--jade);border-color:rgba(92,158,142,.32)}
+.src.e{color:var(--gold);border-color:rgba(201,161,90,.32)}
+.src.f{color:var(--t2)}
+.prow .wt{text-align:right;min-width:64px}
+.prow .wt .w{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.prow .wt .w small{font-size:9px;color:var(--t3);margin-left:2px;font-weight:400}
+.prow .wt .r{font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:2px}
+.prow .stp{display:flex;flex-direction:column;gap:3px}
+.prow .stp button{width:24px;height:20px;border:1px solid var(--hair);border-radius:5px;font-size:11px;color:var(--t2);line-height:1}
+.why{border-left:2px solid rgba(92,158,142,.5);padding:2px 0 2px 10px;color:#A9CBC3;font-size:11.5px;line-height:1.75;margin:10px 0}
+.planfoot{display:flex;align-items:center;gap:12px;margin-top:12px}
+.totals{display:flex;gap:14px;font-family:var(--mono);font-size:9.5px;color:var(--t3)}
+.totals b{display:block;font-family:var(--sans);font-size:14px;color:var(--t1);font-weight:600;margin-top:1px}
+.totals b small{font-size:9px;color:var(--t3);font-weight:400}
+
+/* ===== 训练页 ===== */
+.exhead{padding:2px 0 8px}
+.exhead .row1{display:flex;align-items:baseline;gap:8px}
+.exhead h3{margin:0;font-size:19px;font-weight:600}
+.exhead .pos{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--t3)}
+.progbar{display:flex;gap:3px;margin:9px 0 6px}
+.progbar i{flex:1;height:3px;border-radius:2px;background:var(--hair)}
+.progbar i.d{background:var(--jade)}
+.progbar i.c{background:var(--accent)}
+.progmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:.05em}
+.stable{margin-top:8px}
+.stable .th,.stable .tr{display:grid;grid-template-columns:26px 1fr 1fr 1fr 26px;align-items:center;height:var(--rowh);border-bottom:1px solid var(--hair);font-size:12px;font-variant-numeric:tabular-nums}
+.stable .th{height:26px;font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:.08em}
+.stable .tr span{color:var(--t2)}
+.stable .tr .si{color:var(--t3);font-family:var(--mono);font-size:10px}
+.stable .tr .w{color:var(--t1);font-weight:500}
+.stable .tr.cur{background:rgba(228,87,46,.07);box-shadow:inset 2px 0 0 var(--accent)}
+.stable .tr.cur .si{color:var(--accent)}
+.stable .tr .ck{color:var(--jade);font-size:12px}
+.fold{display:flex;align-items:center;gap:8px;height:34px;border-bottom:1px solid var(--hair);font-family:var(--mono);font-size:10px;color:var(--t3)}
+.fold .tri{width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid var(--t3)}
+.fold .more{margin-left:auto;color:var(--t2)}
+.focus{margin-top:14px}
+.flabel{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:9.5px;color:var(--t3);letter-spacing:.08em;margin-bottom:8px}
+.flabel .sug{margin-left:auto}
+.numericline{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--hair);padding:6px 0 10px}
+.numericline .grp{display:flex;align-items:baseline;gap:6px}
+.numericline .big{font-size:calc(42px * var(--scale));font-weight:600;font-variant-numeric:tabular-nums;line-height:1.05}
+.numericline .u{font-size:11px;color:var(--t3)}
+.adj{display:flex;flex-direction:column;gap:6px}
+.adj button{width:44px;height:44px;border:1px solid var(--hair-2);border-radius:12px;font-size:17px;color:var(--t1);line-height:1}
+.adj button:active{background:var(--card-2)}
+.bigbtn{height:86px;border-radius:16px;background:var(--accent);color:#17110E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin-top:12px}
+.bigbtn b{font-size:17px;font-weight:600}
+.bigbtn span{font-family:var(--mono);font-size:9px;letter-spacing:.14em;opacity:.7}
+.restrow{display:flex;align-items:center;gap:10px;margin-top:9px;font-family:var(--mono);font-size:9.5px;color:var(--t3)}
+.restrow b{margin-left:auto;color:var(--t2);font-weight:500}
+
+/* ===== 动线分析 ===== */
+.mstage{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#14171A,#0C0E10);border:1px solid var(--hair);aspect-ratio:344/262}
+.mstage .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:28px 28px}
+.mhud{position:absolute;top:9px;left:10px;right:10px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:8.5px;color:#8E949A;letter-spacing:.06em}
+.mhud .rec{color:var(--jade)}
+.angbadge{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:9px;color:var(--gold);background:rgba(12,14,16,.7);border:1px solid rgba(201,161,90,.3);padding:2px 6px;border-radius:5px}
+.score{display:flex;align-items:flex-end;gap:12px;margin-bottom:10px}
+.score .big{font-size:36px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.score .big small{font-size:11px;color:var(--t3);font-weight:400}
+.score .bd{flex:1;font-size:11.5px;color:var(--t2);line-height:1.6}
+.score .bd small{display:block;color:var(--t3);font-family:var(--mono);font-size:9px;margin-top:3px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp .fr{position:relative;height:112px;border-radius:10px;background:#0D0F11;border:1px solid var(--hair);overflow:hidden}
+.cmp .fr span{position:absolute;top:6px;left:8px;font-family:var(--mono);font-size:8.5px;z-index:2}
+.cmp svg{position:absolute;inset:0;width:100%;height:100%}
+.lrow{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--hair);font-size:12px}
+.lrow:last-child{border-bottom:0}
+.lrow span:first-child{color:var(--t2)}
+.lrow b{font-variant-numeric:tabular-nums;font-size:13px}
+.lrow em{font-style:normal;font-family:var(--mono);font-size:9px;color:var(--t3);margin-left:7px}
+.fault{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--hair)}
+.fault:last-child{border-bottom:0}
+.fault .sev{width:3px;border-radius:2px;background:var(--hair-2);flex:0 0 3px}
+.fault .sev.hi{background:var(--accent)}
+.fault .sev.mid{background:var(--warn)}
+.fault .bd{flex:1}
+.fault .bd b{font-size:12.5px;display:block;margin-bottom:3px}
+.fault .bd span{font-size:11px;color:var(--t3);line-height:1.6}
+.fault .tag{align-self:flex-start}
+
+/* ===== 恢复 / 解剖图 ===== */
+.ana{display:flex;justify-content:center;gap:18px;padding:6px 0 2px}
+.ana .fig{display:flex;flex-direction:column;align-items:center;gap:5px}
+.ana .fig svg{width:112px;height:auto;display:block}
+.ana .lb{font-family:var(--mono);font-size:8.5px;color:var(--t3);letter-spacing:.12em}
+.lgd{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px;font-family:var(--mono);font-size:8.5px;color:var(--t3)}
+.lgd .l{display:flex;align-items:center;gap:4px}
+.lgd i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.hmrow{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:12px}
+.hmrow:last-child{border-bottom:0}
+.hmrow .nm{color:var(--t2)}
+.hmrow .bar{height:3px;border-radius:2px;background:var(--hair);overflow:hidden}
+.hmrow .bar i{display:block;height:100%}
+.hmrow .st{font-family:var(--mono);font-size:9px;color:var(--t3);text-align:right}
+.sg{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.sg:last-child{border-bottom:0}
+.sg .bar{width:3px;height:26px;border-radius:2px}
+.sg .bd{flex:1}
+.sg .bd b{display:block;font-size:12.5px;margin-bottom:2px}
+.sg .bd small{font-family:var(--mono);font-size:9px;color:var(--t3)}
+.sg .tag.st{align-self:flex-start}
+
+/* ===== 饮食 ===== */
+.dgrid{display:block}
+#screen.w-expanded .dgrid,#screen.w-wide .dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gutter);align-items:start}
+#screen.w-expanded .dgrid>:nth-child(3){grid-column:1/-1}
+#screen.w-wide .dgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+#screen.w-wide .dgrid>:nth-child(3){grid-column:auto}
+.ring{display:flex;align-items:center;gap:16px}
+.ring svg{width:112px;height:112px;flex:0 0 112px}
+.ring .bd .k{font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:.1em}
+.ring .bd .v{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.ring .bd .s{font-size:11px;color:var(--t3);margin-top:2px}
+.meal{display:grid;grid-template-columns:1fr 58px 44px;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:12px}
+.meal:last-child{border-bottom:0}
+.meal .n b{font-weight:500}
+.meal .n small{display:block;font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:2px}
+.meal .k{font-variant-numeric:tabular-nums;text-align:right;color:var(--t1)}
+.meal .k small{font-size:9px;color:var(--t3)}
+.meal .t{font-family:var(--mono);font-size:9px;color:var(--t3);text-align:right}
+.chips2{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips2 .c{padding:7px 10px;border:1px solid var(--hair);border-radius:9px;font-size:11.5px;color:var(--t2)}
+
+/* ===== 周报 ===== */
+.weeks{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none;margin-bottom:2px}
+.weeks::-webkit-scrollbar{display:none}
+.wk{flex:0 0 auto;padding:6px 10px;border-radius:9px;border:1px solid var(--hair);font-size:11.5px;color:var(--t2)}
+.wk.on{border-color:var(--accent);color:var(--t1);background:rgba(228,87,46,.12)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--good);border:1px solid rgba(62,163,127,.3);background:rgba(62,163,127,.1);padding:4px 8px;border-radius:7px;font-family:var(--mono);letter-spacing:.03em}
+.htab{display:grid;font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--t3);padding:2px 0 6px;border-bottom:1px solid var(--hair)}
+.htab.c3{grid-template-columns:minmax(0,1fr) 62px 62px 62px}
+.htab.c4{grid-template-columns:minmax(0,1fr) 54px 54px 54px}
+.htab span{text-align:right}
+.htab span:first-child{text-align:left}
+.tr{display:grid;align-items:center;min-height:38px;border-bottom:1px solid var(--hair);font-size:12.5px}
+.tr.c3{grid-template-columns:minmax(0,1fr) 62px 62px 62px}
+.tr.c4{grid-template-columns:minmax(0,1fr) 54px 54px 54px}
+.tr .nm{color:var(--t1)}
+.tr .nm em{font-style:normal;color:var(--t3);font-size:10px;margin-left:5px;font-family:var(--mono)}
+.tr .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--t2);padding-right:1px}
+.tr .n.b{color:var(--t1);font-weight:600}
+.tr.tot{border-bottom:0;border-top:1px solid var(--hair-2);font-weight:600;min-height:42px}
+.tr.diff{border-bottom:0;font-family:var(--mono);font-size:10px}
+.wgrid .wtop{grid-column:1/-1}
+#screen.w-expanded .wgrid,#screen.w-wide .wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gutter);align-items:start}
+#screen.w-expanded .wgrid>.card{margin-bottom:0}
+.wgrid{display:block}
+
+/* 更多 sheet */
+.mrow{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--hair);font-size:13px}
+.mrow:last-child{border-bottom:0}
+.mrow .ic{width:28px;height:28px;border-radius:8px;background:var(--card-2);display:flex;align-items:center;justify-content:center;color:var(--t2)}
+.mrow .ar{margin-left:auto;color:var(--t3);font-size:14px}
+.mrow .sub{font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:2px}
+
+/* toast */
+#toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,8px);background:rgba(26,27,30,.95);border:1px solid var(--hair-2);color:var(--t1);font-size:11.5px;padding:8px 13px;border-radius:10px;opacity:0;transition:.2s;z-index:45;pointer-events:none;max-width:78%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>刻练 FitMark · 适配演示 v3</h1>
+    <div class="sub">PLAN → TRAIN → MOTION → RECOVER</div>
+    <div class="grp"><label>宽度 dp</label><div class="chips" id="wchips"></div></div>
+    <div class="grp"><label>高度 dp</label><div class="chips" id="hchips"></div></div>
+    <div class="grp"><label>字号</label><div class="chips" id="fchips"></div></div>
+    <div class="grp">
+      <label>开关</label>
+      <div class="rowl"><span>HUD 指标</span><button class="sw on" data-t="hud"></button></div>
+      <div class="rowl"><span>刘海安全区</span><button class="sw" data-t="safe"></button></div>
+      <div class="rowl"><span>噪点滤镜</span><button class="sw" data-t="noise"></button></div>
+      <div class="rowl"><span>压力测试 60 元素</span><button class="sw" data-t="stress"></button></div>
+    </div>
+    <div class="tokens" id="tokens"></div>
+    <div class="hint">切宽度看 COLUMNS 是否换栏；今日页点日期看那一天的计划；训练→动线→恢复是一条完整的「练完看什么」链路。</div>
+  </aside>
+
+  <main id="stage">
+    <div id="frame">
+      <div id="screen">
+        <div class="topbar">
+          <button class="ibtn" data-act="menu" aria-label="菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          </button>
+          <button class="datebtn" id="dateBtn" data-act="sheet"><span id="dateLabel">周三 9日</span><i></i></button>
+          <div class="r"><span id="tbMeta">2026 · 12</span></div>
+        </div>
+        <div class="weekstrip" id="weekstrip"></div>
+        <div class="content">
+          <section class="view on" data-v="home"></section>
+          <section class="view" data-v="plan"></section>
+          <section class="view" data-v="train"></section>
+          <section class="view" data-v="motion"></section>
+          <section class="view" data-v="diet"></section>
+          <section class="view" data-v="week"></section>
+          <section class="view" data-v="recover"></section>
+        </div>
+        <div id="rail"></div>
+        <div id="dock"></div>
+        <div id="hud"></div>
+        <div id="stress"></div>
+        <div id="sheet"><div class="mask" data-act="closesheet"></div><div class="pan" id="sheetPan"></div></div>
+        <div id="toast"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var el=function(t,c,h){var n=document.createElement(t); if(c)n.className=c; if(h!=null)n.innerHTML=h; return n};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+var round2=function(v){return Math.round(v*2)/2};
+
+/* ---------- 数据 ---------- */
+var DAYS=[['周四',3],['周五',4],['周六',5],['周日',6],['周一',7],['周二',8],['周三',9]];
+var TODAY=6;
+
+/* 每个训练日的动作库 */
+var LIB={
+  back:[
+    {n:'引体向上',pat:'vertical',bw:1,ratio:0,alt:'高位下拉',dumb:'哑铃划船'},
+    {n:'杠铃划船',pat:'horizontal',bw:0,ratio:.75,alt:'单臂哑铃划船',dumb:'单臂哑铃划船'},
+    {n:'坐姿绳索划船',pat:'horizontal',bw:0,ratio:.6,alt:'弹力带划船',dumb:'俯身哑铃划船'},
+    {n:'面拉',pat:'rear',bw:0,ratio:.25,alt:'俯身超人',dumb:'俯身飞鸟'},
+    {n:'哑铃弯举',pat:'bi',bw:0,ratio:.18,alt:'毛巾弯举',dumb:'哑铃弯举',opt:1}
+  ],
+  chest:[
+    {n:'杠铃卧推',pat:'horizontal',bw:0,ratio:.65,alt:'哑铃卧推',dumb:'哑铃卧推'},
+    {n:'上斜哑铃卧推',pat:'incline',bw:0,ratio:.5,alt:'俯卧撑',dumb:'上斜哑铃卧推'},
+    {n:'双杠臂屈伸',pat:'dip',bw:1,ratio:0,alt:'窄距俯卧撑',dumb:'哑铃飞鸟'},
+    {n:'绳索下压',pat:'tri',bw:0,ratio:.3,alt:'哑铃臂屈伸',dumb:'哑铃臂屈伸'}
+  ],
+  legs:[
+    {n:'杠铃深蹲',pat:'squat',bw:0,ratio:.9,alt:'高脚杯深蹲',dumb:'高脚杯深蹲'},
+    {n:'罗马尼亚硬拉',pat:'hinge',bw:0,ratio:.85,alt:'单腿哑铃硬拉',dumb:'哑铃硬拉'},
+    {n:'腿举',pat:'legpress',bw:0,ratio:1.6,alt:'保加利亚分腿蹲',dumb:'保加利亚分腿蹲'},
+    {n:'提踵',pat:'calf',bw:0,ratio:.8,alt:'单腿提踵',dumb:'哑铃提踵',opt:1}
+  ],
+  shoulders:[
+    {n:'杠铃推举',pat:'press',bw:0,ratio:.5,alt:'哑铃推举',dumb:'哑铃推举'},
+    {n:'哑铃侧平举',pat:'lateral',bw:0,ratio:.15,alt:'弹力带侧平举',dumb:'哑铃侧平举'},
+    {n:'反向飞鸟',pat:'rear',bw:0,ratio:.12,alt:'俯身飞鸟',dumb:'哑铃反向飞鸟'},
+    {n:'耸肩',pat:'shrug',bw:0,ratio:.9,alt:'农夫行走',dumb:'哑铃耸肩',opt:1}
+  ]
+};
+var LAST={'杠铃划船':60,'坐姿绳索划船':45,'面拉':20,'哑铃弯举':14,'引体向上':0,
+  '杠铃卧推':60,'上斜哑铃卧推':20,'双杠臂屈伸':0,'绳索下压':25,
+  '杠铃深蹲':85,'罗马尼亚硬拉':80,'腿举':120,'提踵':100,
+  '杠铃推举':35,'哑铃侧平举':8,'反向飞鸟':7.5,'耸肩':80};
+
+var GOALS={
+  strength:{name:'追力量',en:'STRENGTH',sets:4,reps:'3–5',pct:[82,88],rest:180,perSet:0.9,n:3},
+  hyper:{name:'系统增肌',en:'HYPERTROPHY',sets:4,reps:'8–12',pct:[65,75],rest:90,perSet:0.75,n:4},
+  maintain:{name:'保持状态',en:'MAINTAIN',sets:3,reps:'6–10',pct:[60,70],rest:60,perSet:0.7,n:2},
+  timebox:{name:'时间少',en:'TIME-BOXED',sets:3,reps:'8–12',pct:[65,75],rest:60,perSet:0.8,n:3}
+};
+var EQUIP={none:'无器械',dumb:'哑铃',bar:'杠铃',gym:'健身房'};
+var FOCUS=['背','胸','腿','肩','全身'];
+
+/* 本周每天的计划（已练/计划/休息） */
+var PLANS=[
+  {focus:'胸',goal:'hyper',equip:'gym',dur:50,trained:true,sets:14,date:'12/3'},
+  {rest:true,date:'12/4'},
+  {focus:'腿',goal:'hyper',equip:'gym',dur:55,trained:true,sets:16,date:'12/5'},
+  {rest:true,date:'12/6'},
+  {focus:'背',goal:'hyper',equip:'gym',dur:42,trained:true,sets:15,date:'12/7'},
+  {rest:true,date:'12/8'},
+  {focus:'背',goal:'hyper',equip:'gym',dur:40,trained:false,sets:0,date:'12/9'}
+];
+
+var REC=['胸','肩','核心','腿','小腿','背'];
+var REC_ST={/* 肌群: [上次小时数, 剩余百分比, 状态] */
+  '胸':[48,.82,'可训练'],'肩':[40,.62,'恢复中'],'核心':[30,.9,'有余量'],
+  '腿':[96,.95,'可训练'],'小腿':[456,.35,'14 天未练'],'背':[19,.2,'不足']
+};
+
+/* ---------- 状态 ---------- */
+var S={
+  day:TODAY, view:'home', W:390, H:844, scale:1,
+  hud:true, safe:false, noise:false, stress:false,
+  week:0,
+  plan:null,        /* 当前生成/查看的计划 */
+  planCfg:{focus:'背',goal:'hyper',equip:'gym',dur:40,status:'normal'},
+  tr:null,          /* 训练状态 */
+  seed:1
+};
+
+/* ---------- 计算 ---------- */
+function wc(){var w=S.W; return w<360?'compact':w<600?'standard':w<840?'expanded':'wide'}
+function margins(){var w=wc(); return w==='compact'?16:w==='standard'?16:(w==='expanded'?20:24)}
+function rowsVisible(){
+  var fs=S.H<600?4:6;
+  return wc()==='compact'?fs:(fs+1);
+}
+function foldAt(){
+  var hdr=54+52, pad=8, cur=232, dock=76;
+  var avail=S.H-hdr-pad-cur-dock-(S.safe?24:0)-(S.H<600?70:0);
+  return clamp(Math.floor(avail/44)-1,2,7);
+}
+
+/* 计划引擎：目标模板 + 器械替换 + 时间反算 + 上次重量 */
+function weightOf(ex,goal,status){
+  if(ex.bw) return {w:0,src:'f'};
+  var last=LAST[ex.n]||0, base=last;
+  if(!base){ var bw=77; base=round2(bw*ex.ratio); return {w:base,src:'e'}; }
+  var p=GOALS[goal].pct[1]/100;
+  var w=base;
+  if(goal==='strength') w=round2(base*1.025);
+  else w=round2(base);
+  if(status==='good') w=round2(w*1.025);
+  if(status==='bad') w=round2(w*0.9);
+  return {w:w,src:'h',last:last};
+}
+
+function buildPlan(cfg){
+  var g=GOALS[cfg.goal], pool=(cfg.focus==='全身'?LIB.legs.concat(LIB.chest).slice(0,4):LIB[cfg.focus]||LIB.back);
+  var list=pool.slice(0, cfg.goal==='strength'?3:cfg.goal==='maintain'?2:4);
+  var budget=cfg.dur-6;                    /* 去掉热身 6 分钟 */
+  var blocks=[], why=[];
+  var used=0, exCount=list.length;
+  var perOf=function(s){return s*g.perSet+(s-1)*g.rest/60+2};
+  list.forEach(function(ex,i){
+    var sets=g.sets, per=perOf(sets);
+    while(used+per>budget && sets>2){ sets--; per=perOf(sets); }
+    if(used+per>budget && blocks.length>=1) return;   /* 时间不够就砍掉这个动作 */
+    used+=per;
+    var nm=ex.n;
+    if(cfg.equip==='none'&&!ex.bw&&ex.alt) nm=ex.alt;
+    if(cfg.equip==='dumb'&&ex.dumb) nm=ex.dumb;
+    var wt=weightOf({n:nm,bw:ex.bw,ratio:ex.ratio},cfg.goal,cfg.status);
+    blocks.push({n:nm,base:ex.n,sets:sets,reps:g.reps,w:wt.w,src:wt.src,last:wt.last,opt:!!ex.opt,rest:g.rest});
+  });
+  /* why：三条可解释理由 */
+  if(cfg.focus==='背'){
+    why.push('近 3 次背都是水平拉（划船），垂直拉缺失 → 已补引体向上');
+    why.push('上次背在 5 天前，恢复充分 → 首项可给 4 组');
+  }else if(cfg.focus==='腿'){
+    why.push('上次腿在 4 天前，股四头已恢复 → 深蹲做主项');
+    why.push('本周腿部仅 16 组，落在 10–20 组/周区间下沿 → 加 1 组腿举');
+  }else if(cfg.focus==='胸'){
+    why.push('近两次胸都是平板推，上斜缺失 → 第二位排上斜哑铃卧推');
+    why.push('肩前束 40 小时前做过推举 → 本次推举类只保留 3 组');
+  }else{
+    why.push('全身日：一次覆盖蹲/推/拉三个模式，按时间反算组数');
+    why.push('时间 '+cfg.dur+' 分钟，扣掉热身与换动作，能放 '+blocks.length+' 个动作');
+  }
+  why.push(cfg.status==='bad'?'今日状态偏差 → 整体降 10%，组数不降（保住习惯）':'状态照常，重量按上次记录浮动 ±2.5%');
+  var estOf=function(bs){return Math.round(6+bs.reduce(function(a,b){return a+b.sets*g.perSet+(b.sets-1)*b.rest/60+2;},0))};
+  var est=estOf(blocks);
+  while(est>cfg.dur && blocks.length>2){ blocks.pop(); est=estOf(blocks); }
+  return {focus:cfg.focus,goal:cfg.goal,equip:cfg.equip,dur:cfg.dur,status:cfg.status,blocks:blocks,why:why,est:est,sets:blocks.reduce(function(a,b){return a+b.sets},0)};
+}
+
+/* ---------- 壳 ---------- */
+var NAV=[
+  {id:'home',t:'今日'},
+  {id:'plan',t:'计划'},
+  {id:'train',t:'训练'},
+  {id:'motion',t:'动线'},
+  {id:'diet',t:'饮食'},
+  {id:'week',t:'周报'},
+  {id:'recover',t:'恢复'}
+];
+var DOCK=['home','train','motion','diet','recover'];
+
+function applyLayout(){
+  S.W=S.W||390; S.H=S.H||844;
+  var f=$('#frame'); f.style.width=S.W+'px'; f.style.height=S.H+'px';
+  var sc=$('#screen'); sc.className='w-'+wc()+(S.safe?' safe':'')+(S.noise?' noise-filter':'');
+  document.documentElement.style.setProperty('--m',margins()+'px');
+  document.documentElement.style.setProperty('--scale',S.scale);
+  document.documentElement.style.setProperty('--fs',(13*S.scale)+'px');
+  document.documentElement.style.setProperty('--rowh',(S.scale>1.15?46:44)+'px');
+  document.documentElement.style.setProperty('--gutter',(wc()==='wide'?16:12)+'px');
+  $('#hud').className=S.hud?'on':'';
+  $('#stress').className=S.stress?'on':'';
+  renderTop(); renderWeekstrip(); renderDock(); renderRail();
+  renderView();
+  $('#tokens').innerHTML=
+    'W <b>'+S.W+'</b> · H <b>'+S.H+'</b> · '+wc()+'\n'+
+    'm '+margins()+'px · fs '+(13*S.scale).toFixed(1)+'px\n'+
+    'row '+(S.scale>1.15?46:44)+'px · fold '+(S.tr?foldAt():foldAt())+' 行\n'+
+    'views '+NAV.length+' · dock '+DOCK.length;
+}
+function renderTop(){
+  $('#dateLabel').textContent=DAYS[S.day][0]+' '+DAYS[S.day][1]+'日';
+  $('#tbMeta').textContent='2026 · 12 · 第 50 周';
+}
+function renderWeekstrip(){
+  $('#weekstrip').innerHTML=DAYS.map(function(d,i){
+    var p=PLANS[i];
+    return '<button class="wd'+(i===S.day?' on':'')+(p&&p.trained?' trained':'')+'" data-act="day" data-day="'+i+'"><span>'+d[0]+'</span><b>'+d[1]+'</b></button>';
+  }).join('');
+}
+function ico(id){
+  var p={home:'M4 11 12 4l8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z',
+   plan:'M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5',
+   train:'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10',
+   motion:'M4 17c4 0 5-9 9-9 3 0 4 4 7 4M4 20h16',
+   diet:'M6 4v7a3 3 0 0 0 6 0V4M9 4v16M16 4c-2 3-2 7 0 9v7',
+   week:'M4 6h16v14H4zM8 3v4M16 3v4M4 11h16',
+   recover:'M12 3a5 5 0 0 1 5 5c0 4-5 9-5 9S7 12 7 8a5 5 0 0 1 5-5zM9 21h6',
+   menu:'M4 7h16M4 12h16M4 17h10'};
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(p[id]||p.home)+'"/></svg>';
+}
+function renderDock(){
+  $('#dock').innerHTML=DOCK.map(function(id){
+    var n=NAV.filter(function(x){return x.id===id})[0];
+    return '<button class="dk'+(S.view===id?' on':'')+'" data-act="go" data-v="'+id+'">'+ico(id)+'<span>'+n.t+'</span></button>';
+  }).join('');
+}
+function renderRail(){
+  $('#rail').innerHTML=NAV.slice(0,7).map(function(n){
+    return '<a class="'+(S.view===n.id?'on':'')+'" data-act="go" data-v="'+n.id+'">'+ico(n.id)+'<span>'+n.t+'</span></a>';
+  }).join('')+'<div class="sp"></div>';
+}
+function navigate(v){
+  S.view=v;
+  $$('.view').forEach(function(s){s.classList.toggle('on',s.getAttribute('data-v')===v)});
+  renderDock(); renderRail();
+  renderView();
+}
+function renderView(){
+  var v=S.view;
+  if(v==='home') renderHome();
+  else if(v==='plan') renderPlan();
+  else if(v==='train') renderTrain();
+  else if(v==='motion') renderMotion();
+  else if(v==='diet') renderDiet();
+  else if(v==='week') renderWeek();
+  else if(v==='recover') renderRecover();
+}
+
+/* ---------- 今日 ---------- */
+var DIET={eaten:1420,ex:310,goal:1200,c:128,cg:197,p:82,pg:99,f:44,fg:44};
+function renderHome(){
+  var d=DAYS[S.day], p=PLANS[S.day];
+  var left=DIET.goal+DIET.ex-DIET.eaten;
+  var pct=clamp(DIET.eaten/DIET.goal*100,0,100);
+  var trainedDays=PLANS.filter(function(x){return x.trained}).length;
+  var planHtml;
+  if(p&&p.trained){
+    planHtml='<div class="t">'+p.focus+' · 已完成</div>'+
+      '<div class="plan-meta">'+p.sets+' 组 · '+p.dur+' 分钟 · '+p.date+'</div>'+
+      '<div class="why">练完了，动作干净度 82 分。跟上次的 '+'偏差 2 组，重量按记录 +2.5%。</div>'+
+      '<div class="plan-acts"><button class="btn" data-act="go" data-v="motion">看动线复盘</button>'+
+      '<button class="btn ghost" data-act="go" data-v="recover">恢复状态</button></div>';
+  }else if(p&&p.rest){
+    planHtml='<div class="t">休息日</div><div class="plan-meta">建议散步 20 分钟 · 蛋白质补到 99 g</div>'+
+      '<div class="plan-acts"><button class="btn" data-act="genHere">临时加练</button></div>';
+  }else{
+    planHtml='<div class="t">'+p.focus+' · '+p.dur+' 分钟</div>'+
+      '<div class="plan-meta">'+(S.plan?S.plan.blocks.length+' 个动作 · '+S.plan.sets+' 组 · 约 '+S.plan.est+' 分钟':'4 个动作 · 15 组 · 按你的记录排好')+'</div>'+
+      '<div class="why">你最近 3 次背都是划船，垂直拉缺一块 → 这次先引体；上次背 5 天前，恢复是满的。</div>'+
+      '<div class="plan-acts"><button class="btn pri" data-act="go" data-v="plan">看计划 · 微调</button>'+
+      '<button class="btn ghost" data-act="quickStart">直接开练</button></div>';
+  }
+  $('.view[data-v="home"]').innerHTML=
+   '<div class="hgrid">'+
+    '<div class="hcol">'+
+      '<div class="card stat">'+
+        '<div class="stat-top"><span class="stat-lb">今日热量</span><span class="stat-meta">目标 '+DIET.goal+' · 缺口 '+((DIET.goal+DIET.ex)-DIET.eaten)+'</span></div>'+
+        '<div class="stat-nums">'+
+          '<div class="sn"><span>食物</span><b>'+DIET.eaten+'</b></div>'+
+          '<div class="sn"><span>锻炼</span><b>'+DIET.ex+'</b></div>'+
+          '<div class="sn on"><span>剩余</span><b>'+left+'</b></div>'+
+        '</div>'+
+        '<div class="budget"><i style="width:'+pct.toFixed(1)+'%'+(pct>=100?';background:#E4572E':'')+'"></i></div>'+
+        '<div class="stat-mac">'+
+          '<div class="mac"><div class="mt"><span>碳水</span><b>'+DIET.c+' / '+DIET.cg+'</b></div><div class="mb"><i style="width:'+(DIET.c/DIET.cg*100).toFixed(1)+'%"></i></div><div class="md">差 '+(DIET.cg-DIET.c)+' g</div></div>'+
+          '<div class="mac acc"><div class="mt"><span>蛋白</span><b>'+DIET.p+' / '+DIET.pg+'</b></div><div class="mb"><i style="width:'+(DIET.p/DIET.pg*100).toFixed(1)+'%"></i></div><div class="md">差 '+(DIET.pg-DIET.p)+' g</div></div>'+
+          '<div class="mac"><div class="mt"><span>脂肪</span><b>'+DIET.f+' / '+DIET.fg+'</b></div><div class="mb"><i style="width:'+(DIET.f/DIET.fg*100).toFixed(1)+'%"></i></div><div class="md">'+(DIET.f<=DIET.fg?'差 ':'超 ')+Math.abs(DIET.fg-DIET.f)+' g</div></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card plan-card"><div class="card-h">'+d[0]+' '+d[1]+'日 · 训练<span class="tag">'+(p&&p.trained?'DONE':p&&p.rest?'REST':'PLAN')+'</span></div>'+planHtml+'</div>'+
+    '</div>'+
+    '<div class="hcol">'+
+      '<div class="card mini"><div class="card-h">体重<span class="tag">7 日均</span></div>'+
+        '<div style="display:flex;align-items:flex-end;gap:12px"><div><div style="font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1">77.0<small style="font-size:12px;color:var(--t3)"> kg</small></div>'+
+        '<div class="plan-meta" style="margin:6px 0 0">目标 72.0 · 90 天 ↓0.55 kg/周</div></div>'+
+        '<svg width="96" height="46" viewBox="0 0 96 46" style="margin-left:auto"><polyline fill="none" stroke="#5C9E8E" stroke-width="1.4" points="2,14 18,18 34,16 50,24 66,26 82,30 94,32"/><circle cx="94" cy="32" r="2.4" fill="#E4572E"/></svg></div>'+
+        '<div class="d" style="margin-top:8px">比上周 ↓0.3 kg · 体重按 7 日均，不看单日波动</div>'+
+      '</div>'+
+      '<div class="card mini"><div class="card-h">本周打卡<span class="tag">'+trainedDays+' / 4 次</span></div>'+
+        '<div class="dots">'+PLANS.map(function(x,i){return '<i class="dot'+(x.trained?' on':'')+'" title="'+DAYS[i][1]+'日"></i>'}).join('')+'</div>'+
+        '<div class="d" style="margin-top:8px">连续记录 '+(trainedDays+7)+' 天 · 周有效记录 ≥3 天是 M1 的验证目标</div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="hcol">'+
+      '<div class="card mini"><div class="card-h">本周<span class="tag">容量 8.2k kg</span></div>'+
+        '<div class="d">4 次训练里 3 次按计划完成，腿落后 2 组。周报里能看到逐日热量与宏量。</div>'+
+        '<div class="plan-acts"><button class="btn ghost" data-act="go" data-v="week">打开周报</button></div>'+
+      '</div>'+
+      '<div class="card mini"><div class="card-h">今日饮食<span class="tag">已记 3 餐</span></div>'+
+        '<div class="d">早 燕麦牛奶 · 午 鸡胸糙米 · 加 蛋白粉<br>还差 17 g 蛋白，晚餐加 2 个蛋就够。</div>'+
+        '<div class="plan-acts"><button class="btn ghost" data-act="go" data-v="diet">去记录</button></div>'+
+      '</div>'+
+    '</div>'+
+   '</div>';
+}
+
+/* ---------- 计划 ---------- */
+function segRow(label,items,curKey,curVal,extra){
+  return '<div class="sechd">'+label+'</div><div class="seg">'+items.map(function(it){
+    return '<button class="opt'+(curVal===it.v?' on':'')+'" data-act="cfg" data-k="'+curKey+'" data-v="'+it.v+'">'+it.t+(it.s?'<small>'+it.s+'</small>':'')+'</button>';
+  }).join('')+'</div>';
+}
+function renderPlan(){
+  var p=PLANS[S.day], cfg=S.planCfg;
+  if(S.plan){ renderPlanResult(S.plan); return; }
+  var head;
+  if(p&&p.trained){
+    head='<div class="card"><div class="card-h">'+p.date+' · '+p.focus+'<span class="tag">已完成</span></div>'+
+      '<div class="plan-top"><div class="t">'+p.focus+' · '+p.sets+' 组 · '+p.dur+' 分钟</div></div>'+
+      '<div class="plan-meta">按记录自动排 · 完成 15/15 组 · 平均 RIR 2</div>'+
+      '<div class="why">这天的记录已经进模型：划船 60kg×10 的 e1RM 约 80kg，下一轮会按 +2.5% 起步。</div>'+
+      '<div class="plan-acts"><button class="btn" data-act="go" data-v="motion">看动线复盘</button><button class="btn ghost" data-act="resetPlan">重新生成</button></div></div>';
+  }else if(p&&p.rest){
+    head='<div class="card"><div class="card-h">'+p.date+' · 休息日<span class="tag">REST</span></div>'+
+      '<div class="plan-top"><div class="t">不安排训练</div></div>'+
+      '<div class="why">昨天背部负荷 94，今天练背只会拉低质量。想动就散步 20 分钟，或做 5 分钟肩颈活动。</div>'+
+      '<div class="plan-acts"><button class="btn" data-act="genHere">临时加练</button></div></div>';
+  }else{
+    head='';
+  }
+  $('.view[data-v="plan"]').innerHTML=head+
+    '<div class="card">'+
+      '<div class="card-h">说一句，排一份计划<span class="tag">RULE ENGINE</span></div>'+
+      '<div style="font-size:12px;color:var(--t2);line-height:1.7">不看模板，只选你今天能给的：练哪、多久、想追什么、手边有什么器械。系统读你的重量记录定起始重量。</div>'+
+      segRow('今天练哪里',FOCUS.map(function(f){return {t:f,v:f}}),'focus',cfg.focus)+
+      segRow('有多少时间',[30,40,50,60,90].map(function(m){return {t:m+' 分钟',v:m}}),'dur',cfg.dur)+
+      segRow('这次的目标',[{t:'追力量',v:'strength',s:'3–5 次'},{t:'系统增肌',v:'hyper',s:'8–12 次'},{t:'保持状态',v:'maintain',s:'6–10 次'},{t:'时间少',v:'timebox',s:'反算组数'}],'goal',cfg.goal)+
+      segRow('手边器械',Object.keys(EQUIP).map(function(k){return {t:EQUIP[k],v:k}}),'equip',cfg.equip)+
+      segRow('今天状态',[{t:'好 +2.5%',v:'good'},{t:'照常',v:'normal'},{t:'差 −10%',v:'bad'}],'status',cfg.status)+
+      '<div class="plan-acts"><button class="btn pri" data-act="gen">生成计划</button></div>'+
+      '<div class="foot">依据：周组数 10–20 组/肌群（Schoenfeld 2017 剂量-反应）、强度 %1RM 与 RIR 自评（Autoregulation 2020）、力量日 82–88% 1RM 低次数高组间休息。数字全部可复算，不是随机。</div>'+
+    '</div>';
+}
+function renderPlanResult(pl){
+  var g=GOALS[pl.goal];
+  var rows=pl.blocks.map(function(b,i){
+    var wHtml=b.w?(b.w+'<small>kg</small>'):'<span style="font-size:12px;color:var(--t3)">自重</span>';
+    return '<div class="prow">'+
+      '<span class="no">0'+(i+1)+'</span>'+
+      '<div class="bd"><b>'+b.n+'</b><div class="mt"><span class="m1">'+b.sets+' 组 × '+b.reps+'</span>'+
+        '<span class="src '+(b.src==='h'?'h':b.src==='e'?'e':'f')+'">'+(b.src==='h'?'上次 '+b.last:b.src==='e'?'估算':'自重')+'</span>'+
+        (b.opt?'<span class="m1" style="color:var(--clay,#C98A6A)">· 时间不够可跳过</span>':'')+'</div></div>'+
+      '<div class="wt"><div class="w">'+wHtml+'</div><div class="r">'+(b.src==='h'?'按记录':'首次')+'</div></div>'+
+      '<div class="stp"><button data-act="wt+" data-i="'+i+'">+</button><button data-act="wt-" data-i="'+i+'">−</button></div>'+
+      '<div class="stp"><button data-act="sets+" data-i="'+i+'">+</button><button data-act="sets-" data-i="'+i+'">−</button></div>'+
+    '</div>';
+  }).join('');
+  $('.view[data-v="plan"]').innerHTML=
+   '<div class="card">'+
+     '<div class="card-h">'+pl.focus+' · 已排好<span class="tag">'+(S.day===TODAY?'今天':'周'+'一二三四五六日'[S.day-1]||'')+'</span></div>'+
+     '<div class="plan-top"><div class="t">'+pl.focus+' · '+pl.blocks.length+' 个动作<br>'+pl.sets+' 组 · 约 '+pl.est+' 分钟</div></div>'+
+     '<div class="plan-meta">'+g.en+' · '+pl.sets+' 组/次 · 时间上限 '+pl.dur+' 分钟</div>'+
+     '<div class="why">'+pl.why.map(function(w){return '· '+w}).join('<br>')+'</div>'+
+     segRow('今天状态',[{t:'好 +2.5%',v:'good'},{t:'照常',v:'normal'},{t:'差 −10%',v:'bad'}],'status',pl.status)+
+     '<div class="sechd">动作与重量</div>'+rows+
+     '<div class="planfoot"><div class="totals"><div>Sets<b>'+pl.sets+'<small> 组</small></b></div><div>Est<b>'+pl.est+'<small> min</small></b></div><div>本周<b>'+pl.sets+'<small> 组</small></b></div></div></div>'+
+     '<div class="plan-acts"><button class="btn pri" data-act="startTrain">开始训练</button><button class="btn ghost" data-act="regen">重新生成</button></div>'+
+     '<div class="foot">每行右侧 ± 是微调：重量按 2.5 kg 步进，组数 ±1。改完直接开练，改动同时记进日志。</div>'+
+   '</div>';
+}
+
+/* ---------- 训练 ---------- */
+function defaultTr(){
+  var src=S.plan&&S.plan.blocks?S.plan.blocks:buildPlan(S.planCfg).blocks;
+  return {blocks:src.map(function(b){return {n:b.n,sets:b.sets,w:b.w,r:b.r||8,logs:[],rest:b.rest}}),ex:0,cur:{w:src[0].w,r:8},rest:0,started:Date.now()};
+}
+function renderTrain(){
+  if(!S.tr) S.tr=defaultTr();
+  var tr=S.tr, b=tr.blocks[tr.ex], done=b.logs.length;
+  var fold=foldAt(), showFold=done>fold && !tr.expanded;
+  var rows='';
+  if(showFold){
+    rows+='<div class="fold" data-act="expand"><span class="tri"></span><span>已完成 '+done+' 组 · '+b.w+' kg × '+b.r+'</span><span class="more">展开</span></div>';
+  }else{
+    for(var i=0;i<done;i++){
+      rows+='<div class="tr"><span class="si">'+(i+1)+'</span><span class="w">'+b.logs[i].w+'</span><span>'+(b.logs[i].r||'—')+'</span><span>RIR '+(b.logs[i].rir!=null?b.logs[i].rir:'—')+'</span><span class="ck">✓</span></div>';
+    }
+  }
+  rows+='<div class="tr cur"><span class="si">'+(done+1)+'</span><span class="w">'+tr.cur.w+'</span><span>'+tr.cur.r+'</span><span>RIR —</span><span></span></div>';
+  for(var j=done+1;j<b.sets;j++){
+    rows+='<div class="tr"><span class="si">'+(j+1)+'</span><span class="w">'+b.w+'</span><span>'+(b.r||'—')+'</span><span>RIR —</span><span></span></div>';
+  }
+  rows+='<div class="fold" data-act="addSet"><span class="tri" style="border-left-color:var(--accent)"></span><span style="color:var(--t2)">加一组</span></div>';
+  var allDone=done>=b.sets;
+  var btn=allDone?(tr.ex<tr.blocks.length-1?'下一个动作':'生成动线复盘'):'完成第 '+(done+1)+' 组';
+  var act=allDone?(tr.ex<tr.blocks.length-1?'nextEx':'toMotion'):'doneSet';
+  $('.view[data-v="train"]').innerHTML=
+   '<div class="exhead">'+
+     '<div class="row1"><h3>'+b.n+'</h3><span class="pos">第 '+(done+1)+' / '+b.sets+' 组</span></div>'+
+     '<div class="progbar">'+Array.apply(null,Array(b.sets)).map(function(_,k){return '<i class="'+(k<done?'d':k===done?'c':'')+'"></i>'}).join('')+'</div>'+
+     '<div class="progmeta"><span>第 '+(tr.ex+1)+' / '+tr.blocks.length+' 个动作</span><span>已完成 '+done+' / '+b.sets+' 组</span></div>'+
+   '</div>'+
+   '<div class="stable"><div class="th"><span>组</span><span>重量</span><span>次数</span><span>强度</span><span></span></div>'+rows+'</div>'+
+   '<div class="focus">'+
+     '<div class="flabel"><span class="t">当前组 '+(done+1)+'</span><span class="sug">上次 '+b.w+' × '+(b.r||'—')+'</span></div>'+
+     '<div class="numericline"><div class="grp"><span class="big">'+tr.cur.w+'</span><span class="u">kg</span></div>'+
+       '<div class="adj"><button data-act="tw+">+</button><button data-act="tw-">−</button></div></div>'+
+     '<div class="numericline" style="border-bottom:0;padding-bottom:2px"><div class="grp"><span class="big">'+tr.cur.r+'</span><span class="u">次</span></div>'+
+       '<div class="adj"><button data-act="tr+">+</button><button data-act="tr-">−</button></div></div>'+
+     '<div class="bigbtn" data-act="'+act+'"><b>'+btn+'</b><span>'+(act==='doneSet'?'TAP OR SWIPE UP':'CONTINUE')+'</span></div>'+
+     '<div class="restrow"><span id="restTxt">'+(tr.rest>0?'休息 '+tr.rest+'s · 自动开始':'REST '+(b.rest||90)+'s · 自动开始')+'</span><b>下一组 '+tr.cur.w+' kg</b></div>'+
+   '</div>';
+}
+function doneSet(){
+  var tr=S.tr,b=tr.blocks[tr.ex];
+  b.logs.push({w:tr.cur.w,r:tr.cur.r,rir:null});
+  tr.rest=b.rest||90;
+  tr.cur.r=clamp(tr.cur.r+0,3,30);
+  renderTrain();
+}
+function nextEx(){
+  var tr=S.tr; tr.ex=Math.min(tr.ex+1,tr.blocks.length-1);
+  tr.cur={w:tr.blocks[tr.ex].w,r:tr.blocks[tr.ex].r||8}; tr.rest=0; tr.expanded=false;
+  renderTrain();
+}
+
+/* ---------- 动线分析 ---------- */
+function renderMotion(){
+  var clip=38;
+  var skel='<svg viewBox="0 0 344 262" fill="none" style="position:absolute;inset:0;width:100%;height:100%">'+
+   '<g stroke="rgba(92,158,142,.85)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+
+    '<path d="M188 44 L188 58"/><path d="M188 58 L196 84 L200 104"/><path d="M188 58 L180 84 L176 104"/>'+
+    '<path d="M188 58 L188 118"/><path d="M188 118 L182 168 L186 214 L188 250"/>'+
+    '<path d="M188 118 L196 168 L194 214 L192 250"/></g>'+
+   '<g fill="#5C9E8E">'+
+    '<circle cx="188" cy="38" r="8" fill="none" stroke="#5C9E8E" stroke-width="1.6"/>'+
+    '<circle cx="188" cy="58" r="2.4"/><circle cx="196" cy="84" r="2.4"/><circle cx="180" cy="84" r="2.4"/>'+
+    '<circle cx="200" cy="104" r="2.2"/><circle cx="176" cy="104" r="2.2"/>'+
+    '<circle cx="188" cy="118" r="2.8"/><circle cx="182" cy="168" r="2.4"/><circle cx="196" cy="168" r="2.4"/>'+
+    '<circle cx="186" cy="214" r="2.2"/><circle cx="194" cy="214" r="2.2"/></g>'+
+   '<path d="M188 118 A 46 46 0 0 1 196 104" stroke="#C9A15A" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/>'+
+   '<path d="M188 26 L188 262" stroke="rgba(244,239,231,.14)" stroke-width="1" stroke-dasharray="4 5"/>'+
+   /* 杠铃轨迹：起→底→顶，带前移 */
+   '<path d="M150 210 L158 176 L168 146 L180 122 L186 108" stroke="rgba(244,239,231,.55)" stroke-width="1.8" stroke-linecap="round"/>'+
+   '<g fill="#F2F0EC">'+
+    '<circle cx="150" cy="210" r="3.4"/><circle cx="168" cy="146" r="3"/><circle cx="186" cy="108" r="3.4"/></g>'+
+   '<g font-family="SF Mono,Consolas,monospace" font-size="7.5" fill="rgba(242,240,236,.55)">'+
+    '<text x="106" y="214">起 0.0</text><text x="176" y="150">底 0.1cm</text><text x="196" y="104">顶 4.2cm</text></g>'+
+   '<path d="M132 96 L228 96" stroke="rgba(244,239,231,.45)" stroke-width="2.4" stroke-linecap="round"/>'+
+   '<circle cx="132" cy="96" r="4.2" fill="none" stroke="rgba(244,239,231,.45)" stroke-width="1.6"/>'+
+   '<circle cx="228" cy="96" r="4.2" fill="none" stroke="rgba(244,239,231,.45)" stroke-width="1.6"/>'+
+   '</svg>';
+  var tl='<div style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:flex-end;gap:2px;height:34px">'+
+   [40,58,74,88,100,92,66,78,56,44,30].map(function(h,i){
+     return '<i style="flex:1;height:'+h+'%;background:'+(i===6?'#C98A6A':'rgba(242,240,236,.22)')+';border-radius:1px"></i>'}).join('')+
+   '</div>';
+  $('.view[data-v="motion"]').innerHTML=
+   '<div class="card" style="padding:12px">'+
+     '<div class="mstage"><div class="grid"></div>'+
+       '<div class="mhud"><span class="rec">SKELETON 33PT · BAR PATH</span><span>60 FPS · '+clip+'s</span></div>'+
+       skel+tl+'<div class="angbadge">髋角 96°</div></div>'+
+     '<div style="display:flex;gap:10px;margin-top:9px;font-family:var(--mono);font-size:8.5px;color:var(--t3)">'+
+       '<span>● 骨架</span><span style="color:#C9A15A">◌ 角度弧</span><span>— 杠铃轨迹</span><span>┆ 重心线</span></div>'+
+   '</div>'+
+   '<div class="card">'+
+     '<div class="score"><div class="big">82<small>/100</small></div><div class="bd"><b>整体干净，杠铃前移 4.2 cm 是唯一高优先级</b><small>33 关键点 · 有效帧 1,840 / 2,280 · 起止自动切分</small></div></div>'+
+     '<div class="cmp">'+
+       '<div class="fr"><span style="color:#C98A6A">0:18 · 杠铃前移</span><svg viewBox="0 0 160 112">'+
+         '<g stroke="rgba(168,84,63,.8)" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M80 26v14M80 40l-12 16M80 40l12 16M80 40v26M80 66l-10 20M80 66l10 20"/></g>'+
+         '<path d="M66 50 L96 50" stroke="#C98A6A" stroke-width="2"/><path d="M80 96 L80 22" stroke="rgba(201,138,106,.45)" stroke-width="1" stroke-dasharray="3 3"/></svg></div>'+
+       '<div class="fr"><span style="color:#6FA99C">0:31 · 对齐</span><svg viewBox="0 0 160 112">'+
+         '<g stroke="rgba(92,158,142,.85)" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M80 26v14M80 40l-14 16M80 40l14 16M80 40v26M80 66l-14 20M80 66l14 20"/></g>'+
+         '<path d="M80 50 L80 2" stroke="rgba(92,158,142,.5)" stroke-width="1" stroke-dasharray="3 3"/></svg></div>'+
+     '</div>'+
+     '<div class="foot">左：杠铃相对踝线前移，髋先起；右：杠铃压在踝–肩线上，髋膝同步。</div>'+
+   '</div>'+
+   '<div class="card"><div class="card-h">关键帧对照<span class="tag">BAR PATH</span></div>'+
+     '<div class="lrow"><span>杠铃水平漂移</span><span><b>4.2 cm</b><em style="color:#C98A6A">目标 &lt;2 cm</em></span></div>'+
+     '<div class="lrow"><span>髋角 · 最低点</span><span><b>96°</b><em>目标 90–105°</em></span></div>'+
+     '<div class="lrow"><span>膝角 · 最低点</span><span><b>128°</b><em>目标 120–135°</em></span></div>'+
+     '<div class="lrow"><span>左右负重差</span><span><b>2.8%</b><em>正常</em></span></div>'+
+     '<div class="lrow"><span>上升速度 · 顶段</span><span><b>0.42 m/s</b><em>偏慢，掉速 18%</em></span></div>'+
+   '</div>'+
+   '<div class="card"><div class="card-h">三处要改<span class="tag">PRIORITY</span></div>'+
+     '<div class="fault"><i class="sev hi"></i><div class="bd"><b>杠铃前移 4.2 cm</b><span>0:18 起杠阶段髋先起，杠铃离开踝线。改法：起杠前屈髋多一点，让杠铃贴在踝–肩线，膝先推。</span></div><span class="tag">高</span></div>'+
+     '<div class="fault"><i class="sev mid"></i><div class="bd"><b>髋先起</b><span>0:14–0:20 髋关节先打开，躯干角从 42° 变到 31°。改法：胸先挺住，意念「把地面推开」。</span></div><span class="tag">中</span></div>'+
+     '<div class="fault"><i class="sev mid"></i><div class="bd"><b>顶段耸肩</b><span>0:26 斜方肌上束过度参与，背阔没有收住。改法：顶段想「肘向髋收」。</span></div><span class="tag">中</span></div>'+
+   '</div>'+
+   '<div class="card" style="border-color:rgba(92,158,142,.25);background:linear-gradient(160deg,rgba(92,158,142,.08),rgba(244,239,231,.02) 60%)">'+
+     '<div class="card-h" style="color:#A9CBC3">下次自动带入<span class="tag">CARRY OVER</span></div>'+
+     '<div class="d" style="font-size:12px;line-height:1.85;color:#A9CBC3">· 下次杠铃划船降 5% 到 57.5 kg，先把轨迹压回踝线<br>· 换动作时优先「单臂哑铃划船」，轨迹更稳<br>· 训练页顶段提示「肘向髋收」，连做 3 次后撤掉</div>'+
+     '<div class="plan-acts"><button class="btn" data-act="go" data-v="train">回到训练</button><button class="btn ghost" data-act="go" data-v="recover">恢复状态</button></div>'+
+   '</div>';
+}
+
+/* ---------- 饮食 ---------- */
+function renderDiet(){
+  var pct=clamp(DIET.eaten/DIET.goal,0,1.4);
+  var circ=2*Math.PI*46;
+  var meals=[['早餐','燕麦 40g · 牛奶 250ml · 鸡蛋 2 个',420,'碳水 48 · 蛋白 24'],
+    ['午餐','鸡胸 150g · 糙米 100g · 西兰花',610,'碳水 62 · 蛋白 45'],
+    ['加餐','蛋白粉 1 勺 · 香蕉',210,'碳水 24 · 蛋白 25'],
+    ['晚餐','待记录',0,'—']];
+  $('.view[data-v="diet"]').innerHTML=
+   '<div class="dgrid">'+
+    '<div class="card"><div class="card-h">今日已吃<span class="tag">3 餐 · 1420 kcal</span></div>'+
+      '<div class="ring"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" stroke="#26262A" stroke-width="9" fill="none"/>'+
+        '<circle cx="56" cy="56" r="46" stroke="#5C9E8E" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="'+(circ*(1-Math.min(1,pct)))+'" transform="rotate(-90 56 56)"/>'+
+        '<text x="56" y="52" text-anchor="middle" fill="#F2F0EC" font-size="20" font-weight="600" font-family="system-ui">'+DIET.eaten+'</text>'+
+        '<text x="56" y="68" text-anchor="middle" fill="#6B6B72" font-size="8" font-family="monospace">/ '+DIET.goal+' kcal</text></svg>'+
+        '<div class="bd"><div class="k">剩余可吃</div><div class="v">'+(DIET.goal+DIET.ex-DIET.eaten)+'</div><div class="s">目标 '+DIET.goal+' + 锻炼 '+DIET.ex+'</div></div></div>'+
+      '<div class="stat-mac" style="border-top:1px solid var(--hair)">'+
+        '<div class="mac"><div class="mt"><span>碳水</span><b>'+DIET.c+' / '+DIET.cg+'</b></div><div class="mb"><i style="width:'+(DIET.c/DIET.cg*100)+'%"></i></div><div class="md">差 '+(DIET.cg-DIET.c)+' g</div></div>'+
+        '<div class="mac acc"><div class="mt"><span>蛋白</span><b>'+DIET.p+' / '+DIET.pg+'</b></div><div class="mb"><i style="width:'+(DIET.p/DIET.pg*100)+'%"></i></div><div class="md">差 '+(DIET.pg-DIET.p)+' g</div></div>'+
+        '<div class="mac"><div class="mt"><span>脂肪</span><b>'+DIET.f+' / '+DIET.fg+'</b></div><div class="mb"><i style="width:'+(DIET.f/DIET.fg*100)+'%"></i></div><div class="md">超 '+Math.abs(DIET.fg-DIET.f)+' g</div></div></div>'+
+    '</div>'+
+    '<div class="card"><div class="card-h">餐次<span class="tag">3 / 4</span></div>'+
+      meals.map(function(m){return '<div class="meal"><div class="n"><b>'+m[0]+'</b><small>'+m[2]+'</small></div><div class="k">'+m[3].split(' · ')[0].replace('碳水 ','')+'<small>g 碳水</small></div><div class="t">'+m[1].split(' · ')[0]+'</div></div>'}).join('')+
+      '<div class="chips2"><button class="c" data-act="addmeal">+ 记一餐</button><button class="c" data-act="snap">拍照估算</button><button class="c" data-act="search">搜食物</button></div>'+
+      '<div class="foot">拍照走「端侧粗分类 + 云端多模态 + 份量修正 + 人工确认」，纯云端热量误差常 ±25–40%。</div>'+
+    '</div>'+
+    '<div class="card"><div class="card-h">今天还差什么<span class="tag">ADVICE</span></div>'+
+      '<div class="d" style="font-size:12px;line-height:1.85;color:var(--t2)">蛋白差 17 g，碳水和脂肪都够。<br>晚餐加 2 个鸡蛋 + 200 ml 牛奶正好 19 g，不用补蛋白粉。</div>'+
+      '<div class="plan-acts"><button class="btn ghost" data-act="dietView">去记晚餐</button></div></div>'+
+   '</div>';
+}
+
+/* ---------- 周报 ---------- */
+function renderWeek(){
+  var rows=[['周一','12/7',1180,260],['周二','12/8',1290,0],['周三','12/9',1130,340],['周四','12/10',1260,0],['周五','12/11',1200,320],['周六','12/12',990,0],['周日','12/13',1420,310]];
+  var tI=0,tE=0,tL=0,body='';
+  rows.forEach(function(r){
+    var left=DIET.goal+r[3]-r[2];
+    tI+=r[2];tE+=r[3];tL+=left;
+    body+='<div class="tr c3"><div class="nm">'+r[0]+'<em>'+r[1]+'</em></div>'+
+      '<div class="n">'+r[2]+'</div><div class="n">'+r[3]+'</div>'+
+      '<div class="n'+(left<0?'" style="color:#E4572E':' b')+'">'+left+'</div></div>';
+  });
+  $('.view[data-v="week"]').innerHTML=
+   '<div class="wgrid">'+
+    '<div class="weeks wtop">'+['本周','上周','2 周前','3 周前','4 周前'].map(function(w,i){
+      return '<button class="wk'+(i===S.week?' on':'')+'" data-act="week" data-i="'+i+'">'+w+'</button>'}).join('')+'</div>'+
+    '<div class="card wtop" style="display:flex;align-items:center;gap:10px">'+
+      '<span class="badge">'+tL+' 千卡 · 本周预算内</span>'+
+      '<span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--t3)">已跟踪 7 天 / 共 7 天</span></div>'+
+    '<div class="card"><div class="card-h">卡路里<span class="tag">7 日</span></div>'+
+      '<div class="htab c3"><span>日期</span><span>食物</span><span>锻炼</span><span>剩余</span></div>'+
+      body+
+      '<div class="tr c3 tot"><div class="nm">总计</div><div class="n b">'+tI+'</div><div class="n b">'+tE+'</div><div class="n b">'+tL+'</div></div>'+
+      '<div class="tr c3 diff"><div class="nm" style="color:var(--t3);font-family:var(--sans);font-size:11px">与上周相比</div><div class="n" style="color:var(--good)">↓ 180</div><div class="n" style="color:var(--good)">↑ 120</div><div class="n" style="color:var(--good)">↓ 60</div></div>'+
+      '<div class="foot">* 基于每日 '+DIET.goal+' 千卡目标 + 当日锻炼。剩余 = 目标 + 锻炼 − 食物，负数为超量。</div></div>'+
+    '<div class="card"><div class="card-h">宏量营养素<span class="tag">7 日均值</span></div>'+
+      '<div class="htab c4"><span>日均</span><span>碳水</span><span>蛋白质</span><span>脂肪</span></div>'+
+      '<div class="tr c4"><div class="nm">摄入<em>g</em></div><div class="n b">131</div><div class="n b">82</div><div class="n b">46</div></div>'+
+      '<div class="tr c4"><div class="nm">目标<em>g</em></div><div class="n">197</div><div class="n">99</div><div class="n">44</div></div>'+
+      '<div class="tr c4"><div class="nm">达标天数<em>天</em></div><div class="n">2</div><div class="n" style="color:var(--accent)">1</div><div class="n">6</div></div>'+
+      '<div class="foot">蛋白质是唯一没打满的一项：7 天里 6 天低于目标，日均少 17 g。</div></div>'+
+    '<div class="card wtop"><div class="card-h">结论<span class="tag">VERDICT</span></div>'+
+      '<div style="font-size:12.5px;line-height:1.85;color:var(--t2)">按计划走了 3 次，体重降 0.3 kg，训练容量没掉。<br>唯一问题在蛋白：日均 82 / 99 g，比目标少 119 g/周——相当于每天少 2 个鸡蛋。下周只在晚餐后加一杯牛奶就够。</div></div>'+
+   '</div>';
+}
+
+/* ---------- 恢复 ---------- */
+function figSVG(side){
+  var st=REC_ST;
+  function c(g){var s=st[g]?st[g][2]:'可训练';return s==='不足'?'#E4572E':s==='恢复中'?'#C9A15A':s==='14 天未练'?'#5F5A53':'#5C9E8E'}
+  var body='<g fill="#1B1F23" stroke="rgba(244,239,231,.07)" stroke-width="1">'+
+    '<circle cx="60" cy="20" r="11"/><rect x="55" y="30" width="10" height="7" rx="3"/>'+
+    '<path d="M33 43 Q60 36 87 43 L92 92 Q88 112 76 121 L44 121 Q32 112 28 92 Z"/>'+
+    '<g stroke="#1B1F23" stroke-width="9" stroke-linecap="round" fill="none"><path d="M36 46 L23 77 L19 103"/><path d="M84 46 L97 77 L101 103"/></g>'+
+    '<g stroke="#1B1F23" stroke-width="11" stroke-linecap="round" fill="none"><path d="M50 118 L47 168 L46 212"/><path d="M70 118 L73 168 L74 212"/></g>'+
+    '<ellipse cx="44" cy="216" rx="7" ry="4.5"/><ellipse cx="76" cy="216" rx="7" ry="4.5"/></g>';
+  var front='<g stroke="rgba(0,0,0,.35)" stroke-width=".6">'+
+    '<ellipse cx="35" cy="52" rx="8.5" ry="7" fill="'+c('肩')+'" transform="rotate(-14 35 52)"/>'+
+    '<ellipse cx="85" cy="52" rx="8.5" ry="7" fill="'+c('肩')+'" transform="rotate(14 85 52)"/>'+
+    '<path d="M40 50 Q60 46 60 62 L60 69 Q48 71 39 63 Z" fill="'+c('胸')+'"/>'+
+    '<path d="M80 50 Q60 46 60 62 L60 69 Q72 71 81 63 Z" fill="'+c('胸')+'"/>'+
+    '<rect x="52" y="72" width="16" height="31" rx="4" fill="'+c('核心')+'"/>'+
+    '<g stroke="rgba(0,0,0,.3)" stroke-width=".7"><path d="M53 82h14M53 92h14"/></g>'+
+    '<path d="M46 74 L44 98 L49 100 L49 76 Z" fill="'+c('核心')+'" opacity=".75"/>'+
+    '<path d="M74 74 L76 98 L71 100 L71 76 Z" fill="'+c('核心')+'" opacity=".75"/>'+
+    '<ellipse cx="47" cy="137" rx="6" ry="15" fill="'+c('腿')+'"/>'+
+    '<ellipse cx="73" cy="137" rx="6" ry="15" fill="'+c('腿')+'"/>'+
+    '<ellipse cx="45" cy="196" rx="4.5" ry="11" fill="'+c('小腿')+'"/>'+
+    '<ellipse cx="75" cy="196" rx="4.5" ry="11" fill="'+c('小腿')+'"/>'+
+    '</g>';
+  var back='<g stroke="rgba(0,0,0,.35)" stroke-width=".6">'+
+    '<path d="M38 46 Q60 40 82 46 L73 66 Q60 59 47 66 Z" fill="'+c('背')+'"/>'+
+    '<path d="M33 64 L59 72 L59 94 L37 89 Z" fill="'+c('背')+'"/>'+
+    '<path d="M87 64 L61 72 L61 94 L83 89 Z" fill="'+c('背')+'"/>'+
+    '<rect x="56" y="74" width="8" height="28" rx="3" fill="'+c('核心')+'" opacity=".9"/>'+
+    '<ellipse cx="35" cy="52" rx="8.5" ry="7" fill="'+c('肩')+'" transform="rotate(-14 35 52)"/>'+
+    '<ellipse cx="85" cy="52" rx="8.5" ry="7" fill="'+c('肩')+'" transform="rotate(14 85 52)"/>'+
+    '<ellipse cx="50" cy="127" rx="9" ry="7" fill="'+c('腿')+'"/>'+
+    '<ellipse cx="70" cy="127" rx="9" ry="7" fill="'+c('腿')+'"/>'+
+    '<ellipse cx="48" cy="152" rx="6" ry="15" fill="'+c('腿')+'"/>'+
+    '<ellipse cx="72" cy="152" rx="6" ry="15" fill="'+c('腿')+'"/>'+
+    '<ellipse cx="45" cy="196" rx="5" ry="11" fill="'+c('小腿')+'"/>'+
+    '<ellipse cx="75" cy="196" rx="5" ry="11" fill="'+c('小腿')+'"/>'+
+    '</g>';
+  return '<svg viewBox="0 0 120 232" role="img" aria-label="'+(side==='front'?'正面':'背面')+'肌群恢复图">'+body+(side==='front'?front:back)+'</svg>';
+}
+function renderRecover(){
+  var groups=['腿','背','胸','肩','核心','小腿'];
+  var rows=groups.map(function(g){
+    var s=REC_ST[g], pct=Math.round(s[1]*100);
+    var col=s[2]==='不足'?'#E4572E':s[2]==='恢复中'?'#C9A15A':s[2]==='14 天未练'?'#5F5A53':'#5C9E8E';
+    var hrs=s[0]>72?Math.round(s[0]/24)+' 天前':s[0]+' 小时前';
+    return '<div class="hmrow"><span class="nm">'+g+'</span><div><div class="bar"><i style="width:'+pct+'%;background:'+col+'"></i></div>'+
+      '<div style="font-family:var(--mono);font-size:8.5px;color:var(--t3);margin-top:4px">'+hrs+' · 剩余 '+pct+'%</div></div>'+
+      '<span class="st" style="color:'+col+'">'+s[2]+'</span></div>';
+  }).join('');
+  $('.view[data-v="recover"]').innerHTML=
+   '<div class="card"><div class="card-h">肌肉恢复<span class="tag">LOAD · 7 DAYS</span></div>'+
+     '<div class="ana"><div class="fig">'+figSVG('front')+'<span class="lb">FRONT</span></div>'+
+       '<div class="fig">'+figSVG('back')+'<span class="lb">BACK</span></div></div>'+
+     '<div class="lgd"><span class="l"><i style="background:#5C9E8E"></i>可训练</span><span class="l"><i style="background:#C9A15A"></i>恢复中</span>'+
+       '<span class="l"><i style="background:#E4572E"></i>恢复不足</span><span class="l"><i style="background:#5F5A53"></i>14 天未练</span></div>'+
+     '<div class="foot">刺激量 = 重量 × 次数 × 组数 × 肌群参与系数，映射为 48h 起的恢复窗口，负荷越高越接近 72h。点任一部位看明细。</div>'+
+   '</div>'+
+   '<div class="card"><div class="card-h">逐肌群状态<span class="tag">SORTED</span></div>'+rows+'</div>'+
+   '<div class="card"><div class="card-h">建议今天练<span class="tag">RANKED</span></div>'+
+     '<div class="sg"><i class="bar" style="background:#5C9E8E"></i><div class="bd"><b>腿 · 股四头与臀</b><small>已恢复 4 天 · 本周负荷 62</small></div><span class="tag st">最推荐</span></div>'+
+     '<div class="sg"><i class="bar" style="background:#5C9E8E"></i><div class="bd"><b>核心 · 抗旋转</b><small>负荷 71 · 有余量</small></div><span class="tag st">可加</span></div>'+
+     '<div class="sg"><i class="bar" style="background:#C9A15A"></i><div class="bd"><b>胸 · 上斜推</b><small>38 小时前 · 建议再等 10h</small></div><span class="tag st">偏早</span></div>'+
+     '<div class="sg"><i class="bar" style="background:#E4572E"></i><div class="bd"><b>背 · 背阔与二头</b><small>昨天练过 · 负荷 94</small></div><span class="tag st">不足</span></div>'+
+   '</div>'+
+   '<div class="card" style="border-color:rgba(92,158,142,.25);background:linear-gradient(160deg,rgba(92,158,142,.08),rgba(244,239,231,.02) 60%)">'+
+     '<div class="d" style="font-size:12px;line-height:1.85;color:#A9CBC3">小腿 19 天没练。长期只练上半身容易体态失衡——加 2 组提踵就够。</div>'+
+     '<div class="plan-acts"><button class="btn" data-act="addCalf">加入下次训练</button><button class="btn ghost" data-act="toast" data-msg="已记下：这周不练小腿">这周不用</button></div>'+
+   '</div>';
+}
+
+/* ---------- 日历 / 更多 sheet ---------- */
+function openSheet(mode){
+  S.sheetMode=mode;
+  if(mode==='menu') renderMenu(); else renderSheet();
+  $('#sheet').classList.add('open');
+}
+function closeSheet(){$('#sheet').classList.remove('open')}
+function renderSheet(){
+  var cur=S.day, cells='';
+  cells+='<div></div>';   /* 2026-12-01 是周二，周一为首列 → 偏移 1 */
+  for(var d=1;d<=31;d++){
+    var idx=(d>=3&&d<=9)?d-3:-1;
+    var cls='dcell'+(idx<0?' i':'')+(idx===cur?' on':'')+(idx===TODAY?' tod':'');
+    var dot=(idx>=0&&PLANS[idx]&&PLANS[idx].trained)?'<i></i>':'<i class="no"></i>';
+    cells+='<div class="'+cls+'"'+(idx>=0?' data-act="day" data-day="'+idx+'"':' data-act="toast" data-msg="演示只做了本周 3–9 日"')+'>'+dot+d+'</div>';
+  }
+  var trained=PLANS.filter(function(x){return x.trained}).length;
+  var marks=[{v:77,k:'当前',cls:'on'},{v:75.8,k:'上周',cls:''},{v:74.5,k:'',cls:''},{v:73.3,k:'',cls:''},{v:72,k:'目标',cls:'goal'}];
+  var ruler=marks.map(function(m,i){
+    var pct=4+i*22;
+    return '<i class="st '+m.cls+'" style="left:'+pct+'%"></i><span class="lab" style="left:'+pct+'%"><b>'+m.v+'</b>'+(m.k||'')+'</span>';
+  }).join('');
+  $('#sheetPan').innerHTML=
+    '<div class="grab"></div>'+
+    '<div class="sheet-hd"><span class="t">十二月</span><span class="j">2026 · W50</span><span class="j" style="color:var(--accent)">今天 9 日</span></div>'+
+    '<div class="mgrid">'+['一','二','三','四','五','六','日'].map(function(w){return '<div class="mg-w">'+w+'</div>'}).join('')+cells+'</div>'+
+    '<div class="sheet-sum"><span>低于目标 · 平均剩余 90 kcal/天</span><span style="margin-left:auto">已练 '+trained+' / 4 次</span></div>'+
+    '<div class="card" style="margin:0 0 10px;padding:12px 13px">'+
+      '<div class="card-h">体重<span class="tag">目标 72 · 标尺可拖（演示静态）</span></div>'+
+      '<div class="ruler"><div class="rk"><span>77.0 kg · 下降 0.55 kg/周</span><span>距目标 5.0 kg</span></div>'+
+      '<div class="bars"><i class="ln"></i>'+ruler+'</div></div>'+
+    '</div>'+
+    '<div class="mrow" data-act="day" data-day="'+TODAY+'"><div class="ic">'+ico('home')+'</div><div>回到今天<div class="sub">周三 9 日 · 背部计划</div></div><span class="ar">›</span></div>'+
+    '<div class="mrow" data-act="go" data-v="week"><div class="ic">'+ico('week')+'</div><div>看周报<div class="sub">7 日热量与宏量</div></div><span class="ar">›</span></div>'+
+    '<div class="foot" style="margin-top:12px">点日期切到那天：已练的日子看完成记录与复盘，没练的看计划或休息建议。</div>';
+}
+function renderMenu(){
+  $('#sheetPan').innerHTML=
+    '<div class="grab"></div>'+
+    '<div class="sheet-hd"><span class="t">更多</span><span class="j">刻练 FitMark</span></div>'+
+    '<div class="mrow" data-act="go" data-v="week"><div class="ic">'+ico('week')+'</div><div>周报<div class="sub">本周预算内 · 蛋白少 17 g/天</div></div><span class="ar">›</span></div>'+
+    '<div class="mrow" data-act="go" data-v="plan"><div class="ic">'+ico('plan')+'</div><div>计划生成<div class="sub">按记录自动排 · 可微调</div></div><span class="ar">›</span></div>'+
+    '<div class="mrow" data-act="toast" data-msg="演示不含导出：正式版可导出 JSON / CSV 全量数据"><div class="ic">'+ico('diet')+'</div><div>数据导出<div class="sub">JSON / CSV · 本地优先</div></div><span class="ar">›</span></div>'+
+    '<div class="mrow" data-act="toast" data-msg="设置页不在本次演示范围"><div class="ic">'+ico('motion')+'</div><div>设置<div class="sub">目标体重 · 单位 · 提醒</div></div><span class="ar">›</span></div>'+
+    '<div class="mrow" data-act="toast" data-msg="刻练 FitMark · 适配演示 v3"><div class="ic">'+ico('recover')+'</div><div>关于<div class="sub">v3 · 单文件演示</div></div><span class="ar">›</span></div>';
+}
+
+/* ---------- 交互 ---------- */
+var toastTimer=null;
+function toast(msg){
+  var t=$('#toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('on')},1700);
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]'); if(!t) return;
+  var a=t.getAttribute('data-act'), i=t.getAttribute('data-i');
+  if(a==='go'){ closeSheet(); navigate(t.getAttribute('data-v')); }
+  else if(a==='day'){
+    var d=+t.getAttribute('data-day');
+    S.day=d; S.plan=null; S.tr=null; closeSheet();
+    renderTop(); renderWeekstrip(); renderView();
+    var p=PLANS[d];
+    toast(DAYS[d][0]+' '+DAYS[d][1]+'日 · '+(p&&p.trained?'已完成 '+p.focus+'，可看复盘':p&&p.rest?'休息日':'计划待开始'));
+  }
+  else if(a==='sheet'){ openSheet('cal'); }
+  else if(a==='menu'){ openSheet('menu'); }
+  else if(a==='closesheet'){ closeSheet(); }
+  else if(a==='cfg'){
+    var k=t.getAttribute('data-k'), v=t.getAttribute('data-v');
+    S.planCfg[k]=(k==='dur')?Number(v):v;
+    if(S.view==='plan'&&S.plan){ S.plan=buildPlan(S.planCfg); renderPlan(); }
+    else if(S.view==='plan') renderPlan();
+    else renderHome();
+  }
+  else if(a==='gen'||a==='genHere'){
+    if(a==='genHere') S.planCfg.focus=(PLANS[S.day]&&PLANS[S.day].focus)||'背';
+    S.plan=buildPlan(S.planCfg); S.tr=null; navigate('plan');
+    toast('已按记录排好 '+S.plan.blocks.length+' 个动作 · '+S.plan.sets+' 组');
+  }
+  else if(a==='regen'||a==='resetPlan'){ S.plan=null; S.tr=null; renderPlan(); }
+  else if(a==='startTrain'){ if(!S.plan) S.plan=buildPlan(S.planCfg); S.tr=defaultTr(); navigate('train'); }
+  else if(a==='quickStart'){ if(!S.plan) S.plan=buildPlan(S.planCfg); S.tr=defaultTr(); navigate('train'); }
+  else if(a==='doneSet'){ doneSet(); }
+  else if(a==='nextEx'){ nextEx(); }
+  else if(a==='toMotion'){ S.tr=null; navigate('motion'); }
+  else if(a==='addSet'){ S.tr.blocks[S.tr.ex].sets=clamp(S.tr.blocks[S.tr.ex].sets+1,1,8); renderTrain(); }
+  else if(a==='expand'){ S.tr.expanded=true; renderTrain(); }
+  else if(a==='tw+'||a==='tw-'){ S.tr.cur.w=Math.max(0,round2(S.tr.cur.w+(a==='tw+'?2.5:-2.5))); renderTrain(); }
+  else if(a==='tr+'||a==='tr-'){ S.tr.cur.r=clamp(S.tr.cur.r+(a==='tr+'?1:-1),1,40); renderTrain(); }
+  else if(a==='wt+'||a==='wt-'){
+    var blk=S.plan.blocks[+i];
+    if(!blk.w){ toast('自重动作不改重量，改次数或加弹力带'); return; }
+    blk.w=Math.max(0,round2(blk.w+(a==='wt+'?2.5:-2.5)));
+    blk.src='e'; renderPlan();
+  }
+  else if(a==='sets-'||a==='sets+'){
+    var bb=S.plan.blocks[+i];
+    bb.sets=clamp(bb.sets+(a==='sets+'?1:-1),2,6);
+    S.plan.sets=S.plan.blocks.reduce(function(x,y){return x+y.sets},0); renderPlan();
+  }
+  else if(a==='week'){ S.week=+t.getAttribute('data-i'); renderWeek(); }
+  else if(a==='dietView'){ navigate('diet'); }
+  else if(a==='addmeal'){ toast('演示版不写库：正式版会打开「这餐吃了什么」输入'); }
+  else if(a==='snap'){ toast('拍照估算 = 端侧粗分类 + 云端多模态 + 份量修正 + 人工确认'); }
+  else if(a==='search'){ toast('中餐库检索：鸡胸 / 米饭 / 兰州拉面…按蛋白密度排序'); }
+  else if(a==='addCalf'){ toast('已加入下次腿日：提踵 2 组'); }
+  else if(a==='toast'){ toast(t.getAttribute('data-msg')||'演示提示'); }
+});
+
+/* ---------- 控制台 ---------- */
+function initConsole(){
+  var W=[320,360,390,430,600,673,820,1024],H=[568,640,844,926],F=[100,115,130];
+  $('#wchips').innerHTML=W.map(function(w){return '<button class="chip'+(S.W===w?' on':'')+'" data-w="'+w+'">'+w+'</button>'}).join('');
+  $('#hchips').innerHTML=H.map(function(h){return '<button class="chip'+(S.H===h?' on':'')+'" data-h="'+h+'">'+h+'</button>'}).join('');
+  $('#fchips').innerHTML=F.map(function(f){return '<button class="chip'+(Math.round(S.scale*100)===f?' on':'')+'" data-f="'+f+'">'+f+'%</button>'}).join('');
+  $('#wchips').addEventListener('click',function(e){
+    var b=e.target.closest('[data-w]'); if(!b)return;
+    S.W=+b.getAttribute('data-w');
+    $$('#wchips .chip').forEach(function(c){c.classList.toggle('on',c===b)});
+    applyLayout();
+  });
+  $('#hchips').addEventListener('click',function(e){
+    var b=e.target.closest('[data-h]'); if(!b)return;
+    S.H=+b.getAttribute('data-h');
+    $$('#hchips .chip').forEach(function(c){c.classList.toggle('on',c===b)});
+    applyLayout();
+  });
+  $('#fchips').addEventListener('click',function(e){
+    var b=e.target.closest('[data-f]'); if(!b)return;
+    S.scale=+b.getAttribute('data-f')/100;
+    $$('#fchips .chip').forEach(function(c){c.classList.toggle('on',c===b)});
+    applyLayout();
+  });
+  $$('#panel .sw').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var k=btn.getAttribute('data-t');
+      S[k]=!S[k]; btn.classList.toggle('on',S[k]);
+      applyLayout();
+      if(k==='stress') toggleStress(S[k]);
+    });
+  });
+}
+function toggleStress(on){
+  var box=$('#stress');
+  if(!on){ box.innerHTML=''; box.classList.remove('on'); return; }
+  var s='';
+  for(var i=0;i<60;i++){
+    s+='<i style="left:'+((i*37)%100)+'%;top:'+((i*53)%100)+'%;animation-delay:'+(-(i%20)*0.11)+'s;animation-duration:'+(1.8+(i%7)*0.12)+'s"></i>';
+  }
+  box.innerHTML=s; box.classList.add('on');
+}
+
+/* ---------- HUD / 计时 ---------- */
+var hudLast=performance.now(),hudFrames=0,hudJank=0,hudMax=0,hudT=performance.now();
+function tickHud(now){
+  var dt=now-hudLast; if(dt>0){hudFrames++; if(dt>25)hudJank++; if(dt>hudMax)hudMax=dt;}
+  hudLast=now;
+  if(now-hudT>420){
+    var fps=Math.round(hudFrames*1000/(now-hudT));
+    $('#hud').textContent=
+      'FPS '+fps+' / MAX '+hudMax.toFixed(0)+'ms / JANK '+hudJank+
+      '\nWCLASS '+wc().toUpperCase()+' / COLUMNS '+(wc()==='compact'?1:wc()==='standard'?1:wc()==='expanded'?2:3)+
+      '\nROW '+(S.scale>1.15?46:44)+'px / FOLD '+foldAt()+' 行'+
+      '\nSTRESS '+(S.stress?'ON · 60 元素':'OFF')+' / NOISE '+(S.noise?'ON':'OFF');
+    hudFrames=0;hudJank=0;hudMax=0;hudT=now;
+  }
+  if(S.tr&&S.tr.rest>0){
+    S.tr.rest--;
+    var n=document.getElementById('restTxt');
+    if(n) n.textContent=S.tr.rest>0?('休息 '+S.tr.rest+'s · 自动开始'):'休息结束 · 可以下一组';
+  }
+  requestAnimationFrame(tickHud);
+}
+
+/* ---------- 启动 ---------- */
+initConsole();
+applyLayout();
+renderSheet();
+requestAnimationFrame(tickHud);
+setTimeout(function(){
+  toast('切 600 / 673 / 820 看栏数；点日期切天；训练→动线→恢复');
+},900);
+
+</script>
+</body>
+</html>

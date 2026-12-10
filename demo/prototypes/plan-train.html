@@ -1,0 +1,882 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刻练 FitMark · 意图生成计划 与 训练界面定稿</title>
+<style>
+:root{
+  --ink-000:#08090A; --ink-050:#0C0E10; --ink-100:#121417; --ink-200:#242A30; --ink-300:#343B42;
+  --paper:#F4EFE7; --paper-2:#B5AEA4; --paper-3:#7E786F;
+  --ember:#E4572E; --ember-2:#F2855C; --ember-dim:#2A1713;
+  --jade:#5C9E8E; --gold:#C9A15A; --clay:#A8543F;
+  --hair:rgba(244,239,231,.075); --hair-2:rgba(244,239,231,.13);
+  --serif:Georgia,"Times New Roman","Songti SC",serif;
+  --sans:"PingFang SC","HarmonyOS Sans","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SF Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+body{
+  background:
+    radial-gradient(1000px 560px at 12% -8%, rgba(228,87,46,.07), transparent 62%),
+    radial-gradient(880px 520px at 88% 2%, rgba(92,158,142,.055), transparent 60%),
+    #060708;
+  color:var(--paper); font-family:var(--sans); line-height:1.55;
+  padding:70px 44px 140px; min-height:100vh;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:.03;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;
+}
+.eyebrow{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-3)}
+
+/* header */
+header{max-width:1520px;margin:0 auto 60px}
+header .rule{height:1px;background:linear-gradient(90deg,transparent,var(--hair-2) 16%,var(--hair-2) 84%,transparent)}
+header .top{display:flex;justify-content:space-between;align-items:flex-end;gap:44px;padding:26px 0}
+header h1{font-family:var(--serif);font-size:clamp(32px,4vw,52px);font-weight:400;letter-spacing:-.03em;line-height:1.06;margin-top:16px}
+header h1 em{font-style:italic;color:var(--ember-2)}
+header .lede{max-width:520px;color:var(--paper-2);font-size:13px;line-height:1.9;font-weight:300}
+header .lede b{color:var(--paper);font-weight:500}
+.flow{display:flex;align-items:center;gap:0;margin-top:8px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.flow div{flex:1;padding:16px 18px;position:relative}
+.flow div+div{border-left:1px solid var(--hair)}
+.flow .k{font-family:var(--mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--ember-2)}
+.flow .v{font-size:12.5px;margin-top:7px;color:var(--paper-2);font-weight:300;line-height:1.6}
+.flow .v b{color:var(--paper);font-weight:400}
+
+/* layout */
+.secwrap{max-width:1520px;margin:0 auto}
+.sechd{display:flex;align-items:baseline;gap:16px;margin:0 0 34px}
+.sechd .num{font-family:var(--serif);font-size:30px;color:var(--ember-2);letter-spacing:-.02em}
+.sechd h2{font-size:19px;font-weight:400;letter-spacing:-.01em}
+.sechd p{font-size:12px;color:var(--paper-3);margin-left:auto;max-width:440px;text-align:right;font-weight:300;line-height:1.7}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:66px 44px;margin-bottom:96px}
+.item{display:flex;flex-direction:column;align-items:center}
+
+/* phone */
+.phone{
+  width:392px;height:846px;flex:0 0 auto;position:relative;
+  background:linear-gradient(168deg,#0B0D0F,#07080A 55%,#0A0C0E);
+  border-radius:54px;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 0 0 1px rgba(244,239,231,.075),0 0 0 10px #0A0B0D,0 0 0 11px rgba(244,239,231,.05),
+    0 44px 90px -26px rgba(0,0,0,.94),0 0 120px -30px rgba(228,87,46,.13);
+}
+.phone::before{content:"";position:absolute;inset:0;border-radius:54px;pointer-events:none;z-index:2;
+  background:linear-gradient(180deg,rgba(244,239,231,.05),transparent 13%);mix-blend-mode:overlay}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:27px;background:#000;border-radius:15px;z-index:30}
+.statusbar{height:54px;flex:0 0 auto;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 7px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;position:relative;z-index:20}
+.statusbar .r{display:flex;gap:7px;align-items:center;opacity:.92}
+.sig{display:flex;gap:1.6px;align-items:flex-end;height:8px}
+.sig i{width:2.2px;background:var(--paper);border-radius:1px}
+.sig i:nth-child(1){height:3px}.sig i:nth-child(2){height:5px}.sig i:nth-child(3){height:7px}.sig i:nth-child(4){height:8px;opacity:.35}
+.batt{width:17px;height:9px;border:1px solid rgba(244,239,231,.55);border-radius:2.5px;position:relative}
+.batt::before{content:"";position:absolute;inset:1.4px;width:8px;background:var(--paper);border-radius:1px}
+.view{flex:1 1 auto;overflow-y:auto;scrollbar-width:none;position:relative;display:flex;flex-direction:column}
+.view::-webkit-scrollbar{display:none}
+.pad{padding:0 24px 24px}
+.homebar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:118px;height:3.5px;border-radius:9px;background:rgba(244,239,231,.24);z-index:25}
+
+/* topbar */
+.tbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:4px 24px 0}
+.tbar .x{width:31px;height:31px;border-radius:10px;border:1px solid var(--hair);display:grid;place-items:center}
+.tbar .x svg{width:13px;height:13px;stroke:var(--paper-2);fill:none;stroke-width:1.6;stroke-linecap:round}
+.tbar .mid{text-align:center}
+.tbar .mid .a{font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:var(--paper-3);text-transform:uppercase}
+.tbar .mid .b{font-size:12px;color:var(--paper-2);margin-top:3px}
+.tbar .tm{font-family:var(--mono);font-size:10.5px;color:var(--ember-2);letter-spacing:.06em}
+
+/* ===== 01 intent entry ===== */
+.intent-hd{padding:22px 24px 0}
+.intent-hd h2{font-size:27px;font-weight:300;letter-spacing:-.04em;line-height:1.25}
+.intent-hd h2 em{font-family:var(--serif);font-style:italic;color:var(--ember-2)}
+.intent-hd p{font-size:11.5px;color:var(--paper-3);margin-top:11px;line-height:1.8;font-weight:300}
+.quickintent{padding:24px 24px 0}
+.qi{border:1px solid var(--hair);border-radius:15px;padding:15px 16px;margin-bottom:8px;display:flex;align-items:center;gap:13px;background:rgba(244,239,231,.02)}
+.qi.hot{border-color:rgba(228,87,46,.32);background:linear-gradient(150deg,rgba(228,87,46,.12),rgba(244,239,231,.015) 70%)}
+.qi .ic{width:32px;height:32px;border-radius:9px;border:1px solid var(--hair);display:grid;place-items:center;flex:0 0 auto}
+.qi .ic svg{width:15px;height:15px;stroke:var(--paper-2);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.qi.hot .ic{border-color:rgba(228,87,46,.34);background:rgba(228,87,46,.1)}
+.qi.hot .ic svg{stroke:var(--ember-2)}
+.qi b{font-size:13px;font-weight:400;display:block}
+.qi small{display:block;font-family:var(--mono);font-size:8.5px;color:var(--paper-3);margin-top:4px;letter-spacing:.04em}
+.qi .ar{margin-left:auto;color:var(--ink-300);font-size:14px}
+.saybox{margin:18px 24px 0;border-radius:19px;padding:1.2px;
+  background:linear-gradient(112deg,rgba(228,87,46,.62),rgba(201,161,90,.34) 42%,rgba(92,158,142,.42) 78%,rgba(244,239,231,.1))}
+.saybox .in{display:flex;align-items:center;gap:11px;background:#0E1114;border-radius:18px;padding:13px 14px}
+.saybox .txt{flex:1;font-size:12.5px;color:var(--paper-3);font-weight:300}
+.saybox .send{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,#F0754A,#D94E28);flex:0 0 auto}
+.saybox .send svg{width:15px;height:15px;stroke:#170703;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.recenthint{padding:20px 24px 0}
+.recenthint .k{font-family:var(--mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-3);margin-bottom:9px}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chiprow span{font-family:var(--mono);font-size:9px;letter-spacing:.04em;padding:6px 10px;border-radius:8px;border:1px solid var(--hair);color:var(--paper-2)}
+
+/* ===== 02 generated plan ===== */
+.genhd{padding:18px 24px 0}
+.genhd .rtag{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:8px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ember-2);border:1px solid rgba(228,87,46,.3);background:rgba(228,87,46,.09);padding:4px 8px;border-radius:6px}
+.genhd h2{font-size:26px;font-weight:300;letter-spacing:-.04em;margin-top:14px;line-height:1.22}
+.genhd .sub{font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--paper-3);margin-top:9px}
+.explain{margin:16px 24px 0;border-radius:13px;padding:13px 15px;
+  background:linear-gradient(100deg,rgba(92,158,142,.1),rgba(92,158,142,.02));border:1px solid rgba(92,158,142,.22)}
+.explain .k{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;text-transform:uppercase;color:#6FA99C}
+.explain .k svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:1.6}
+.explain p{font-size:11px;color:#A9CBC3;line-height:1.8;margin-top:8px;font-weight:300}
+.statebar{margin:14px 24px 0;display:flex;align-items:center;gap:7px}
+.statebar .lb{font-family:var(--mono);font-size:8px;letter-spacing:.13em;color:var(--paper-3);text-transform:uppercase;flex:0 0 auto}
+.statebar .opts{display:flex;gap:5px;flex:1}
+.statebar .o{flex:1;text-align:center;font-size:10.5px;padding:7px 0;border-radius:8px;border:1px solid var(--hair);color:var(--paper-2)}
+.statebar .o.on{background:rgba(244,239,231,.09);border-color:var(--hair-2);color:var(--paper);font-weight:500}
+.plist{padding:16px 24px 0}
+.prow{display:flex;align-items:center;gap:11px;height:52px;border-bottom:1px solid var(--hair);position:relative}
+.prow .no{font-family:var(--mono);font-size:9.5px;color:var(--paper-3);width:14px;flex:0 0 auto;letter-spacing:.04em}
+.prow .bd{flex:1;min-width:0}
+.prow b{font-size:12.5px;font-weight:400;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .mt{display:flex;align-items:center;gap:7px;margin-top:3px}
+.prow .mt .m1{font-family:var(--mono);font-size:8.5px;color:var(--paper-3);letter-spacing:.03em}
+.prow .src{font-family:var(--mono);font-size:7px;letter-spacing:.08em;text-transform:uppercase;padding:2px 5px;border-radius:4px;border:1px solid var(--hair)}
+.prow .src.h{color:var(--jade);border-color:rgba(92,158,142,.3)}
+.prow .src.e{color:var(--gold);border-color:rgba(201,161,90,.3)}
+.prow .src.f{color:var(--paper-3)}
+.prow .wt{text-align:right;flex:0 0 auto;min-width:64px}
+.prow .wt .w{font-family:var(--serif);font-size:16px;letter-spacing:-.01em}
+.prow .wt .w small{font-family:var(--sans);font-size:9px;color:var(--paper-3);margin-left:1px}
+.prow .wt .r{font-family:var(--mono);font-size:8.5px;color:var(--paper-3);margin-top:2px}
+.prow.edited{background:linear-gradient(90deg,rgba(228,87,46,.09),transparent 70%)}
+.prow.edited::before{content:"";position:absolute;left:-4px;top:8px;bottom:8px;width:1.5px;background:var(--ember)}
+.planfoot{padding:18px 24px 0}
+.totals{display:flex;gap:0;border-top:1px solid var(--hair-2);padding-top:14px;margin-bottom:16px}
+.totals div{flex:1}
+.totals .k{font-family:var(--mono);font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--paper-3)}
+.totals .v{font-family:var(--serif);font-size:17px;margin-top:5px;letter-spacing:-.02em}
+.totals .v small{font-family:var(--sans);font-size:8.5px;color:var(--paper-3);margin-left:2px}
+
+/* buttons */
+.btn{height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14.5px;font-weight:500}
+.btn.pri{background:linear-gradient(168deg,#F0754A,#D94E28);color:#170703;box-shadow:0 12px 28px -12px rgba(228,87,46,.75),inset 0 1px 0 rgba(255,255,255,.24)}
+.btn.ghost{background:rgba(244,239,231,.045);border:1px solid var(--hair-2);color:var(--paper)}
+.btn.tall{height:58px;font-size:15.5px;font-weight:600;border-radius:17px}
+
+/* ===== 03/04 training ===== */
+.exhead{padding:16px 24px 0}
+.exhead .row1{display:flex;align-items:baseline;justify-content:space-between}
+.exhead h3{font-size:21px;font-weight:300;letter-spacing:-.035em;line-height:1.25}
+.exhead .pos{font-family:var(--mono);font-size:8.5px;letter-spacing:.13em;color:var(--paper-3)}
+.progbar{display:flex;gap:3px;margin-top:14px}
+.progbar i{flex:1;height:2px;border-radius:9px;background:rgba(244,239,231,.12)}
+.progbar i.d{background:var(--jade)}
+.progbar i.c{background:var(--ember);box-shadow:0 0 8px rgba(228,87,46,.7)}
+.progmeta{display:flex;justify-content:space-between;margin-top:9px;font-family:var(--mono);font-size:8px;letter-spacing:.09em;color:var(--paper-3)}
+
+/* compact table */
+.stable{margin:18px 24px 0}
+.stable .th{display:grid;grid-template-columns:22px 1fr 50px 44px 26px;align-items:center;gap:8px;
+  padding:0 0 7px;border-bottom:1px solid var(--hair-2);
+  font-family:var(--mono);font-size:7.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--paper-3)}
+.stable .th span:nth-child(2){text-align:right}
+.stable .th span:nth-child(3){text-align:right}
+.stable .th span:nth-child(4){text-align:center}
+.stable .fold{display:flex;align-items:center;gap:8px;height:38px;border-bottom:1px solid var(--hair);
+  font-family:var(--mono);font-size:9px;color:var(--paper-3);letter-spacing:.03em}
+.stable .fold .tri{width:0;height:0;border-left:4px solid var(--paper-3);border-top:3px solid transparent;border-bottom:3px solid transparent}
+.stable .fold .more{margin-left:auto;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-300)}
+.stable .tr{display:grid;grid-template-columns:22px 1fr 50px 44px 26px;align-items:center;gap:8px;
+  height:44px;border-bottom:1px solid var(--hair);position:relative}
+.stable .tr.cur{height:52px;background:linear-gradient(90deg,rgba(228,87,46,.11),transparent 78%)}
+.stable .tr.cur::before{content:"";position:absolute;left:-4px;top:7px;bottom:7px;width:1.5px;background:var(--ember);box-shadow:0 0 8px rgba(228,87,46,.7)}
+.stable .tr .si{font-family:var(--mono);font-size:9.5px;color:var(--paper-3);letter-spacing:.04em}
+.stable .tr .w{font-family:var(--serif);font-size:17px;letter-spacing:-.015em;text-align:right}
+.stable .tr .r{font-family:var(--mono);font-size:10.5px;color:var(--paper-2);text-align:right}
+.stable .tr .rpe{font-family:var(--mono);font-size:9px;color:var(--paper-3);text-align:center}
+.stable .tr .ck{width:19px;height:19px;border-radius:50%;border:1px solid var(--ink-300);display:grid;place-items:center;justify-self:center}
+.stable .tr .ck svg{width:10px;height:10px;stroke:#0B1A18;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.stable .tr.cur .w{color:#FFD9C7;font-size:19px}
+.stable .tr.cur .si{color:var(--ember-2)}
+.stable .tr.done .w{color:var(--paper-3)}
+.stable .tr.done .ck{background:var(--jade);border-color:var(--jade)}
+.stable .tr.done .ck svg{opacity:1}
+.stable .tr.add{height:36px;border-bottom:none;color:var(--paper-3);font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;text-transform:uppercase}
+.stable .tr.add .plus{grid-column:1/6;display:flex;align-items:center;gap:6px}
+.stable .tr.add svg{width:10px;height:10px;stroke:var(--paper-3);fill:none;stroke-width:2;stroke-linecap:round}
+
+/* current set panel */
+.focus{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end;padding:0 24px 14px;margin-top:10px}
+.focus .flabel{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.focus .flabel .t{font-family:var(--mono);font-size:8px;letter-spacing:.15em;text-transform:uppercase;color:var(--paper-3)}
+.focus .flabel .sug{font-family:var(--mono);font-size:8px;letter-spacing:.05em;color:var(--jade)}
+.numericline{display:flex;align-items:baseline;justify-content:space-between;padding:6px 0 10px;border-bottom:1px solid var(--hair)}
+.numericline .grp{display:flex;align-items:baseline;gap:5px}
+.numericline .big{font-family:var(--serif);font-size:56px;letter-spacing:-.048em;line-height:.9}
+.numericline .big.dim{font-size:44px;color:var(--paper-2)}
+.numericline .u{font-size:10px;color:var(--paper-3)}
+.numericline .adj{display:flex;gap:5px}
+.numericline .adj i{width:34px;height:30px;border-radius:9px;border:1px solid var(--hair-2);display:grid;place-items:center;
+  font-family:var(--mono);font-size:13px;color:var(--paper-2);font-style:normal}
+.numericline .adj i:first-child{border-color:rgba(228,87,46,.3);color:var(--ember-2)}
+.bigbtn{height:84px;border-radius:19px;margin-top:14px;background:linear-gradient(168deg,#F0754A,#D94E28);color:#170703;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  box-shadow:0 16px 34px -14px rgba(228,87,46,.8),inset 0 1px 0 rgba(255,255,255,.26)}
+.bigbtn b{font-size:18.5px;font-weight:600;letter-spacing:.02em}
+.bigbtn span{font-family:var(--mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;opacity:.6}
+.restrow{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding:0 2px;
+  font-family:var(--mono);font-size:9px;letter-spacing:.05em;color:var(--paper-3)}
+.restrow b{color:var(--jade);font-weight:400}
+
+/* ===== 05 cumulative reps mode ===== */
+.cum{margin:20px 24px 0;border-radius:16px;border:1px solid var(--hair);padding:18px;background:rgba(244,239,231,.02)}
+.cum .hd{display:flex;justify-content:space-between;align-items:baseline}
+.cum .hd .l{font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-3)}
+.cum .hd .r{font-family:var(--mono);font-size:8.5px;color:var(--jade)}
+.ring{position:relative;width:150px;height:150px;margin:14px auto 0}
+.ring .ct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .ct .v{font-family:var(--serif);font-size:38px;letter-spacing:-.04em;line-height:1}
+.ring .ct .t{font-family:var(--mono);font-size:8px;letter-spacing:.14em;color:var(--paper-3);margin-top:5px;text-transform:uppercase}
+.replog{margin-top:14px;border-top:1px solid var(--hair);padding-top:12px}
+.replog .r{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8.5px;color:var(--paper-3);letter-spacing:.03em;line-height:2}
+.replog .r b{color:var(--paper-2);font-weight:400}
+
+/* caption */
+.cap{width:392px;margin-top:24px}
+.cap .hd{display:flex;align-items:baseline;gap:9px}
+.cap .n{font-family:var(--mono);font-size:9px;letter-spacing:.17em;color:var(--ember-2)}
+.cap .ti{font-size:14.5px;font-weight:500}
+.cap .desc{font-size:11.5px;color:var(--paper-2);line-height:1.8;margin-top:10px;font-weight:300}
+.cap .desc b{color:var(--paper);font-weight:400}
+.cap .note{font-size:10.5px;color:var(--paper-3);line-height:1.75;margin-top:9px;font-weight:300;
+  padding-left:10px;border-left:1.5px solid rgba(228,87,46,.32)}
+
+/* spec table */
+.spec{max-width:1520px;margin:0 auto 90px}
+.spec h2{font-family:var(--serif);font-size:28px;font-weight:400;letter-spacing:-.03em;margin-top:14px}
+.spec>p{color:var(--paper-3);font-size:12.5px;margin-top:11px;max-width:720px;line-height:1.85;font-weight:300}
+table.ct{width:100%;margin-top:26px;border-collapse:collapse;border-top:1px solid var(--hair-2)}
+table.ct th{text-align:left;padding:9px 11px;border-bottom:1px solid var(--hair-2);
+  font-family:var(--mono);font-size:8px;letter-spacing:.13em;text-transform:uppercase;color:var(--paper-3);font-weight:400}
+table.ct th:nth-child(n+2){text-align:right}
+table.ct td{padding:9px 11px;border-bottom:1px solid var(--hair);font-size:11.5px;color:var(--paper-2);font-weight:300;height:38px}
+table.ct td:first-child{color:var(--paper);font-weight:400}
+table.ct td:nth-child(n+2){text-align:right;font-family:var(--mono);font-size:10.5px}
+table.ct tr:hover td{background:rgba(244,239,231,.02)}
+.ok{color:var(--jade)}.no{color:var(--clay)}.mid2{color:var(--gold)}
+
+/* ===== 06 feedback ===== */
+.fbhd{padding:20px 24px 0;text-align:center}
+.fbhd .ic{width:44px;height:44px;border-radius:14px;margin:0 auto 16px;display:grid;place-items:center;
+  background:linear-gradient(160deg,rgba(92,158,142,.16),rgba(92,158,142,.04));border:1px solid rgba(92,158,142,.3)}
+.fbhd .ic svg{width:20px;height:20px;stroke:var(--jade);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.fbhd h2{font-size:22px;font-weight:300;letter-spacing:-.03em;line-height:1.3}
+.fbhd p{font-size:11px;color:var(--paper-3);margin-top:9px;line-height:1.75;font-weight:300}
+.fbstat{display:flex;margin:20px 24px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.fbstat div{flex:1;padding:12px 0;border-right:1px solid var(--hair);text-align:center}
+.fbstat div:last-child{border:0}
+.fbstat .k{font-family:var(--mono);font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--paper-3)}
+.fbstat .v{font-family:var(--serif);font-size:18px;margin-top:5px;letter-spacing:-.02em}
+.fbq{padding:22px 24px 0}
+.fbq .lb{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:11px}
+.fbq .lb .t{font-size:12.5px}
+.fbq .lb .h{font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--paper-3);text-transform:uppercase}
+.rpe{display:flex;gap:4px}
+.rpe i{flex:1;height:38px;border-radius:9px;border:1px solid var(--hair);display:grid;place-items:center;
+  font-family:var(--mono);font-size:11px;color:var(--paper-3);font-style:normal}
+.rpe i.on{background:linear-gradient(168deg,rgba(228,87,46,.85),rgba(217,78,40,.85));border-color:transparent;color:#170703;font-weight:600}
+.rpe i.hi{border-color:rgba(168,84,63,.35);color:#C98A6A}
+.seg4{display:flex;gap:5px}
+.seg4 span{flex:1;text-align:center;font-size:10.5px;padding:9px 2px;border-radius:9px;border:1px solid var(--hair);color:var(--paper-2);line-height:1.35}
+.seg4 span.on{background:rgba(244,239,231,.09);border-color:var(--hair-2);color:var(--paper);font-weight:500}
+.seg4 span.warn.on{background:rgba(168,84,63,.2);border-color:rgba(168,84,63,.45);color:#E0A791}
+.freebox{margin-top:11px;border-radius:11px;border:1px solid var(--hair);padding:11px 13px;font-size:11.5px;color:var(--paper-3);font-weight:300}
+.fbfoot{padding:22px 24px 0}
+
+/* ===== 07 calibration ===== */
+.calhd{padding:18px 24px 0}
+.calhd h2{font-size:24px;font-weight:300;letter-spacing:-.035em;line-height:1.28;margin-top:12px}
+.calhd p{font-size:11px;color:var(--paper-3);margin-top:9px;line-height:1.8;font-weight:300}
+.calnote{margin:16px 24px 0;border-radius:13px;padding:13px 15px;
+  background:linear-gradient(100deg,rgba(201,161,90,.1),rgba(201,161,90,.02));border:1px solid rgba(201,161,90,.22)}
+.calnote .k{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.calnote .k svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:1.6}
+.calnote p{font-size:10.5px;color:rgba(201,161,90,.92);line-height:1.8;margin-top:7px;font-weight:300}
+.callist{padding:16px 24px 0}
+.calrow{padding:13px 0;border-bottom:1px solid var(--hair)}
+.calrow .top{display:flex;align-items:baseline;justify-content:space-between}
+.calrow .t{font-size:12px;font-weight:400}
+.calrow .tag2{font-family:var(--mono);font-size:7.5px;letter-spacing:.08em;text-transform:uppercase;padding:2.5px 6px;border-radius:4px;border:1px solid var(--hair)}
+.calrow .tag2.up{color:var(--jade);border-color:rgba(92,158,142,.3)}
+.calrow .tag2.down{color:var(--gold);border-color:rgba(201,161,90,.3)}
+.calrow p{font-size:10.5px;color:var(--paper-3);line-height:1.75;margin-top:6px;font-weight:300}
+.calrow p b{color:var(--paper-2);font-weight:400}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M14.4 5.6 8 12l6.4 6.4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.8 12.4 9.6 17.2 19.4 6.6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.4 12h13.2"/></symbol>
+<symbol id="i-dumb" viewBox="0 0 24 24"><path d="M6.8 9v6M4.2 10.6v2.8M17.2 9v6M19.8 10.6v2.8M6.8 12h10.4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3.1 1.9"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4 13.5 8.6 18.7 10.1 13.5 11.6 12 16.8 10.5 11.6 5.3 10.1 10.5 8.6z"/><path d="M18.4 15.6l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.2 10.8 12 5l5.8 5.8"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v6M12 8.2v.4"/></symbol>
+<symbol id="i-bone" viewBox="0 0 24 24"><circle cx="8.2" cy="8.2" r="2.1"/><circle cx="15.8" cy="15.8" r="2.1"/><path d="M9.6 9.6 14.4 14.4"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.4 20V4.6M5.4 4.6h13l-2.4 4 2.4 4h-13"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3.4 12h4l2.2-5.4 3.4 11 2.4-5.6h4.2"/></symbol>
+</defs></svg>
+
+<header>
+  <div class="rule" style="margin-bottom:4px"></div>
+  <div class="top">
+    <div>
+      <div class="eyebrow">FitMark · Intent → Plan → Train</div>
+      <h1>说一句，<em>给你一份计划</em></h1>
+    </div>
+    <div class="lede">
+      用户不选模板，只说要什么：<b>今天练背、只有 40 分钟、想追力量、你帮我安排</b>。系统读他的重量记录，把意图翻译成具体到公斤与次数的计划，微调后开练。
+    </div>
+  </div>
+  <div class="rule"></div>
+  <div class="flow">
+    <div><div class="k">Step 01 · Intent</div><div class="v">一句话说明意图<br><b>不问参数，不问模板</b></div></div>
+    <div><div class="k">Step 02 · Generate</div><div class="v">读记录算起始重量<br><b>每项标注数据来源</b></div></div>
+    <div><div class="k">Step 03 · Adjust</div><div class="v">整页微调或一键降载<br><b>90% 情况直接开练</b></div></div>
+    <div><div class="k">Step 04 · Train</div><div class="v">表格看全貌 + 大按钮看当前<br><b>偏离自动回写</b></div>
+    <div><div class="k">Step 05 · Feedback</div><div class="v">20 秒三个问题<br><b>校准下次计划</b></div></div>
+  </div>
+  </div>
+</header>
+
+<div class="secwrap">
+
+<!-- ============ 01 intent ============ -->
+<div class="sechd"><span class="num">01</span><h2>意图入口</h2><p>四个入口全部是一句话，用户不需要知道"分化方式""容量区间"这些词</p></div>
+<div class="grid">
+
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view">
+      <div class="intent-hd">
+        <div class="eyebrow">Wed · Dec 10</div>
+        <h2 style="margin-top:12px">今天想<em>怎么练</em></h2>
+        <p>说一句就行。系统会读你的重量记录，排好动作、组数和起始重量。</p>
+      </div>
+
+      <div class="quickintent">
+        <div class="qi hot">
+          <div class="ic"><svg><use href="#i-spark"/></svg></div>
+          <div><b>你帮我安排</b><small>AUTO · 按恢复状态与容量短板</small></div>
+          <span class="ar">›</span>
+        </div>
+        <div class="qi">
+          <div class="ic"><svg><use href="#i-dumb"/></svg></div>
+          <div><b>练背</b><small>BACK · 默认 4 动作 15 组</small></div>
+          <span class="ar">›</span>
+        </div>
+        <div class="qi">
+          <div class="ic"><svg><use href="#i-clock"/></svg></div>
+          <div><b>只有 40 分钟</b><small>TIME-BOXED · 按时间反算组数</small></div>
+          <span class="ar">›</span>
+        </div>
+        <div class="qi">
+          <div class="ic"><svg><use href="#i-target"/></svg></div>
+          <div><b>想追追力量</b><small>STRENGTH · 3 动作 低次数大重量</small></div>
+          <span class="ar">›</span>
+        </div>
+      </div>
+
+      <div class="saybox">
+        <div class="in">
+          <span class="txt">也可以直接说：练腿，45 分钟，追力量</span>
+          <div class="send"><svg><use href="#i-arrow-up"/></svg></div>
+        </div>
+      </div>
+
+      <div class="recenthint">
+        <div class="k">Recent</div>
+        <div class="chiprow">
+          <span>练胸 · 40min</span><span>你帮我安排</span><span>追力量</span>
+        </div>
+      </div>
+    </div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap">
+    <div class="hd"><span class="n">01</span><span class="ti">意图入口</span></div>
+    <div class="desc">四个预设入口覆盖 90% 场景，最后一行是自由输入。用户看到的全是人话，<b>没有"分化""容量"这类术语</b>。</div>
+    <div class="note">不加"新建计划"按钮——用户要的不是管理计划，是现在练什么。</div>
+  </div>
+</div>
+
+<!-- ============ 02 generated plan ============ -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="tbar">
+      <div class="x"><svg><use href="#i-left"/></svg></div>
+      <div class="mid"><div class="a">Generated</div><div class="b">已排好，可微调</div></div>
+      <div class="tm">40 min</div>
+    </div>
+    <div class="view">
+      <div class="genhd">
+        <div class="rtag"><svg style="width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:1.6"><use href="#i-spark"/></svg>FitMark 已排好</div>
+        <h2>背部 · 4 个动作<br>15 组 · 约 40 分钟</h2>
+        <div class="sub">BACK · 15 SETS · 12–16 组/周 区间内</div>
+      </div>
+
+      <div class="explain">
+        <div class="k"><svg><use href="#i-info"/></svg>Why this</div>
+        <p>你近 3 次的背都是水平拉（划船），垂直拉缺失 → 已补引体。<br>上次背在 5 天前，恢复充分。<br>引体用自重，划船沿用上次 60 kg。</p>
+      </div>
+
+      <div class="statebar">
+        <span class="lb">状态</span>
+        <div class="opts">
+          <span class="o">好 +2.5%</span><span class="o on">照常</span><span class="o">差 −10%</span>
+        </div>
+      </div>
+
+      <div class="plist">
+        <div class="prow">
+          <span class="no">01</span>
+          <div class="bd"><b>引体向上</b><div class="mt"><span class="m1">4 组 × 6–10</span><span class="src f">自重</span></div></div>
+          <div class="wt"><div class="w">—</div><div class="r">上次 8/8/7/6</div></div>
+        </div>
+        <div class="prow edited">
+          <span class="no">02</span>
+          <div class="bd"><b>杠铃划船</b><div class="mt"><span class="m1">4 组 × 8–10</span><span class="src h">上次 60</span></div></div>
+          <div class="wt"><div class="w">60<small>kg</small></div><div class="r">已改 +2.5</div></div>
+        </div>
+        <div class="prow">
+          <span class="no">03</span>
+          <div class="bd"><b>坐姿绳索划船</b><div class="mt"><span class="m1">4 组 × 10–12</span><span class="src e">估算</span></div></div>
+          <div class="wt"><div class="w">45<small>kg</small></div><div class="r">首次</div></div>
+        </div>
+        <div class="prow">
+          <span class="no">04</span>
+          <div class="bd"><b>面拉</b><div class="mt"><span class="m1">3 组 × 12–15</span><span class="src h">上次 20</span></div></div>
+          <div class="wt"><div class="w">20<small>kg</small></div><div class="r">+2.5 建议</div></div>
+        </div>
+        <div class="prow" style="border-bottom:none">
+          <span class="no">05</span>
+          <div class="bd"><b style="color:var(--paper-3)">哑铃弯举</b><div class="mt"><span class="m1">2 组 × 10–12</span><span class="src h">上次 14</span><span class="m1" style="color:var(--clay)">· 时间不够可跳过</span></div></div>
+          <div class="wt"><div class="w" style="color:var(--paper-3)">14<small>kg</small></div></div>
+        </div>
+      </div>
+
+      <div class="planfoot">
+        <div class="totals">
+          <div><div class="k">Sets</div><div class="v">15<small>组</small></div></div>
+          <div><div class="k">Plan B · 40min</div><div class="v">43<small>min</small></div></div>
+          <div><div class="k">This Week</div><div class="v">+15<small>组</small></div></div>
+        </div>
+        <div class="btn pri tall">开始训练</div>
+      </div>
+    </div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap">
+    <div class="hd"><span class="n">02</span><span class="ti">生成的计划</span></div>
+    <div class="desc">每行一个动作，<b>重量旁标数据来源</b>：<span style="color:var(--jade)">上次 60</span> / <span style="color:var(--gold)">估算</span> / 自重，用户一眼知道哪个数可信。绿色卡写"为什么这么排"。</div>
+    <div class="note">第 2 行有朱砂左边线 = 被用户改过，改完立即记入记录。第 5 行灰字提示"时间不够可跳过"。</div>
+  </div>
+</div>
+
+<!-- ============ 03 training confirmed ============ -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="tbar">
+      <div class="x"><svg><use href="#i-x"/></svg></div>
+      <div class="mid"><div class="a">Exercise 02 / 04</div><div class="b">杠铃划船</div></div>
+      <div class="tm">14:22</div>
+    </div>
+
+    <div class="exhead">
+      <div class="row1">
+        <h3>杠铃划船</h3>
+        <span class="pos">第 3 / 4 组</span>
+      </div>
+      <div class="progbar"><i class="d"></i><i class="d"></i><i class="c"></i><i></i></div>
+      <div class="progmeta"><span>BODY 背阔 · 中背</span><span>已完成 2 / 4 组</span></div>
+    </div>
+
+    <div class="stable">
+      <div class="th"><span>组</span><span>重量</span><span>次数</span><span>强度</span><span></span></div>
+
+      <div class="fold">
+        <span class="tri"></span>
+        <span>1–2 组 · 60 kg × 10</span>
+        <span class="more">展开</span>
+      </div>
+
+      <div class="tr cur">
+        <span class="si">3</span>
+        <span class="w">60.0</span>
+        <span class="r">×—</span>
+        <span class="rpe">RPE —</span>
+        <span class="ck"><svg><use href="#i-check"/></svg></span>
+      </div>
+      <div class="tr">
+        <span class="si">4</span>
+        <span class="w">60.0</span>
+        <span class="r">×—</span>
+        <span class="rpe">RPE —</span>
+        <span class="ck"><svg><use href="#i-check"/></svg></span>
+      </div>
+      <div class="tr add"><span class="plus"><svg><use href="#i-plus"/></svg>加一组</span></div>
+    </div>
+
+    <div class="focus">
+      <div class="flabel">
+        <span class="t">Current Set · 03</span>
+        <span class="sug">上次 60×10</span>
+      </div>
+
+      <div class="numericline">
+        <div class="grp"><span class="big">60</span><span class="u">kg</span></div>
+        <div class="adj"><i>+</i><i>−</i></div>
+      </div>
+      <div class="numericline" style="border-bottom:none;padding-bottom:2px">
+        <div class="grp"><span class="big dim">10</span><span class="u">次</span></div>
+        <div class="adj"><i>+</i><i>−</i></div>
+      </div>
+
+      <div class="bigbtn">
+        <b>完成第 3 组</b>
+        <span>Tap or swipe up</span>
+      </div>
+      <div class="restrow"><span>REST 01:30 · 自动开始</span><b>下一组 60 kg</b></div>
+    </div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap">
+    <div class="hd"><span class="n">03</span><span class="ti">训练界面 · 定稿</span></div>
+    <div class="desc"><b>B 的骨架 + A 的当前组</b>。上半屏 44px 表格回答"我做到哪了"，已完成组折叠成一行；下半屏超大数字回答"现在做什么"。两者共用数据，改任一格即时同步。</div>
+    <div class="note">当前行 52px + 左缘朱砂线；大按钮 84px 同时是"上滑完成"的落点。6 组以上自动折叠，解决 10×44px 超出屏高的问题。</div>
+  </div>
+</div>
+
+<!-- ============ 04 training 8x8 collapsed ============ -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="tbar">
+      <div class="x"><svg><use href="#i-x"/></svg></div>
+      <div class="mid"><div class="a">Exercise 01 / 02</div><div class="b">8×8 模式</div></div>
+      <div class="tm">31:05</div>
+    </div>
+
+    <div class="exhead">
+      <div class="row1">
+        <h3>平板卧推</h3>
+        <span class="pos">第 6 / 8 组</span>
+      </div>
+      <div class="progbar"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i></div>
+      <div class="progmeta"><span>CHEST · 8×8 全部达标才加重</span><span>已完成 5 / 8 组</span></div>
+    </div>
+
+    <div class="stable">
+      <div class="th"><span>组</span><span>重量</span><span>次数</span><span>强度</span><span></span></div>
+
+      <div class="fold">
+        <span class="tri"></span>
+        <span>1–5 组 · 62.5 kg × 8 ✓</span>
+        <span class="more">展开</span>
+      </div>
+
+      <div class="tr cur">
+        <span class="si">6</span>
+        <span class="w">62.5</span>
+        <span class="r">×—</span>
+        <span class="rpe">RPE —</span>
+        <span class="ck"><svg><use href="#i-check"/></svg></span>
+      </div>
+      <div class="tr">
+        <span class="si">7</span>
+        <span class="w">62.5</span>
+        <span class="r">×—</span>
+        <span class="rpe">RPE —</span>
+        <span class="ck"><svg><use href="#i-check"/></svg></span>
+      </div>
+      <div class="tr">
+        <span class="si">8</span>
+        <span class="w">62.5</span>
+        <span class="r">×—</span>
+        <span class="rpe">RPE —</span>
+        <span class="ck"><svg><use href="#i-check"/></svg></span>
+      </div>
+    </div>
+
+    <div class="focus">
+      <div class="flabel">
+        <span class="t">Current Set · 06</span>
+        <span class="sug">8 组同重 · 余力约 2</span>
+      </div>
+
+      <div class="numericline">
+        <div class="grp"><span class="big">62.5</span><span class="u">kg</span></div>
+        <div class="adj"><i>+</i><i>−</i></div>
+      </div>
+      <div class="numericline" style="border-bottom:none;padding-bottom:2px">
+        <div class="grp"><span class="big dim">8</span><span class="u">次</span></div>
+        <div class="adj"><i>+</i><i>−</i></div>
+      </div>
+
+      <div class="bigbtn">
+        <b>完成第 6 组</b>
+        <span>Tap or swipe up</span>
+      </div>
+      <div class="restrow"><span>达标后 +2.5 kg</span><b>REST 01:00</b></div>
+    </div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap">
+    <div class="hd"><span class="n">04</span><span class="ti">8×8 折叠态</span></div>
+    <div class="desc">8 组全展示会超屏，所以<b>已完成 5 组折成一行</b>，只保留当前与后续。顶部进度条按 8 格显示，一眼看出还剩几组。</div>
+    <div class="note">底部提示改为"达标后 +2.5 kg"，明确规则是全组达标才加重，避免第 1 组达标就误以为要加。</div>
+  </div>
+</div>
+
+<!-- ============ 05 cumulative ============ -->
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="tbar">
+      <div class="x"><svg><use href="#i-x"/></svg></div>
+      <div class="mid"><div class="a">Cumulative</div><div class="b">累计次数模式</div></div>
+      <div class="tm">18:40</div>
+    </div>
+
+    <div class="exhead">
+      <div class="row1">
+        <h3>引体向上</h3>
+        <span class="pos">今日目标 100</span>
+      </div>
+      <div class="progmeta" style="margin-top:10px"><span>BODYWEIGHT · 组数不固定</span><span>已完成 62 / 100</span></div>
+    </div>
+
+    <div class="cum">
+      <div class="hd">
+        <span class="l">Today Progress</span>
+        <span class="r">还剩 38 次</span>
+      </div>
+      <div class="ring">
+        <svg width="150" height="150" viewBox="0 0 150 150" fill="none">
+          <circle cx="75" cy="75" r="66" stroke="rgba(244,239,231,.08)" stroke-width="2"/>
+          <circle cx="75" cy="75" r="66" stroke="#E4572E" stroke-width="2.4" fill="none"
+            stroke-dasharray="414.7" stroke-dashoffset="157" stroke-linecap="round" transform="rotate(-90 75 75)"
+            style="filter:drop-shadow(0 0 6px rgba(228,87,46,.55))"/>
+        </svg>
+        <div class="ct"><div class="v">62</div><div class="t">of 100</div></div>
+      </div>
+      <div class="replog">
+        <div class="r"><span>第 1 组</span><b>8 次</b></div>
+        <div class="r"><span>第 2 组</span><b>7 次</b></div>
+        <div class="r"><span>第 3 组</span><b>7 次</b></div>
+        <div class="r"><span>第 4 组</span><b>6 次</b></div>
+        <div class="r"><span>第 5–9 组</span><b>34 次</b></div>
+      </div>
+    </div>
+
+    <div class="focus">
+      <div class="flabel">
+        <span class="t">This Set</span>
+        <span class="sug">可零散累积 · 不要求固定组数</span>
+      </div>
+
+      <div class="numericline" style="border-bottom:none;padding-bottom:2px">
+        <div class="grp"><span class="big">5</span><span class="u">次</span></div>
+        <div class="adj"><i>+</i><i>−</i></div>
+      </div>
+
+      <div class="bigbtn">
+        <b>记这 5 次</b>
+        <span>累计 → 67 / 100</span>
+      </div>
+      <div class="restrow"><span>BODY 背阔 · 本次训练</span><b>还剩 33 次</b></div>
+    </div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap">
+    <div class="hd"><span class="n">05</span><span class="ti">累计次数模式</span></div>
+    <div class="desc">"100 个引体"可能是 10 组×10，也可能全天零散（GTG）。<b>不预设组数</b>，只累加次数，环形显示进度，下方小字记录每组贡献。</div>
+    <div class="note">这是与"组×次"并列的另一套计量单位，界面完全不同，不能塞进同一张表格。</div>
+  </div>
+</div>
+
+</div><!-- /grid -->
+
+<!-- ============ 06 feedback & 07 calibration ============ -->
+<div class="sechd"><span class="num">02</span><h2>练后反馈与回测</h2><p>数字会说谎：重量掉 10% 可能是没睡好，也可能是计划太狠。反馈是补上语义层的那一半</p></div>
+<div class="grid">
+
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="view">
+      <div class="fbhd">
+        <div class="ic"><svg><use href="#i-flag"/></svg></div>
+        <div class="eyebrow">Session Complete</div>
+        <h2 style="margin-top:10px">背练完了<br>花 20 秒告诉我感受</h2>
+        <p>这决定下次给你排多重的活。跳过也行，但我们只能靠猜。</p>
+      </div>
+
+      <div class="fbstat">
+        <div><div class="k">Duration</div><div class="v">42<small style="font-size:8px;color:var(--paper-3)">min</small></div></div>
+        <div><div class="k">Sets</div><div class="v">15<small style="font-size:8px;color:var(--paper-3)">/15</small></div></div>
+        <div><div class="k">Volume</div><div class="v">6,240<small style="font-size:8px;color:var(--paper-3)">kg</small></div></div>
+      </div>
+
+      <div class="fbq">
+        <div class="lb"><span class="t">这节课有多累</span><span class="h">RPE 1–10</span></div>
+        <div class="rpe">
+          <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i class="on">6</i><i>7</i><i>8</i><i class="hi">9</i><i class="hi">10</i>
+        </div>
+      </div>
+
+      <div class="fbq">
+        <div class="lb"><span class="t">完成情况</span><span class="h">Self-check</span></div>
+        <div class="seg4">
+          <span class="on">全部完成</span><span>大部分</span><span>一半</span><span>勉强</span>
+        </div>
+      </div>
+
+      <div class="fbq">
+        <div class="lb"><span class="t">身体有没有信号</span><span class="h">Body</span></div>
+        <div class="seg4">
+          <span class="on">无不适</span><span>关节轻微</span><span class="warn">明显疼痛</span><span>异常疲劳</span>
+        </div>
+      </div>
+
+      <div class="fbq">
+        <div class="lb"><span class="t" style="color:var(--paper-3)">想补充一句（可不填）</span></div>
+        <div class="freebox">左肩推的时候有点紧…</div>
+      </div>
+
+      <div class="fbfoot">
+        <div class="btn pri" style="height:50px">提交 · 影响下次计划</div>
+        <div style="text-align:center;margin-top:13px;font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--paper-3);text-transform:uppercase">跳过 · 不影响记录</div>
+      </div>
+    </div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap">
+    <div class="hd"><span class="n">06</span><span class="ti">练后反馈</span></div>
+    <div class="desc">三个必答 + 一个选答，<b>全部单页、20 秒内完成</b>。RPE 用数字不用滑块（滑块在疲劳时调不准）；"明显疼痛"标陶土色，因为它是唯一能打断自动进阶的输入。</div>
+    <div class="note">超过 4 个问题或超过一屏，用户会整页跳过，数据就成噪音。跳过率本身是要监控的产品指标。</div>
+  </div>
+</div>
+
+<div class="item">
+  <div class="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>
+    <div class="tbar">
+      <div class="x"><svg><use href="#i-left"/></svg></div>
+      <div class="mid"><div class="a">Calibration</div><div class="b">本周校准</div></div>
+      <div class="tm">4 周</div>
+    </div>
+    <div class="view">
+      <div class="calhd">
+        <div class="eyebrow">Dec 02 — Dec 08</div>
+        <h2>我估错了哪些<br>已经改了什么</h2>
+        <p>这是产品对你最诚实的部分：公开承认偏差，并说明调整。</p>
+      </div>
+
+      <div class="calnote">
+        <div class="k"><svg><use href="#i-info"/></svg>Rebuilt from your feedback</div>
+        <p>过去 4 周你提交了 9 次反馈，系统据此调整了 4 项参数。</p>
+      </div>
+
+      <div class="callist">
+        <div class="calrow">
+          <div class="top"><span class="t">计划准确度</span><span class="tag2 up">已上调</span></div>
+          <p>有 <b>3 次</b>练完 RPE ≤6 且全部完成——说明给你排少了。默认组数已从 <b>3–4 组</b> 调到 <b>4 组</b>。</p>
+        </div>
+        <div class="calrow">
+          <div class="top"><span class="t">重量估算偏差</span><span class="tag2 down">已下调</span></div>
+          <p>估算重量平均<b>偏高 7%</b>（估 62.5 实际只能做 58）。首次动作的估算系数已整体下调。</p>
+        </div>
+        <div class="calrow">
+          <div class="top"><span class="t">意图匹配度</span><span class="tag2 down">已修正</span></div>
+          <p>你选"只有 40 分钟"的 <b>5 次</b>里，有 <b>3 次</b>实际练了 50 分钟以上。时间反算已加入缓冲。</p>
+        </div>
+        <div class="calrow">
+          <div class="top"><span class="t">疼痛追踪</span><span class="tag2 down">已规避</span></div>
+          <p>左肩不适出现 <b>2 次</b>，已暂时避开过顶推举，并用器械推胸替代。若持续请就医。</p>
+        </div>
+        <div class="calrow" style="border-bottom:none">
+          <div class="top"><span class="t">进阶节奏</span><span class="tag2 up">保持</span></div>
+          <p>深蹲重量连升 3 次且 RPE 稳定，当前节奏合适，继续 <b>+5 kg / 周</b>。</p>
+        </div>
+      </div>
+
+      <div class="fbfoot" style="margin-top:4px">
+        <div class="btn ghost" style="height:46px;font-size:13px">查看全部历史校准</div>
+      </div>
+    </div>
+    <div class="homebar"></div>
+  </div>
+  <div class="cap">
+    <div class="hd"><span class="n">07</span><span class="ti">周校准报告</span></div>
+    <div class="desc">"回测"在产品里的落地<b>不是一个模型，而是每周一次的自我校准</b>：四个维度说明估错了多少、改了什么。这是把黑箱变成可审计的关键。</div>
+    <div class="note">没有这一页，用户永远不知道系统有没有在用他的反馈；有了这一页，反馈率会自然上升。</div>
+  </div>
+</div>
+
+</div><!-- /grid -->
+
+<!-- ============ spec ============ -->
+<section class="spec">
+  <div class="eyebrow">Specification</div>
+  <h2>生成逻辑的实际参数</h2>
+  <p>下表是系统内部真正在用的数值。标注"工程初值"的项需在 M2 用真实用户数据回测校准，不是文献结论。</p>
+
+  <table class="ct">
+    <thead><tr>
+      <th>意图</th><th>动作数</th><th>每动作组数</th><th>次数区间</th><th>%1RM</th><th>组间休息</th><th>周容量</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>默认（未指定）</td><td>4–5</td><td>3–4</td><td>8–12</td><td>65–75%</td><td>90–120s</td><td class="ok">12–16 组</td></tr>
+      <tr><td>时间少 ≤40 min</td><td>2–3</td><td>3</td><td>8–12</td><td>65–75%</td><td>60–90s</td><td class="ok">6–9 组</td></tr>
+      <tr><td>追力量</td><td>3</td><td>4–5</td><td>3–6</td><td>82–90%</td><td>180–240s</td><td class="ok">12–20 组</td></tr>
+      <tr><td>追泵感 / 代谢</td><td>3–4</td><td>3–4</td><td>12–20</td><td>50–65%</td><td>45–60s</td><td class="ok">9–16 组</td></tr>
+      <tr><td>纯保肌（减脂期）</td><td>3–4</td><td>3</td><td>6–10</td><td>70–80%</td><td>90s</td><td class="ok">9–12 组</td></tr>
+      <tr><td>只练一会儿 ≤20 min</td><td>2</td><td>2–3</td><td>8–12</td><td>65–75%</td><td>60s</td><td class="mid2">4–6 组</td></tr>
+    </tbody>
+  </table>
+
+  <table class="ct" style="margin-top:34px">
+    <thead><tr>
+      <th>起始重量来源</th><th>判定条件</th><th>算法</th><th>界面标注</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>history</td><td>该动作有历史记录</td><td>近 3 次最佳有效组 → Epley 反推 1RM → ×目标%1RM → 取整</td><td class="ok">上次 60</td></tr>
+      <tr><td>estimated</td><td>同肌群有记录，该动作首次</td><td>相近动作 1RM × 迁移系数（查表）</td><td class="mid2">估算</td></tr>
+      <tr><td>first_time</td><td>完全没有记录</td><td>体重 × 性别系数给区间，建议从轻</td><td class="mid2">首次</td></tr>
+      <tr><td>bodyweight</td><td>自重动作</td><td>不设重量，记次数或累计次数</td><td class="ok">自重</td></tr>
+    </tbody>
+  </table>
+
+  <p style="margin-top:26px;font-size:11.5px;color:var(--paper-3);line-height:1.9;max-width:760px">
+    <b style="color:var(--paper-2)">三条保护规则</b>：① 永不建议超过历史最佳，超出则退回并提示核对数据 ② 估算值必须标注，不伪装成实测 ③ 首组永远建议热身，不把估算值直接当正式组。
+  </p>
+</section>
+
+</div>
+
+</body>
+</html>

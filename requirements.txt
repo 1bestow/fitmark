@@ -1,0 +1,7 @@
+# 动线分析的可选依赖。
+# 只用 --landmarks 路径（已导出的关键点 JSON）时只需 numpy。
+numpy>=1.24
+
+# 直接读视频时启用（mediapipe 对 Python 版本较敏感，3.10–3.12 较稳）
+# opencv-python>=4.8
+# mediapipe>=0.10
