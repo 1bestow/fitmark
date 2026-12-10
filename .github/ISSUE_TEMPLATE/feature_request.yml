@@ -1,0 +1,24 @@
+﻿name: Feature request
+description: Suggest an improvement for FitMark
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What idea do you have
+      description: Describe the feature and the problem it solves for you as a user.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Which part does it touch
+      description: Home, training, nutrition, analysis report, plan engine, motion analysis...
+  - type: dropdown
+    id: principle
+    attributes:
+      label: Does it fit the project principles
+      options:
+        - "Yes - local / offline first, no LLM in the decision path"
+        - "Not sure"
+        - "No - it needs cloud inference or an LLM decision"

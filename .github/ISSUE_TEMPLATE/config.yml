@@ -1,0 +1,8 @@
+﻿blank_issues_enabled: false
+contact_links:
+  - name: Project docs
+    url: https://github.com/1bestow/fitmark/tree/main/docs
+    about: Design documents, plan engine spec and motion analysis contract.
+  - name: Live demo
+    url: https://1bestow.github.io/fitmark/demo/index.html
+    about: The interactive demo, no installation needed.

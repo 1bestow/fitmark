@@ -1,0 +1,43 @@
+﻿name: Bug report
+description: Something in the plan engine, motion analysis or demo page is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue. Please check [CONTRIBUTING.md](../../CONTRIBUTING.md) first.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Plan engine (src/plan-engine)
+        - Motion analysis (src/motion)
+        - Demo page (demo/index.html)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Exact steps or the smallest input that triggers the bug.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Windows 11 / Python 3.13 / Node 24, or Android 14 Flutter 3.x
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, logs or a failing test name.
