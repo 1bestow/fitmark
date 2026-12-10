@@ -30,6 +30,8 @@ demo/index.html
 
 或直接访问在线演示：<https://1bestow.github.io/fitmark/demo/index.html>
 
+手机上可以把演示页装成独立 App：用手机浏览器打开上面的地址，Android Chrome 选「添加到主屏幕 / 安装应用」，iPhone Safari 选「分享 → 添加到主屏幕」。装好后是独立窗口，第一次加载过的页面断网也能用（Service Worker 缓存）。离线压缩包与各模块下载见 [Releases](https://github.com/1bestow/fitmark/releases)。
+
 一个单文件可交互演示页，覆盖 7 个视图（今日 / 计划 / 训练 / 动线 / 饮食 / 周报 / 恢复）、5 类导航形态与 320–1024dp 宽度下的重排。左侧控制台可以切宽度、高度、字号、安全区与帧率 HUD，用来直观看到「同一套界面如何在不同分辨率下不塌」。
 
 更多界面探索在 `demo/prototypes/`：
