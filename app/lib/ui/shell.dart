@@ -38,11 +38,12 @@ class _ShellState extends State<Shell> {
         final wide = MediaQuery.of(context).size.width >= 720;
         final page = switch (tab) {
           // 传 variant 让 const 页在「换一个」后真正重建
+          // 每帧新建实例：const 页在状态变化时会被 Flutter 判定为同一个 widget 而跳过 rebuild
           0 => TodayPage(variant: app.variant),
-          1 => const PlanPage(),
-          2 => const DietPage(),
-          3 => const TrendPage(),
-          _ => const RecoverPage(),
+          1 => PlanPage(),
+          2 => DietPage(),
+          3 => TrendPage(),
+          _ => RecoverPage(),
         };
         final body = Column(children: [
           _topBar(wide),

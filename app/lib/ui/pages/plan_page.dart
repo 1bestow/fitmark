@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/logic.dart';
 import '../../core/plan.dart';
 import '../../state.dart';
 import '../brand.dart';
 import '../theme.dart';
 import '../icons.dart';
+import 'day_record.dart';
 import 'plan_result_page.dart';
 
 /// 计划页（定稿 02、05 合并）：五步递进——部位 → 目标 → 时长 → 状态 → 器械，再生成计划。
@@ -108,6 +110,11 @@ class _PlanPageState extends State<PlanPage> {
   @override
   Widget build(BuildContext context) {
     final d = app.selected;
+    // 一天只练一次：这一天已经有记录，就把计划页换成当天的记录与复盘。
+    final recs = app.workoutsOn(d);
+    if (recs.isNotEmpty) return DayRecordView(day: d, records: recs);
+    // 翻到别的日子且没有记录：不给向导，避免误以为可以补练。
+    if (dateKey(d) != dateKey(DateTime.now())) return EmptyDayView(day: d);
     const wd = ['一', '二', '三', '四', '五', '六', '日'];
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),

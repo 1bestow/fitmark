@@ -145,7 +145,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
                 child: Column(children: rows),
               ),
               const SizedBox(height: 10),
-              Text('点任意一行可改起始重量；下次同动作沿用这次的重量。',
+              Text('点任意一行可改重量或换动作；换动作只在同部位里挑，组数不变。',
                   style: fs(10.5, color: C.dim, h: 1.6)),
             ],
           ),
@@ -346,12 +346,15 @@ class _PlanResultPageState extends State<PlanResultPage> {
     var w = b.pct == null ? 0.0 : (estimateWeight(b, app.bodyweight, app.lastWeights, app.energy) ?? 0.0);
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: C.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        builder: (ctx, setS) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.86),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${b.name} · 起始重量', style: fs(15, w: FontWeight.w600)),
             const SizedBox(height: 4),
             Text('改动只作用于这一次；下次若完成全部组，会自动 +2.5kg。',
@@ -389,7 +392,37 @@ class _PlanResultPageState extends State<PlanResultPage> {
                 child: Text('用这个重量', style: fs(14, w: FontWeight.w600, color: C.onEmber)),
               ),
             ),
-          ]),
+            const SizedBox(height: 18),
+            Row(children: [
+              Text('换个动作', style: fs(12, w: FontWeight.w700)),
+              const SizedBox(width: 8),
+              Text('同部位 · 组数次数不变', style: fs(10.5, color: C.dim)),
+            ]),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final d in alternativesFor(b.ex, limit: 6))
+                InkWell(
+                  onTap: () {
+                    final nb = swapBlock(b, d, app.equip, app.lastWeights);
+                    setState(() {
+                      _list[_idx] = _list[_idx].replacedBlock(i, nb);
+                    });
+                    Navigator.of(ctx).pop();
+                  },
+                  borderRadius: BorderRadius.circular(C.rChip),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: C.card2,
+                      borderRadius: BorderRadius.circular(C.rChip),
+                      border: Border.all(color: C.line),
+                    ),
+                    child: Text(d.nameFor(app.equip), style: fs(11.5, color: C.muted)),
+                  ),
+                ),
+            ]),
+            ]),
+          ),
         ),
       ),
     );

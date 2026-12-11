@@ -69,41 +69,69 @@ class ExDef {
 const catalog = <Muscle, List<ExDef>>{
   Muscle.chest: [
     ExDef('bench', '杠铃卧推', '哑铃卧推', '俯卧撑', 0.65, compound: true),
-    ExDef('incline_db', '上斜杠铃卧推', '上斜哑铃卧推', '抬脚俯卧撑', 0.55),
+    ExDef('incline', '上斜杠铃卧推', '上斜哑铃卧推', '抬脚俯卧撑', 0.55),
+    ExDef('decline', '下斜杠铃卧推', '下斜哑铃卧推', '高位俯卧撑', 0.60),
     ExDef('fly', '绳索夹胸', '哑铃飞鸟', '宽距俯卧撑', 0.25),
+    ExDef('peck', '蝴蝶机夹胸', '哑铃窄距卧推', '钻石俯卧撑', 0.35),
     ExDef('dip', '双杠臂屈伸', '凳上臂屈伸', '凳上臂屈伸', 0.45),
+    ExDef('pullover', '直臂上拉', '哑铃上拉', '仰卧屈臂上拉', 0.30),
+    ExDef('machine_press', '坐姿推胸', '哑铃单臂卧推', '靠墙俯卧撑', 0.60),
+    ExDef('cable_cross', '高位绳索夹胸', '弹力带夹胸', '弹力带夹胸', 0.20),
   ],
   Muscle.back: [
     ExDef('row', '杠铃划船', '单臂哑铃划船', '反向划船', 0.75, compound: true),
     ExDef('pulldown', '高位下拉', '弹力带下拉', '毛巾下拉', 0.60),
     ExDef('seated_row', '坐姿绳索划船', '俯身哑铃划船', '反向划船', 0.55),
-    ExDef('facepull', '面拉', '俯身反向飞鸟', '俯身 Y 字', 0.20),
+    ExDef('tbar', 'T 杠划船', '俯身单臂划船', '桌下划船', 0.70),
     ExDef('pullup', '引体向上', '引体向上', '引体向上', 0.0, bodyweight: true, compound: true),
+    ExDef('facepull', '面拉', '俯身反向飞鸟', '俯身 Y 字', 0.20),
+    ExDef('straight_arm', '直臂下压', '哑铃仰卧上拉', '弹力带下压', 0.25),
+    ExDef('row_machine', '器械划船', '哑铃耸肩划船', '脚抬高反向划船', 0.60),
+    ExDef('shrug', '杠铃耸肩', '哑铃耸肩', '提肩', 0.60),
+    ExDef('goodmorning', '早安式', '哑铃早安式', '臀桥', 0.50),
   ],
   Muscle.legs: [
     ExDef('squat', '杠铃深蹲', '高脚杯深蹲', '徒手深蹲', 0.90, compound: true),
+    ExDef('front_squat', '前蹲', '哑铃前蹲', '箱子蹲', 0.80),
     ExDef('legpress', '腿举', '哑铃箭步蹲', '单腿箱式蹲', 1.10, compound: true),
     ExDef('rdl', '罗马尼亚硬拉', '哑铃直腿硬拉', '单腿硬拉', 0.80),
     ExDef('legcurl', '腿弯举', '哑铃腿弯举', '臀桥滑行', 0.40),
-    ExDef('calfraise', '站姿提踵', '哑铃提踵', '单腿提踵', 0.90),
+    ExDef('lunge', '保加利亚分腿蹲', '哑铃分腿蹲', '后撤步蹲', 0.65),
+    ExDef('hack', '哈克深蹲', '哑铃台阶蹲', '靠墙静蹲', 0.70),
+    ExDef('calf', '站姿提踵', '哑铃提踵', '单腿提踵', 0.90),
+    ExDef('hipthrust', '臀推', '哑铃臀推', '单腿臀桥', 0.90),
+    ExDef('leg_ext', '腿屈伸', '哑铃直腿抬高', '慢速靠墙静蹲', 0.35),
   ],
   Muscle.shoulders: [
     ExDef('ohp', '站姿推举', '坐姿哑铃推举', '靠墙倒立撑', 0.40, compound: true),
+    ExDef('press_db', '器械肩推', '哑铃阿诺德推举', '下斜俯卧撑', 0.35),
     ExDef('lateral', '侧平举', '哑铃侧平举', '弹力带侧平举', 0.12),
+    ExDef('front_raise', '前平举', '哑铃前平举', '抬臂', 0.12),
     ExDef('reardelt', '反向飞鸟', '俯身飞鸟', '俯身 Y 字', 0.10),
     ExDef('upright', '直立划船', '哑铃直立划船', '靠墙肩推', 0.25),
+    ExDef('facepull_sh', '绳索面拉', '弹力带面拉', '俯身 W 字', 0.15),
+    ExDef('shrug_sh', '杠铃耸肩', '哑铃耸肩', '提肩', 0.55),
+    ExDef('yraise', 'Y 字举', '哑铃 Y 字举', '俯卧 Y 字', 0.08),
   ],
   Muscle.arms: [
     ExDef('curl', '杠铃弯举', '哑铃弯举', '毛巾弯举', 0.25),
     ExDef('pushdown', '绳索下压', '哑铃颈后臂屈伸', '凳上臂屈伸', 0.30),
     ExDef('hammer', '锤式弯举', '哑铃锤式弯举', '反手引体', 0.18),
     ExDef('skull', '仰卧臂屈伸', '哑铃仰卧臂屈伸', '窄距俯卧撑', 0.22),
+    ExDef('preacher', '牧师凳弯举', '哑铃集中弯举', '单臂弯举', 0.20),
+    ExDef('close_grip', '窄距卧推', '哑铃窄距卧推', '钻石俯卧撑', 0.55),
+    ExDef('cable_curl', '绳索弯举', '哑铃交替弯举', '弹力带弯举', 0.18),
+    ExDef('overhead_ext', '颈后臂屈伸', '哑铃颈后臂屈伸', '窄距俯卧撑', 0.20),
+    ExDef('wrist', '腕弯举', '哑铃腕弯举', '握力捏', 0.08),
   ],
   Muscle.core: [
     ExDef('plank', '平板支撑', '平板支撑', '平板支撑', 0.0, bodyweight: true),
     ExDef('hanging', '悬垂举腿', '悬垂举腿', '仰卧举腿', 0.0, bodyweight: true),
     ExDef('crunch', '绳索卷腹', '负重卷腹', '卷腹', 0.15),
     ExDef('pallof', '帕洛夫推', '弹力带抗旋', '鸟狗式', 0.08),
+    ExDef('roll', '腹肌轮', '哑铃腹肌轮', '跪姿收腹', 0.15),
+    ExDef('side_plank', '侧平板', '侧平板', '侧平板', 0.0, bodyweight: true),
+    ExDef('deadbug', '死虫式', '死虫式', '死虫式', 0.0, bodyweight: true),
   ],
 };
 
@@ -170,6 +198,19 @@ class PlanResult {
   int get totalSets => blocks.fold(0, (a, b) => a + b.sets);
   String get subtitle =>
       '${muscleEn[muscle]} · ${blocks.length} 个动作 · $totalSets 组';
+
+  /// 换掉其中一行动作后重算总时长与总组数（标题与理由保持不变）。
+  PlanResult replacedBlock(int index, PlanBlock b) {
+    final list = [...blocks];
+    if (index < 0 || index >= list.length) return this;
+    list[index] = b;
+    final est2 = (list.fold(0, (a, x) => a + x.seconds) / 60).round();
+    return PlanResult(title, list, est2, notes,
+        muscle: muscle,
+        goal: goal,
+        why: why,
+        weeklySets: list.fold(0, (a, x) => a + x.sets));
+  }
 }
 
 /// 起始重量估算（kg）：有历史按历史，无历史按体重比例并标注估算。
@@ -247,29 +288,38 @@ class PlanInput {
   });
 }
 
-/// 按部位 + 目标 + 方案序号挑动作。
-/// variant 0/1/2 给同一输入产出不同的动作组合，用于「再生成几套」。
+/// 按部位 + 方案序号挑动作。
+/// 变体从动作池里按 `索引 % 3 == variant % 3` 取，所以同一输入的三套方案
+/// 用的是**不同动作**，而不是同一批动作换顺序。
 List<ExDef> _pick(Muscle muscle, Goal goal, int variant) {
+  final r = variant % 3;
+  List<ExDef> window(List<ExDef> list, int n) {
+    final pool = <ExDef>[for (var i = 0; i < list.length; i++) if (i % 3 == r) list[i]];
+    if (pool.isEmpty) return list.take(n).toList();
+    return pool.take(n).toList();
+  }
+
   if (muscle == Muscle.full) {
     var order = [Muscle.legs, Muscle.chest, Muscle.back, Muscle.shoulders, Muscle.arms];
     if (variant > 0) {
-      order = [...order.sublist(variant % order.length), ...order.sublist(0, variant % order.length)];
+      final k = variant % order.length;
+      order = [...order.sublist(k), ...order.sublist(0, k)];
     }
     final picked = <ExDef>[];
     for (final m in order) {
       final list = catalog[m]!;
-      final compound = list.firstWhere((d) => d.compound, orElse: () => list.first);
-      picked.add(compound);
+      final w = window(list, 1);
+      picked.add(w.isEmpty ? list.first : w.first);
     }
     if (goal == Goal.hypertrophy || goal == Goal.functional) {
-      picked.add(catalog[Muscle.core]!.first);
+      final core = window(catalog[Muscle.core]!, 1);
+      if (core.isNotEmpty) picked.add(core.first);
     }
     return picked;
   }
   final list = catalog[muscle] ?? const <ExDef>[];
-  if (variant == 0 || list.isEmpty) return List<ExDef>.from(list);
-  final k = variant % list.length;
-  return [...list.sublist(k), ...list.sublist(0, k)];
+  if (list.isEmpty) return const <ExDef>[];
+  return window(list, list.length);
 }
 
 PlanResult buildPlan({
@@ -292,7 +342,7 @@ PlanResult buildPlan({
   final wantN = delta == 1 ? spec.n + 1 : (delta == 2 ? spec.n - 1 : spec.n);
   final n = math.min(wantN, picked.length).clamp(1, 6);
   final chosen = picked.take(n).toList();
-  final base = muscle == Muscle.full ? '全身' : muscleLabel[muscle]!;
+  final base = muscle == Muscle.full ? '全身' : '${muscleLabel[muscle]}部';
   final title = '$base${goalLabel[goal]}日';
 
   var blocks = <PlanBlock>[];
@@ -401,4 +451,51 @@ String exName(String ex, Equip equip) {
     }
   }
   return ex;
+}
+
+/// 某动作所属部位。
+Muscle? muscleOf(String ex) {
+  for (final e in catalog.entries) {
+    for (final d in e.value) {
+      if (d.key == ex) return e.key;
+    }
+  }
+  return null;
+}
+
+ExDef? exDefOf(String ex) {
+  for (final list in catalog.values) {
+    for (final d in list) {
+      if (d.key == ex) return d;
+    }
+  }
+  return null;
+}
+
+/// 同部位的其他动作：用于「单独换一个动作」。
+/// 有颜色的动作池就是这一层的来源，换的时候不跨部位。
+List<ExDef> alternativesFor(String ex, {int limit = 8}) {
+  final m = muscleOf(ex);
+  if (m == null) return const <ExDef>[];
+  return catalog[m]!.where((d) => d.key != ex).take(limit).toList();
+}
+
+/// 把计划里的一行换成另一个动作，保留组数/次数/强度与主项标记。
+PlanBlock swapBlock(PlanBlock b, ExDef d, Equip equip, Map<String, double> last) {
+  final source = d.bodyweight
+      ? 'bodyweight'
+      : (last.containsKey(d.key) ? 'history' : 'first');
+  return PlanBlock(
+    name: d.nameFor(equip),
+    ex: d.key,
+    sets: b.sets,
+    reps: b.reps,
+    pct: d.bodyweight ? null : b.pct,
+    note: b.note,
+    rest: b.rest,
+    main: b.main,
+    source: source,
+    lastHint: d.bodyweight ? '自重' : lastHintOf(d.key, last),
+    optional: b.optional,
+  );
 }

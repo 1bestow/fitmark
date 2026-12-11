@@ -42,11 +42,11 @@ demo/index.html
 | `prototypes/plan-train.html` | 计划生成与训练执行界面的定稿版 |
 | `prototypes/adaptation-v2.html` | 宽屏/平板重排的上一版演示 |
 
-## 客户端 App（v0.4.0，Flutter）
+## 客户端 App（v0.5.0，Flutter）
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.4.0](https://github.com/1bestow/fitmark/releases/tag/v0.4.0)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.5.0](https://github.com/1bestow/fitmark/releases/tag/v0.5.0)（Android APK，debug 签名，minSdk 23）。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
@@ -55,6 +55,10 @@ demo/index.html
 | 训练执行 | 饮食 | 恢复 | 设置（刻度尺） |
 |---|---|---|---|
 | ![训练](docs/screenshots/04-train.png) | ![饮食](docs/screenshots/05-diet.png) | ![恢复](docs/screenshots/06-recover.png) | ![设置](docs/screenshots/07-settings-ruler.png) |
+
+| 当日记录 | 启动动画 |
+|---|---|
+| ![当日记录](docs/screenshots/09-day-record.png) | ![启动动画](docs/screenshots/08-splash.png) |
 
 已实现：
 
@@ -82,6 +86,12 @@ flutter build apk --release
 
 > 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
 > 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；**Android 版只打包、未在真机完整走过流程**，装到手机上若有布局问题请提 issue 并附截图。
+
+### 这一版新增（v0.5.0）
+
+- **练完即记录**：当天已练过后，「计划」页直接变成当天的训练记录与复盘——时长、千卡、完成组数、RPE、练了哪几块肌群，再加上一句复盘与动线分析入口；日历切到哪天，就看那天的记录。一天只练一次，第二天回来才重新问「今天想怎么练」。
+- **换动作**：生成的方案里点任意一行，可改重量，也可从同部位的候选里换一个动作（组数不变）；动作库目前 55 个，盖 6 个部位。
+- **三套方案动作不同**：不只是组数不同，三套从同部位的不同子集取动作，所以「换一套」真的会换内容。
 
 ## 快速开始
 

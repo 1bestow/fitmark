@@ -162,6 +162,12 @@ class AppState extends ChangeNotifier {
       .where((w) => dateKey(w.at) == dateKey(d))
       .fold(0, (a, b) => a + b.burn);
 
+  /// 某一天的全部训练记录（新的在前）。用于计划页的「当天记录」视图。
+  List<WorkoutRecord> workoutsOn(DateTime d) => workouts
+      .where((w) => dateKey(w.at) == dateKey(d))
+      .toList()
+    ..sort((a, b) => b.at.compareTo(a.at));
+
   Lines linesOn(DateTime d) => Lines(targetKcal.round(), burnOn(d), intakeOn(d));
 
   int get streakDays {
