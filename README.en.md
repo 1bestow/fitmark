@@ -45,6 +45,25 @@ It covers 7 views (Today / Plan / Train / Movement / Diet / Weekly / Recovery),
 switches width, height, font size, safe area and the FPS HUD, so you can see how
 the same UI degrades gracefully across resolutions.
 
+## Native app (v0.4.0, Flutter)
+
+A Flutter client ships Android and Windows from one codebase. First public version; UI rebuilt against the brand spec.
+
+| Today | Plan wizard | Generated plan |
+|---|---|---|
+| ![today](docs/screenshots/01-home.png) | ![wizard](docs/screenshots/02-plan-wizard.png) | ![result](docs/screenshots/03-plan-result.png) |
+
+Implemented: one-screen calorie budget (intake / burn / remaining), 7-day training ticks, five-step plan wizard with three structural variants per run, in-session set tracking with rest countdown and floating "training in progress" bar, workout summary with RPE / pain / notes, food logging with ring + macro bars, recovery map with per-muscle hours since training, 1.9s logo splash, local JSON storage with fallback.
+
+```bash
+cd app
+flutter pub get
+flutter build windows --release   # build/windows/x64/runner/Release/
+flutter build apk --release       # build/app/outputs/flutter-apk/app-release.apk
+```
+
+Status: exercised page by page on Windows; the Android build is produced but not yet walked end-to-end on a device.
+
 ## Quick start (plan engine)
 
 The rules engine uses no external dependencies and no network:

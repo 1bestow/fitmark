@@ -1,0 +1,80 @@
+import 'dart:io';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 本地存储：Windows 桌面端写 JSON 文件；移动端用 SharedPreferences。
+///
+/// Windows 上按「APPDATA → LOCALAPPDATA → exe 同目录」依次尝试，
+/// 首次写成功的位置被记住（activePath），便于在「关于」里核对。
+class Store {
+  static const _key = 'fitmark_v1';
+  static const _fileName = 'fitmark_v1.json';
+  static String? lastError;
+  static String? activePath;
+
+  static bool get isDesktop => Platform.isWindows;
+
+  static String get mode =>
+      isDesktop ? '文件 · ${activePath ?? '%APPDATA%\\FitMark'}' : 'SharedPreferences';
+
+  static List<String> get _candidates {
+    final env = Platform.environment;
+    final out = <String>[];
+    for (final k in ['APPDATA', 'LOCALAPPDATA']) {
+      final v = env[k];
+      if (v != null && v.isNotEmpty) out.add('$v\\FitMark');
+    }
+    try {
+      out.add('${File(Platform.resolvedExecutable).parent.path}\\fitmark_data');
+    } catch (_) {}
+    return out;
+  }
+
+  static Future<String?> read() async {
+    try {
+      if (isDesktop) {
+        for (final dir in _candidates) {
+          final f = File('$dir\\$_fileName');
+          if (await f.exists()) {
+            activePath = dir;
+            return await f.readAsString();
+          }
+        }
+        return null;
+      }
+      final sp = await SharedPreferences.getInstance();
+      return sp.getString(_key);
+    } catch (e) {
+      lastError = 'read: $e';
+      return null;
+    }
+  }
+
+  static Future<bool> write(String data) async {
+    if (isDesktop) {
+      for (final dir in _candidates) {
+        try {
+          final d = Directory(dir);
+          await d.create(recursive: true);
+          final f = File('$dir\\$_fileName');
+          await f.writeAsString(data, flush: true);
+          activePath = dir;
+          lastError = null;
+          return true;
+        } catch (e) {
+          lastError = 'write: $e';
+        }
+      }
+      return false;
+    }
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final ok = await sp.setString(_key, data);
+      if (!ok) lastError = 'setString 返回 false';
+      return ok;
+    } catch (e) {
+      lastError = 'write: $e';
+      return false;
+    }
+  }
+}

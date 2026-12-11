@@ -42,6 +42,45 @@ demo/index.html
 | `prototypes/plan-train.html` | 计划生成与训练执行界面的定稿版 |
 | `prototypes/adaptation-v2.html` | 宽屏/平板重排的上一版演示 |
 
+## 客户端 App（v0.4.0，Flutter）
+
+演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按 `品牌规范` 重做过一轮。
+
+| 今日 | 计划向导 | 生成的结果 |
+|---|---|---|
+| ![今日](docs/screenshots/01-home.png) | ![计划](docs/screenshots/02-plan-wizard.png) | ![结果](docs/screenshots/03-plan-result.png) |
+
+| 训练执行 | 饮食 | 恢复 | 设置（刻度尺） |
+|---|---|---|---|
+| ![训练](docs/screenshots/04-train.png) | ![饮食](docs/screenshots/05-diet.png) | ![恢复](docs/screenshots/06-recover.png) | ![设置](docs/screenshots/07-settings-ruler.png) |
+
+已实现：
+
+- **一屏三线**：食物 / 锻炼 / 剩余三个数同屏，剩余超预算转红，并给出预算算式。
+- **本周刻度**：最近 7 天训练量竖条，今天反白；断档只变灰不消失。
+- **计划向导**：五步递进（部位 → 目标 → 时长 → 状态 → 器械），每步单选、选完自动进下一步；生成 3 套结构不同的备选（基础 / 多一个动作 / 少一个动作但主项多一组），可「换一套」再出 3 套。
+- **训练执行**：当前组高亮、组间休息倒计时（退出页面仍在跑，回到首页有训练中悬浮条）、跳过动作、改重量、练后总结（RPE 可不填、疼痛部位、备注）并落盘。
+- **饮食**：文本记一笔（「鸡胸肉 200g」）+ 快捷项，环形进度与三条宏量细条实时重算。
+- **恢复**：解剖图按「距上次训练小时数」染色并拉引导线，同肌群 48h 内再练要降量；训练记录列表。
+- **启动动画**：四条自基线生长 → 字标上浮 → 橙下划线画开（1.9s）。
+- **本地存储**：Windows 写 `%APPDATA%\FitMark\fitmark_v1.json`；应用目录不可写时自动回退到应用目录下的 `.dsh-store`。
+
+构建：
+
+```bash
+cd app
+flutter pub get
+
+# Windows：产物在 build\windows\x64\runner\Release\
+flutter build windows --release
+
+# Android：产物在 build\app\outputs\flutter-apk\app-release.apk
+flutter build apk --release
+```
+
+> 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
+> 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；**Android 版只打包、未在真机完整走过流程**，装到手机上若有布局问题请提 issue 并附截图。
+
 ## 快速开始
 
 ```bash
@@ -61,8 +100,9 @@ python -m src.motion.analyze --video demo.mp4 --exercise squat --out out/squat.j
 ## 仓库结构
 
 ```
+app/                   Flutter 客户端（Android + Windows），品牌组件、页面与本地存储
 demo/                  单文件可交互演示页与原型（纯 HTML/CSS/JS，无构建）
-docs/                  产品设计方案、适配与性能规格、方案评审与补强建议
+docs/                  产品设计方案、适配与性能规格、方案评审、客户端截图
 scripts/               一键发布：建仓库（若不存在）+ 推送
 src/plan-engine/       训练计划引擎：剂量表、按时间反算、按历史定重量、进阶决策
 src/motion/            动线分析：视频导入 → 姿态/器械轨迹 → 几何指标 → 评分与纠正
@@ -100,7 +140,7 @@ video.mp4 → 逐帧姿态（33 关键点）→ 器械点（杠铃/哑铃）→ 
 
 ## 路线图
 
-- **M1** 记录闭环：饮食/训练/体重记录、预算与缺口、600 个动作库、规则版计划生成
+- **M1** 记录闭环：饮食/训练/体重记录、预算与缺口、600 个动作库、规则版计划生成（客户端 v0.4 已覆盖主链路，动作库仍为内置小样本）
 - **M2** 动作质量：视频导入动线分析、肌肉热力图、周报
 - **M3** 智能层：食物文本解析、对话式重排、长期趋势解读（全部可选、全部可关）
 
