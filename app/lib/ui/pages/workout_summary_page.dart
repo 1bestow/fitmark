@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/plan.dart';
 import '../../state.dart';
 import '../theme.dart';
+import '../components.dart';
 
 /// 练后反馈（定稿 05）：总览三数 + RPE（可空）+ 疼痛部位 + 备注。
 class WorkoutSummaryPage extends StatefulWidget {
@@ -63,13 +64,8 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
                 Text('OVERVIEW · ${p.muscle == Muscle.full ? '全身' : muscleLabel[p.muscle]!}',
                     style: fs(9.5, color: C.dim, ls: 1.4)),
                 const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  decoration: BoxDecoration(
-                    color: C.card,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: C.line),
-                  ),
+                FmCard(
+                  pad: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                   child: Column(children: [
                     Text(p.title, style: fs(20, w: FontWeight.w600, ls: -0.3)),
                     const SizedBox(height: 12),
@@ -131,7 +127,10 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
                   runSpacing: 8,
                   children: [
                     for (final s in const ['无', '膝', '腰', '肩', '腕', '肘'])
-                      GestureDetector(
+                      Chip2(
+                        s,
+                        on: (s == '无' ? _pain.isEmpty : _pain.contains(s)),
+                        accent: s == '无' ? C.ok : C.rose,
                         onTap: () => setState(() {
                           if (s == '无') {
                             _pain.clear();
@@ -139,20 +138,14 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
                             _pain.add(s);
                           }
                         }),
-                        child: _painChip(s),
                       ),
                   ],
                 ),
                 const SizedBox(height: 18),
                 Text('备注', style: fs(13, w: FontWeight.w600)),
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: C.card,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: C.line),
-                  ),
+                FmCard(
+                  pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                   child: TextField(
                     controller: _note,
                     maxLines: 3,
@@ -190,19 +183,6 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
           ),
         ]),
       ),
-    );
-  }
-
-  Widget _painChip(String s) {
-    final on = s == '无' ? _pain.isEmpty : _pain.contains(s);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: on ? C.roseDim : C.card,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: on ? C.clay : C.line),
-      ),
-      child: Text(s, style: fs(11.5, color: on ? C.muted : C.dim)),
     );
   }
 
