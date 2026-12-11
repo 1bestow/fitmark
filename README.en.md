@@ -49,6 +49,8 @@ the same UI degrades gracefully across resolutions.
 
 A Flutter client ships Android and Windows from one codebase. First public version; UI rebuilt against the brand spec.
 
+**Download**: [Releases → v0.4.0](https://github.com/1bestow/fitmark/releases/tag/v0.4.0) (Android APK, debug-signed, minSdk 23).
+
 | Today | Plan wizard | Generated plan |
 |---|---|---|
 | ![today](docs/screenshots/01-home.png) | ![wizard](docs/screenshots/02-plan-wizard.png) | ![result](docs/screenshots/03-plan-result.png) |
