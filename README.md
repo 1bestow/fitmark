@@ -48,7 +48,7 @@ demo/index.html
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.6.0](https://github.com/1bestow/fitmark/releases/tag/v0.6.0)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.5.1](https://github.com/1bestow/fitmark/releases/tag/v0.5.1)（Android APK，debug 签名，minSdk 23）。v0.6.0 的源码已合入 `main`，APK 待发布后替换此链接。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
