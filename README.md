@@ -44,6 +44,8 @@ demo/index.html
 
 ## 客户端 App（v0.6.0，Flutter）
 
+> 源码在 [`app/`](app/)：`flutter build apk --release` 即可复现；数据与清洗口径见 [docs/food-db.md](docs/food-db.md)。
+
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
 **下载**：[Releases → v0.6.0](https://github.com/1bestow/fitmark/releases/tag/v0.6.0)（Android APK，debug 签名，minSdk 23）。

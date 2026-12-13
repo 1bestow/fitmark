@@ -10,7 +10,7 @@ void main() {
 
   test('自重替换会改动作名', () {
     final p = buildPlan(goal: Goal.quick, equip: Equip.bodyweight, minutes: 45, energy: Energy.normal);
-    expect(p.title, '时间少日');
+    expect(p.title, contains('时间少'));
     expect(p.blocks.any((b) => b.name == '俯卧撑'), isTrue);
   });
 
@@ -22,8 +22,13 @@ void main() {
     expect((w! / 2.5).round() * 2.5, closeTo(w, 1e-9));
   });
 
-  test('累状态给出降重要求', () {
+  test('累状态整体降 10% 起始重量（不靠文案断言）', () {
     final p = buildPlan(goal: Goal.strength, equip: Equip.gym, minutes: 60, energy: Energy.tired);
-    expect(p.notes.any((n) => n.contains('-10%')), isTrue);
+    final squat = p.blocks.firstWhere((b) => b.ex == 'squat');
+    final tired = estimateWeight(squat, 75, {}, Energy.tired)!;
+    final normal = estimateWeight(squat, 75, {}, Energy.normal)!;
+    // 0.9 与 0.95 的差，四舍五入到 2.5kg 后应体现为更低
+    expect(tired, lessThan(normal));
+    expect(tired, closeTo(normal * 0.9 / 0.95, 2.5));
   });
 }

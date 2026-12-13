@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'motion_page.dart';
+
 import '../../core/logic.dart';
 import '../../state.dart';
 import '../brand.dart';
@@ -39,7 +41,11 @@ class DayRecordView extends StatelessWidget {
           _RecordCard(record: records[i], index: app.workouts.indexOf(records[i])),
           const SizedBox(height: 14),
         ],
-        const MotionAnalysisCard(),
+        MotionAnalysisCard(
+          recordIndex: records.isEmpty
+              ? null
+              : app.workouts.indexOf(records.last),
+        ),
         const SizedBox(height: 14),
         const _OnePerDayNote(),
       ],
@@ -204,7 +210,10 @@ class _RecordCard extends StatelessWidget {
 
 /// 动线分析入口：这一版先提供入口与说明，视频解码与姿态推理在 fitmark-motion 里。
 class MotionAnalysisCard extends StatelessWidget {
-  const MotionAnalysisCard({super.key});
+  const MotionAnalysisCard({super.key, this.recordIndex});
+
+  /// 结果写回 app.workouts 的哪一条；为空则只做分析。
+  final int? recordIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -219,14 +228,14 @@ class MotionAnalysisCard extends StatelessWidget {
           Text('导入视频', style: caps(9.5, color: C.dim, ls: 1.8)),
         ]),
         const SizedBox(height: 8),
-        Text('看这一次的杠铃 / 哑铃轨迹偏了多少厘米、关节角度和节奏在哪一帧掉下来。',
+        Text('导入一段侧面视频，本机算出杠的轨迹、偏移厘米、节奏与最低点膝角，并给一句纠正。',
             style: fs(12.5, color: C.muted, h: 1.7)),
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
           height: 44,
           child: OutlinedButton.icon(
-            onPressed: () => _explain(context),
+            onPressed: () => _open(context),
             style: OutlinedButton.styleFrom(
               foregroundColor: C.ink,
               side: BorderSide(color: C.line),
@@ -240,52 +249,10 @@ class MotionAnalysisCard extends StatelessWidget {
     );
   }
 
-  void _explain(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: C.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('动线分析还没有接进这个包', style: fs(17, w: FontWeight.w800)),
-          const SizedBox(height: 10),
-          Text(
-            '分析逻辑已经在仓库的 fitmark-motion 里跑通：导入视频 → 33 点姿态 → 杠铃/哑铃轨迹 → '
-            '偏差 cm、髋角、节奏与左右对称 → 扣分项和一句纠正。\n\n'
-            '这一版的客户端还没把解码器与姿态模型打进去（会把包体撑大十几 MB），'
-            '所以先留入口与位置，下一版接入后这里直接显示这一次的轨迹图。',
-            style: fs(12.5, color: C.muted, h: 1.75),
-          ),
-          const SizedBox(height: 12),
-          for (final line in const [
-            '① 手机端：先截取一段侧面 10–20 秒的视频',
-            '② 分析在本机完成，不上传',
-            '③ 结果挂在当天这一次训练下面，可对比历史',
-          ])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(line, style: fs(12.5, color: C.ink)),
-            ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: C.card2,
-                foregroundColor: C.muted,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('知道了', style: fs(14, w: FontWeight.w600, color: C.muted)),
-            ),
-          ),
-        ]),
-      ),
-    );
+  void _open(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => MotionPage(recordIndex: recordIndex),
+    ));
   }
 }
 

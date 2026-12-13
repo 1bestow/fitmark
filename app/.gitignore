@@ -43,3 +43,14 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# 构建产物与本地缓存（本仓库不收）
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+windows/flutter/ephemeral/
+windows/**/Debug/
+windows/**/Release/
+*.exe
+*.pdb
