@@ -5,6 +5,7 @@ import 'icons.dart';
 import 'theme.dart';
 import 'widgets/calendar_sheet.dart';
 import 'widgets/settings_sheet.dart';
+import 'pages/reward_page.dart';
 import 'pages/today_page.dart';
 import 'pages/plan_page.dart';
 import 'pages/diet_page.dart';
@@ -127,7 +128,7 @@ class _ShellState extends State<Shell> {
         ],
         pill,
         const Spacer(),
-        _streakBadge(),
+        _ticketBadge(context),
         const SizedBox(width: 2),
         IconButton(
           onPressed: () => showSettingsPanel(context),
@@ -138,18 +139,38 @@ class _ShellState extends State<Shell> {
     );
   }
 
-  Widget _streakBadge() => Container(
+  /// 火花：数字是票，亮度是今天有没有入账；点进去是奖励页。
+  Widget _ticketBadge(BuildContext context) {
+    final earned = app.reward != null ? app.earnedTickets + app.lifeTickets : 0;
+    final on = app.todayEarned;
+    final color = on ? C.orange : C.dim;
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => RewardPage(st: app)),
+      ),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: C.orange.withValues(alpha: 0.14),
+          color: on ? C.orange.withValues(alpha: 0.16) : const Color(0x0AFFFFFF),
           borderRadius: BorderRadius.circular(C.rChip),
+          border: Border.all(
+            color: on ? C.orange.withValues(alpha: 0.55) : C.line,
+          ),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const FmIcon(FmIcons.fire, size: 14, color: C.orange),
+          FmIcon(FmIcons.fire, size: 14, color: color),
           const SizedBox(width: 5),
-          Text('${app.streakDays}', style: num(13, color: C.orange, w: FontWeight.w800)),
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 260),
+            style: num(13, color: color, w: FontWeight.w800),
+            child: Text('$earned'),
+          ),
         ]),
-      );
+      ),
+    );
+  }
 
   Widget _restBar() => Container(
         margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),

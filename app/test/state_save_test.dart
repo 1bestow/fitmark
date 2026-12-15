@@ -6,6 +6,9 @@ import 'package:fitmark_app/state.dart';
 import 'package:fitmark_app/services/store.dart';
 
 void main() {
+  final tmp = Directory.systemTemp.createTempSync('fitmark_test_');
+  Store.rootOverride = tmp.path;
+
   test('app state save path', () async {
     SharedPreferences.setMockInitialValues({});
     final app = AppState();
@@ -14,7 +17,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     // ignore: avoid_print
     print('lastError=${Store.lastError}');
-    final f = File('${Platform.environment['APPDATA']}\\FitMark\\fitmark_v1.json');
+    final f = File('${tmp.path}\\fitmark_v1.json');
     // ignore: avoid_print
     print('exists=${await f.exists()}');
     if (await f.exists()) {

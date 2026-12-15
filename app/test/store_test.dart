@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fitmark_app/services/store.dart';
 
 void main() {
+  final tmp = Directory.systemTemp.createTempSync('fitmark_store_');
+  Store.rootOverride = tmp.path;
+
   test('store write', () async {
     // ignore: avoid_print
     print('APPDATA=${Platform.environment['APPDATA']}');

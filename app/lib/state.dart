@@ -1,10 +1,12 @@
 // 应用状态：单一数据源 + 持久化 + 组间计时 + 提醒调度
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'services/store.dart';
 import 'core/logic.dart';
 import 'core/plan.dart' as pe;
+import 'core/reward.dart';
 import 'services/notif.dart';
 
 final app = AppState();
@@ -31,6 +33,12 @@ class AppState extends ChangeNotifier {
   final Map<String, List<FoodEntry>> foods = {};
   final List<WorkoutRecord> workouts = [];
   final List<WeightPoint> weights = [];
+
+  // ---- 奖励 ----
+  int income = 5000; // 可支配月收入（元），只在本机
+  RewardGoal? reward;
+  final List<LifeEntry> life = [];
+  final List<Redemption> redemptions = [];
 
   /// 各动作上次用的重量（kg）：训练完成或手动改重量时写入，供计划页估算起始重量。
   final Map<String, double> lastWeights = {};
@@ -80,6 +88,15 @@ class AppState extends ChangeNotifier {
         workouts.addAll(w.map((e) => WorkoutRecord.fromJson(e as Map<String, dynamic>)));
         final wp = m['weights'] as List? ?? [];
         weights.addAll(wp.map((e) => WeightPoint.fromJson(e as Map<String, dynamic>)));
+        income = (m['inc'] as num?)?.toInt() ?? income;
+        final rw = m['rw'] as Map<String, dynamic>?;
+        if (rw != null) reward = RewardGoal.fromJson(rw);
+        for (final e in (m['life'] as List? ?? [])) {
+          life.add(LifeEntry.fromJson(e as Map<String, dynamic>));
+        }
+        for (final e in (m['red'] as List? ?? [])) {
+          redemptions.add(Redemption.fromJson(e as Map<String, dynamic>));
+        }
         final lw = m['lw'] as Map<String, dynamic>? ?? {};
         lw.forEach((k, v) => lastWeights[k] = (v as num).toDouble());
       } else {
@@ -136,18 +153,100 @@ class AppState extends ChangeNotifier {
         'foods': foods.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList())),
         'workouts': workouts.map((e) => e.toJson()).toList(),
         'weights': weights.map((e) => e.toJson()).toList(),
+        'inc': income,
+        'rw': reward?.toJson(),
+        'life': life.map((e) => e.toJson()).toList(),
+        'red': redemptions.map((e) => e.toJson()).toList(),
         'lw': lastWeights,
       }));
       saveTrace = ok ? 'ok#$saveCount' : 'fail#$saveCount ${Store.lastError}';
+      if (!ok) _diag(saveTrace);
     } catch (e) {
       Store.lastError = 'encode/write: $e';
       saveTrace = 'err#$saveCount $e';
+      _diag(saveTrace);
     }
+  }
+
+  /// 诊断用：把每次保存结果写到临时目录，便于在真机/桌面核对。
+  void _diag(String line) {
+    try {
+      final f = File('${Directory.systemTemp.path}\\fitmark_save.log');
+      f.writeAsStringSync('[${DateTime.now().toIso8601String()}] $line\n',
+          mode: FileMode.append);
+    } catch (_) {}
   }
 
   void persist() {
     _save();
     notifyListeners();
+  }
+
+  // ---- 奖励与票 ----
+  bool hasWeightOn(DateTime d) =>
+      weights.any((w) => dateKey(w.at) == dateKey(d));
+
+  bool anyRecordOn(DateTime d) =>
+      intakeOn(d) > 0 || burnOn(d) > 0 || hasWeightOn(d);
+
+  /// 自律票：从奖励创建日到今天，每个有记录的日子 1 票。
+  int get earnedTickets {
+    final g = reward;
+    if (g == null) return 0;
+    return countQualifiedDays(
+      start: g.createdAt,
+      today: DateTime.now(),
+      qualified: anyRecordOn,
+    );
+  }
+
+  int get lifeTickets => life.fold(0, (a, b) => a + b.tickets);
+
+  int get rewardProgress => earnedTickets + lifeTickets;
+
+  int get rewardRemaining {
+    final g = reward;
+    if (g == null) return 0;
+    return (g.tickets - rewardProgress).clamp(0, g.tickets);
+  }
+
+  bool get todayEarned => anyRecordOn(DateTime.now());
+
+  void setReward(RewardGoal g) {
+    reward = g;
+    persist();
+  }
+
+  void removeReward() {
+    reward = null;
+    persist();
+  }
+
+  /// 记一笔生活票；返回实际记入的票数（受「剩余−1」限制）。
+  int addLife({required String title, required String note, required int wanted, required int amount, required bool byAmount}) {
+    final g = reward;
+    if (g == null) return 0;
+    final base = byAmount ? lifeTicketsForAmount(amount, income) : wanted;
+    final v = capLifeEntry(base, rewardRemaining);
+    if (v <= 0) return 0;
+    life.add(LifeEntry(title: title, note: note, tickets: v, at: DateTime.now()));
+    _checkDone();
+    persist();
+    return v;
+  }
+
+  void redeem({required String title, required int tickets}) {
+    redemptions.add(Redemption(title: title, tickets: tickets, at: DateTime.now()));
+    persist();
+  }
+
+  void _checkDone() {
+    final g = reward;
+    if (g == null || g.done) return;
+    if (rewardProgress >= g.tickets) {
+      g.doneAt = DateTime.now();
+      redemptions.add(Redemption(title: g.title, tickets: g.tickets, at: DateTime.now()));
+    }
   }
 
   // ---- 当日三线 ----

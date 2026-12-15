@@ -30,6 +30,12 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // ML Kit 的加速度模块带 WorkManager 2.7.0，R8 会把 Room 生成的
+            // WorkDatabase_Impl 裁掉/改名，导致启动时 androidx.startup 崩
+            // （Failed to create an instance of androidx.work.impl.WorkDatabase）。
+            // 本阶段先关掉压缩/混淆；以后要开，必须补 proguard 保留规则再真机验证。
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

@@ -12,6 +12,9 @@ class Store {
   static String? lastError;
   static String? activePath;
 
+  /// 仅测试用：把存储根目录指到临时目录。
+  static String? rootOverride;
+
   static bool get isDesktop => Platform.isWindows;
 
   static String get mode =>
@@ -20,6 +23,7 @@ class Store {
   static List<String> get _candidates {
     final env = Platform.environment;
     final out = <String>[];
+    if (rootOverride != null) return [rootOverride!];
     for (final k in ['APPDATA', 'LOCALAPPDATA']) {
       final v = env[k];
       if (v != null && v.isNotEmpty) out.add('$v\\FitMark');
@@ -52,7 +56,11 @@ class Store {
 
   static Future<bool> write(String data) async {
     if (isDesktop) {
-      for (final dir in _candidates) {
+      final ordered = <String>[
+        if (activePath != null) activePath!,
+        ..._candidates.where((d) => d != activePath),
+      ];
+      for (final dir in ordered) {
         try {
           final d = Directory(dir);
           await d.create(recursive: true);
