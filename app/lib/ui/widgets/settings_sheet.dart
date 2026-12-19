@@ -178,7 +178,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
                     Text('关于', style: fs(12.5, w: FontWeight.w600)),
                     const SizedBox(height: 8),
                     for (final t in [
-                      '刻练 FitMark · v0.8.0',
+                      '刻练 FitMark · v0.9.0',
                       '计划引擎、三线口径、恢复规则为离线纯函数',
                       '动线分析在 fitmark-motion（导入视频）',
                       '数据只存在本机；开源 MIT',

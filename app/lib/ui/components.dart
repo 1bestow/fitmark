@@ -288,3 +288,100 @@ class _BodyPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BodyPainter old) => false;
 }
+
+
+/// 体重微型趋势曲线：真实历史数据、平滑曲线、目标虚线、渐变面积、末端光点。
+class WeightCurve extends StatelessWidget {
+  final List<double> values;
+  final double goal;
+  final double height;
+  final Color color;
+  const WeightCurve(this.values, {super.key, required this.goal, this.height = 46, this.color = C.orange});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        width: double.infinity,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: M.dEnter,
+          curve: M.ease,
+          builder: (_, t, __) => CustomPaint(painter: _WeightCurvePainter(values, goal, color, t)),
+        ),
+      );
+}
+
+class _WeightCurvePainter extends CustomPainter {
+  final List<double> v;
+  final double goal;
+  final Color color;
+  final double t;
+  _WeightCurvePainter(this.v, this.goal, this.color, this.t);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    if (v.length < 2) return;
+    var lo = v.reduce(math.min), hi = v.reduce(math.max);
+    lo = math.min(lo, goal);
+    hi = math.max(hi, goal);
+    final span = (hi - lo).abs() < 1e-6 ? 1.0 : hi - lo;
+    const padY = 6.0;
+    double x(int i) => 4 + (s.width - 8) * (i / (v.length - 1));
+    double y(double val) => padY + (s.height - padY * 2) * (1 - (val - lo) / span);
+
+    // 目标虚线
+    final gy = y(goal);
+    final dp = Paint()
+      ..color = C.dim.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    for (double xx = 0; xx < s.width; xx += 7) {
+      canvas.drawLine(Offset(xx, gy), Offset(math.min(xx + 3, s.width), gy), dp);
+    }
+
+    // 平滑曲线（Catmull-Rom → 三次贝塞尔）
+    final pts = [for (var i = 0; i < v.length; i++) Offset(x(i), y(v[i]))];
+    final line = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 0; i < pts.length - 1; i++) {
+      final p0 = pts[i == 0 ? i : i - 1];
+      final p1 = pts[i];
+      final p2 = pts[i + 1];
+      final p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+      final c1 = Offset(p1.dx + (p2.dx - p0.dx) / 6, p1.dy + (p2.dy - p0.dy) / 6);
+      final c2 = Offset(p2.dx - (p3.dx - p1.dx) / 6, p2.dy - (p3.dy - p1.dy) / 6);
+      line.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
+    }
+
+    final area = Path.from(line)
+      ..lineTo(pts.last.dx, s.height)
+      ..lineTo(pts.first.dx, s.height)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0.20 * t), color.withValues(alpha: 0.0)],
+        ).createShader(Rect.fromLTWH(0, 0, s.width, s.height)),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..shader = LinearGradient(
+          colors: [color.withValues(alpha: 0.55), color],
+        ).createShader(Rect.fromLTWH(0, 0, s.width, s.height)),
+    );
+
+    // 末端光点
+    final tip = pts.last;
+    canvas.drawCircle(tip, 8, Paint()..color = color.withValues(alpha: 0.18));
+    canvas.drawCircle(tip, 3, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_WeightCurvePainter old) => old.t != t || old.v != v || old.goal != goal;
+}

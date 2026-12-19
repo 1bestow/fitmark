@@ -10,6 +10,12 @@ class C {
   static const line = Color(0xFF242A33); // 分隔线
   static const lineSoft = Color(0xFF1C2129); // 更弱的分隔
 
+  // 多层次卡片表面（Ambient Intelligence：上亮下暗的深灰渐变 + 边缘亮线）
+  static const cardTop = Color(0xFF161B24);
+  static const cardBottom = Color(0xFF10141B);
+  static const cardEdge = Color(0xFF2A323F);
+  static const cardEdgeHi = Color(0x22FFFFFF);
+
   // 前景
   static const ink = Color(0xFFF2EDE4); // paper 纸白
   static const muted = Color(0xFF8B92A0); // 辅助灰

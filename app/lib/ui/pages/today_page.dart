@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../state.dart';
+import '../ambient.dart';
 import '../brand.dart';
 import '../icons.dart';
 import '../theme.dart';
-import '../components.dart' show Spark;
+import '../components.dart' show WeightCurve;
 import '../widgets/energy_dashboard.dart';
 import '../../core/plan.dart';
 import '../../core/logic.dart';
@@ -48,6 +49,8 @@ class TodayPage extends StatelessWidget {
   Widget _energy(DateTime d) {
     final l = app.linesOn(d);
     return FmCard(
+      elevated: true,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       child: EnergyDashboard(
         intake: l.intake,
         burn: l.burn,
@@ -131,10 +134,22 @@ class TodayPage extends StatelessWidget {
     final plan = app.recommendedPlan();
     return FmCard(
       accent: true,
+      elevated: true,
+      tech: true,
+      background: _FocusBackdrop(plan: plan),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Text("TODAY'S FOCUS", style: caps(9.5, color: C.dim, ls: 1.8)),
+          Text('02', style: caps(9, color: C.dim, ls: 1.2)),
+          Container(
+            width: 14,
+            height: 1,
+            margin: const EdgeInsets.symmetric(horizontal: 6),
+            color: C.line,
+          ),
+          Text("TODAY'S FOCUS", style: caps(9.5, color: C.muted, ls: 1.9)),
           const Spacer(),
+          const StatusDot(color: C.orange, size: 5),
+          const SizedBox(width: 6),
           Text('按恢复推荐', style: fs(10.5, color: C.orange, w: FontWeight.w600)),
         ]),
         const SizedBox(height: 10),
@@ -467,12 +482,16 @@ class TodayPage extends StatelessWidget {
       ]),
       const SizedBox(height: 8),
       if (trend.length >= 2) ...[
+        WeightCurve(trend, goal: app.goalWeight, height: 46),
+        const SizedBox(height: 4),
         Row(children: [
-          Text('近 7 天', style: fs(10, color: C.dim)),
-          const SizedBox(width: 10),
-          Expanded(child: Spark(trend, height: 34, color: C.orange)),
+          Text('7 天前', style: fs(9.5, color: C.dim)),
+          const Spacer(),
+          Text('目标 ${app.goalWeight.toStringAsFixed(1)}', style: fs(9.5, color: C.dim)),
+          const Spacer(),
+          Text('今天', style: fs(9.5, color: C.dim)),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
       ],
       _ruler(app.bodyweight, app.goalWeight),
     ]);
@@ -600,5 +619,74 @@ class TodayPage extends StatelessWidget {
       final kg = double.tryParse(v);
       if (kg != null && kg > 20 && kg < 300) app.setWeight(kg);
     }
+  }
+}
+
+
+/// 今日重点卡的装饰背景：低透明度肌群/线框/卧推素材 + 左侧可读性渐变 + 左下橙色环境光。
+class _FocusBackdrop extends StatelessWidget {
+  final PlanResult plan;
+  const _FocusBackdrop({required this.plan});
+
+  String _asset() {
+    final names = plan.blocks.map((b) => b.name).join(' ');
+    if (names.contains('卧推')) return 'assets/img/bench.png';
+    switch (plan.muscle) {
+      case Muscle.chest:
+        return 'assets/img/chest.png';
+      case Muscle.back:
+      case Muscle.shoulders:
+      case Muscle.arms:
+        return 'assets/img/shoulder.png';
+      default:
+        return 'assets/img/wireframe.png';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned(
+          right: -16,
+          top: -10,
+          bottom: -10,
+          width: 210,
+          child: Opacity(
+            opacity: 0.34,
+            child: Image.asset(_asset(), fit: BoxFit.contain, alignment: Alignment.centerRight),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                C.cardTop.withValues(alpha: 0.96),
+                C.cardTop.withValues(alpha: 0.80),
+                C.cardTop.withValues(alpha: 0.0),
+              ],
+              stops: const [0, 0.46, 0.92],
+            ),
+          ),
+        ),
+        Positioned(
+          left: -70,
+          bottom: -100,
+          child: Container(
+            width: 230,
+            height: 190,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [C.orange.withValues(alpha: 0.15), C.orange.withValues(alpha: 0.0)],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

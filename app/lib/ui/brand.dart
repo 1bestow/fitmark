@@ -59,7 +59,17 @@ class _MarkPainter extends CustomPainter {
 
 /// 纸张质感卡片
 class FmCard extends StatelessWidget {
-  const FmCard({super.key, required this.child, this.padding, this.accent = false, this.color, this.onTap});
+  const FmCard({
+    super.key,
+    required this.child,
+    this.padding,
+    this.accent = false,
+    this.color,
+    this.onTap,
+    this.elevated = false,
+    this.tech = false,
+    this.background,
+  });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -67,17 +77,61 @@ class FmCard extends StatelessWidget {
   final bool accent;
   final Color? color;
   final VoidCallback? onTap;
+  /// 多层次深灰表面：上下渐变 + 顶部发丝高光 + 柔和投影
+  final bool elevated;
+  /// 局部技术装饰：四角定位线
+  final bool tech;
+  /// 卡片内的装饰层（不接收点击，低于内容）
+  final Widget? background;
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(C.rCard);
     final body = Container(
       decoration: BoxDecoration(
-        color: color ?? C.card,
-        borderRadius: BorderRadius.circular(C.rCard),
-        border: Border.all(color: C.line),
+        color: elevated ? null : (color ?? C.card),
+        gradient: elevated
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [color ?? C.cardTop, C.cardBottom],
+              )
+            : null,
+        borderRadius: radius,
+        border: Border.all(color: elevated ? C.cardEdge : C.line),
+        boxShadow: elevated
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.34),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
+        if (background != null) Positioned.fill(child: IgnorePointer(child: background!)),
+        if (elevated)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: IgnorePointer(
+              child: Container(
+                height: 1,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.transparent, C.cardEdgeHi, Colors.transparent],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (tech)
+          Positioned.fill(
+            child: IgnorePointer(child: CustomPaint(painter: const CornerTicksPainter())),
+          ),
         if (accent)
           Positioned(left: 0, top: 0, bottom: 0, child: Container(width: 3, color: C.orange)),
         Padding(padding: padding ?? const EdgeInsets.all(16), child: child),
@@ -86,6 +140,33 @@ class FmCard extends StatelessWidget {
     if (onTap == null) return body;
     return GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: body);
   }
+}
+
+/// 四角定位线：只画 4 个 L 形短线，颜色很淡，不包围内容。
+class CornerTicksPainter extends CustomPainter {
+  const CornerTicksPainter();
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..color = Colors.white.withValues(alpha: 0.16)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    const inset = 7.0;
+    const arm = 9.0;
+    void corner(Offset o, double sx, double sy) {
+      canvas.drawLine(o, o + Offset(arm * sx, 0), p);
+      canvas.drawLine(o, o + Offset(0, arm * sy), p);
+    }
+
+    corner(const Offset(inset, inset), 1, 1);
+    corner(Offset(s.width - inset, inset), -1, 1);
+    corner(Offset(inset, s.height - inset), 1, -1);
+    corner(Offset(s.width - inset, s.height - inset), -1, -1);
+  }
+
+  @override
+  bool shouldRepaint(CornerTicksPainter oldDelegate) => false;
 }
 
 class FmChip extends StatelessWidget {

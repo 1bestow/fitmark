@@ -42,13 +42,13 @@ demo/index.html
 | `prototypes/plan-train.html` | 计划生成与训练执行界面的定稿版 |
 | `prototypes/adaptation-v2.html` | 宽屏/平板重排的上一版演示 |
 
-## 客户端 App（v0.8.0，Flutter）
+## 客户端 App（v0.9.0，Flutter）
 
 > 源码在 [`app/`](app/)：`flutter build apk --release` 即可复现；数据与清洗口径见 [docs/food-db.md](docs/food-db.md)。
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.8.0](https://github.com/1bestow/fitmark/releases/tag/v0.8.0)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.9.0](https://github.com/1bestow/fitmark/releases/tag/v0.9.0)（Android APK，debug 签名，minSdk 23）。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
@@ -88,6 +88,18 @@ flutter build apk --release
 
 > 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
 > 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；Android 版在 MuMu 模拟器（Android 12，1600×900 横屏）验证过启动、首页、训练页与休息倒计时，真机完整流程仍待实测。
+
+### v0.9.0：首页视觉升级（Ambient Intelligence）
+
+按「Aether OS 首页视觉升级需求」做的一轮纯视觉升级，不改信息架构、不加无意义卡片、不增高卡片：
+
+- **环境背景**：深空黑 + 极轻噪点平铺 + 右上暖橙 / 左下冷蓝两处局部环境光 + 3 颗 42 秒缓慢漂移的微光粒子（`RepaintBoundary` 隔离，不触发页面重建）。
+- **多层次卡片**：今日能量卡与今日重点卡升级为深灰渐变表面（`cardTop → cardBottom`）+ 边缘亮线 + 顶部发丝高光 + 柔和投影 + 四角定位线。
+- **能量仪表舱**：外圈 60 格刻度随进度点亮；内圈渐变进度环 + 端头光点 + 入场动画；右上状态胶囊（待记录 / 预算内 / 超出）；宏量三枚仪表改成带 20 格刻度的微型环，碳水琥珀、蛋白质绿、脂肪蓝。
+- **今日重点卡**：右侧铺低透明度素材（卧推动作 → 卧推线稿；胸 → 胸肌光效；背/肩/臂 → 肩背光效；其他 → 金色线框人），左侧渐变遮罩保证文字可读，左下角叠暖橙环境光；标题上方加 `02 —— TODAY'S FOCUS` 微编号与发光状态点。
+- **体重卡**：近 7 天趋势换成真实数据驱动的平滑曲线（目标虚线、渐变面积、末端光点），下方标注 `7 天前 / 目标 / 今天`。
+- **顶栏与导航**：品牌标加橙色光晕；日期胶囊玻璃质感；右上在线状态点；侧栏/底栏选中项微弱橙光。
+- 验证：`flutter analyze` 0 error/warning，40 个单测全过；Windows 与 MuMu（Android 12）实测首页、计划页正常。
 
 ### v0.8.0：训练体系升级成「训练角色卡」
 

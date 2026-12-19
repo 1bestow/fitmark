@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../state.dart';
+import 'ambient.dart';
 import 'brand.dart';
 import 'icons.dart';
 import 'theme.dart';
@@ -74,7 +75,8 @@ class _ShellState extends State<Shell> {
         return Scaffold(
           backgroundColor: C.bg,
           body: SafeArea(
-            child: Stack(children: [
+            child: AmbientBackdrop(
+              child: Stack(children: [
               wide
                   ? Row(children: [
                       _sidebar(),
@@ -87,7 +89,8 @@ class _ShellState extends State<Shell> {
                     ]),
               if (app.sessionActive)
                 Positioned(left: 12, right: 12, bottom: wide ? 12 : 74, child: _trainPill()),
-            ]),
+              ]),
+            ),
           ),
         );
       },
@@ -102,9 +105,12 @@ class _ShellState extends State<Shell> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
         decoration: BoxDecoration(
-          color: C.card,
+          color: C.cardTop.withValues(alpha: 0.88),
           borderRadius: BorderRadius.circular(C.rChip),
-          border: Border.all(color: C.line),
+          border: Border.all(color: C.cardEdge),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4)),
+          ],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Text('${d.month} 月 ${d.day} 日 ${_wk[d.weekday - 1]}',
@@ -119,8 +125,8 @@ class _ShellState extends State<Shell> {
       padding: EdgeInsets.fromLTRB(wide ? 22 : 16, 0, wide ? 14 : 8, 0),
       child: Row(children: [
         if (!wide) ...[
-          const FmMark(size: 26),
-          const SizedBox(width: 10),
+          const GlowMark(size: 21),
+          const SizedBox(width: 4),
         ],
         if (app.tab != 0) ...[
           Text(_labels[app.tab], style: fs(wide ? 20 : 18, w: FontWeight.w800, h: 1, ls: 0.5)),
@@ -130,6 +136,10 @@ class _ShellState extends State<Shell> {
         const Spacer(),
         _ticketBadge(context),
         const SizedBox(width: 2),
+        const Padding(
+          padding: EdgeInsets.only(right: 4),
+          child: StatusDot(color: C.ok, size: 5),
+        ),
         IconButton(
           onPressed: () => showSettingsPanel(context),
           icon: const FmIcon(FmIcons.settings, size: 20, color: C.muted),
@@ -227,8 +237,8 @@ class _ShellState extends State<Shell> {
         color: C.bg,
         child: Column(children: [
           const SizedBox(height: 14),
-          const FmMark(size: 30),
-          const SizedBox(height: 22),
+          const GlowMark(size: 29),
+          const SizedBox(height: 10),
           for (var i = 0; i < _labels.length; i++) _navItem(i, vertical: true),
           const Spacer(),
           IconButton(
@@ -243,9 +253,12 @@ class _ShellState extends State<Shell> {
         margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: C.card,
+          color: C.cardTop.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(C.rBar),
-          border: Border.all(color: C.line),
+          border: Border.all(color: C.cardEdge),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.38), blurRadius: 18, offset: const Offset(0, 8)),
+          ],
         ),
         child: Row(
           children: [for (var i = 0; i < _labels.length; i++) Expanded(child: _navItem(i))],
@@ -266,6 +279,9 @@ class _ShellState extends State<Shell> {
         decoration: BoxDecoration(
           color: on ? C.orange.withValues(alpha: 0.1) : Colors.transparent,
           borderRadius: BorderRadius.circular(vertical ? 14 : 12),
+          boxShadow: on
+              ? [BoxShadow(color: C.orange.withValues(alpha: 0.10), blurRadius: 16)]
+              : null,
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           FmIcon(_icons[i], size: vertical ? 21 : 20, color: color),
