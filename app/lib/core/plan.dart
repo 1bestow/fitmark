@@ -19,6 +19,16 @@ const muscleLabel = <Muscle, String>{
   Muscle.core: '核心',
 };
 
+/// 次数区间的代表值（训练量估算用）：取区间中点。
+int repsMid(String reps) => switch (reps) {
+      '6-10' => 8,
+      '5-8' => 6,
+      '10-15' => 12,
+      '12-15' => 12,
+      '8-12' => 10,
+      _ => 10,
+    };
+
 /// 宽屏/卡片副标题用的部位名。
 const muscleFull = <Muscle, String>{
   Muscle.full: '全身',

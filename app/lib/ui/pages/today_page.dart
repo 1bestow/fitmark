@@ -3,7 +3,8 @@ import '../../state.dart';
 import '../brand.dart';
 import '../icons.dart';
 import '../theme.dart';
-import '../components.dart' show MiniBar;
+import '../components.dart' show Spark;
+import '../widgets/energy_dashboard.dart';
 import '../../core/plan.dart';
 import '../../core/logic.dart';
 import 'train_page.dart';
@@ -11,6 +12,10 @@ import 'train_page.dart';
 class TodayPage extends StatelessWidget {
   const TodayPage({super.key, this.variant = 0});
   final int variant;
+
+  static const double _carbsT = 197.0;
+  static const double _proteinT = 99.0;
+  static const double _fatT = 44.0;
 
   String _recReason() {
     final p = app.recChoice;
@@ -32,20 +37,332 @@ class TodayPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = app.selected;
-    final l = app.linesOn(d);
-    final plan = app.recommendedPlan();
-    const carbsT = 197.0, proteinT = 99.0, fatT = 44.0;
-
     if (app.compactHome) {
-      return _compact(context, d, l, plan, carbsT, proteinT, fatT);
+      return _compact(context, d);
     }
-    return _cards(context, d, l, plan, carbsT, proteinT, fatT);
+    return _cards(context, d);
   }
 
+  // ---------------- 公共：能量仪表舱 / 洞察 / 主任务 ----------------
+
+  Widget _energy(DateTime d) {
+    final l = app.linesOn(d);
+    return FmCard(
+      child: EnergyDashboard(
+        intake: l.intake,
+        burn: l.burn,
+        budget: l.budget,
+        targetKcal: app.targetKcal,
+        carbs: app.carbsOn(d),
+        carbsT: _carbsT,
+        protein: app.proteinOn(d),
+        proteinT: _proteinT,
+        fat: app.fatOn(d),
+        fatT: _fatT,
+      ),
+    );
+  }
+
+  /// 轻量洞察：每天最多一条；没有可信结论时返回 null，不硬凑。
+  String? _insight(DateTime d) {
+    final prog = app.proteinOn(d);
+    final recs = app.workoutsOn(d);
+    if (recs.isNotEmpty) {
+      final gap = _proteinT - prog;
+      if (gap > 10) return '今天训练已完成，蛋白质还差 ${gap.round()} g';
+      return '今天训练已完成，营养基本跟上，注意休息';
+    }
+    if (app.intakeOn(d) == 0 && DateTime.now().hour >= 11) {
+      return '今天还没有进餐记录，记一笔就能算出今天还剩多少';
+    }
+    final w = _weightTrend7();
+    if (w.length >= 3) {
+      final drop = w.first - w.last;
+      if (drop > 0.3) return '最近一周体重下降 ${drop.toStringAsFixed(1)} kg，节奏稳定';
+      if (drop < -0.3) return '最近一周体重回升 ${(-drop).toStringAsFixed(1)} kg，留意饮食';
+    }
+    return null;
+  }
+
+  Widget _insightRow(DateTime d) {
+    final s = _insight(d);
+    if (s == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
+      child: Row(children: [
+        const FmIcon(FmIcons.sparkle, size: 13, color: C.dim),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(s, style: fs(11.5, color: C.muted, h: 1.35)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _mainTask(BuildContext context, DateTime d) {
+    final isToday = dateKey(d) == dateKey(DateTime.now());
+    if (isToday && app.sessionActive) return _sessionCard(context);
+    final recs = app.workoutsOn(d);
+    if (recs.isNotEmpty) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _achievementCard(context, recs.first, isToday: isToday),
+        if (isToday && recs.first.pain.isEmpty) ...[
+          const SizedBox(height: 12),
+          _recoveryCard(d, recs.first),
+        ],
+      ]);
+    }
+    if (!isToday) {
+      return FmCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text("DAY REVIEW", style: caps(9.5, color: C.dim, ls: 1.8)),
+          const SizedBox(height: 10),
+          Text('这一天没有训练记录', style: fs(16, w: FontWeight.w700)),
+          const SizedBox(height: 5),
+          Text('切换到今天可以开始一次训练。', style: fs(11.5, color: C.dim)),
+        ]),
+      );
+    }
+    return _focusCard(context, d);
+  }
+
+  // 状态 A：训练尚未开始
+  Widget _focusCard(BuildContext context, DateTime d) {
+    final plan = app.recommendedPlan();
+    return FmCard(
+      accent: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text("TODAY'S FOCUS", style: caps(9.5, color: C.dim, ls: 1.8)),
+          const Spacer(),
+          Text('按恢复推荐', style: fs(10.5, color: C.orange, w: FontWeight.w600)),
+        ]),
+        const SizedBox(height: 10),
+        Text(plan.title, style: fs(21, w: FontWeight.w800, ls: 0.4)),
+        const SizedBox(height: 6),
+        Text(
+            '${plan.totalSets} 组 · 约 ${plan.est} 分钟 · ${plan.blocks.take(3).map((b) => b.name).join(' / ')}',
+            style: fs(12, color: C.muted)),
+        const SizedBox(height: 4),
+        Text(_recReason(), style: fs(11.5, color: C.dim)),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: C.orange,
+                  foregroundColor: C.onEmber,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
+                  minimumSize: const Size.fromHeight(48),
+                  textStyle: fs(13.5, w: FontWeight.w700, ls: 1.2)),
+              onPressed: () => _startRecommended(context, plan),
+              child: const Text('开始训练'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: C.line),
+                foregroundColor: C.ink,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
+                minimumSize: const Size(0, 48)),
+            onPressed: app.nextVariant,
+            child: const Text('换一个'),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  // 状态 B：训练进行中
+  Widget _sessionCard(BuildContext context) {
+    final plan = app.sessionPlan!;
+    final done = app.sessionDoneSets;
+    final total = app.sessionTotal;
+    String curName = plan.blocks.isEmpty ? '' : plan.blocks.first.name;
+    for (var i = 0; i < plan.blocks.length; i++) {
+      if ((app.sessionDone[i] ?? 0) < plan.blocks[i].sets) {
+        curName = plan.blocks[i].name;
+        break;
+      }
+    }
+    final remMin = ((total - done) * 2.2).round();
+    return FmCard(
+      accent: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const PulseDot(size: 6),
+          const SizedBox(width: 7),
+          Text('TRAINING SESSION', style: caps(9.5, color: C.dim, ls: 1.8)),
+          const Spacer(),
+          FmTag('进行中', kind: FmTagKind.info),
+        ]),
+        const SizedBox(height: 10),
+        Text(plan.title, style: fs(20, w: FontWeight.w800, ls: 0.4)),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text('$done', style: num(30, color: C.orange, w: FontWeight.w800)),
+          Text(' / $total', style: num(14, color: C.muted, w: FontWeight.w600)),
+          const SizedBox(width: 8),
+          Text('组已完成', style: fs(11.5, color: C.muted)),
+        ]),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: total == 0 ? 0 : done / total,
+            minHeight: 6,
+            backgroundColor: C.line,
+            valueColor: const AlwaysStoppedAnimation(C.orange),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: Text('当前动作：$curName', style: fs(11.5, color: C.muted)),
+          ),
+          Text('剩余约 $remMin 分钟', style: fs(11, color: C.dim)),
+        ]),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: C.orange,
+                foregroundColor: C.onEmber,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
+                minimumSize: const Size.fromHeight(48),
+                textStyle: fs(13.5, w: FontWeight.w700, ls: 1.2)),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const TrainPage())),
+            child: const Text('继续训练'),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  // 状态 C：训练已完成 → 成果卡
+  Widget _achievementCard(BuildContext context, WorkoutRecord rec, {required bool isToday}) {
+    final vol = rec.volume;
+    final volText = vol <= 0 ? '—' : (vol >= 1000 ? '${(vol / 1000).toStringAsFixed(1)}t' : '${vol.round()}kg');
+    return FmCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text("TODAY'S ACHIEVEMENT", style: caps(9.5, color: C.dim, ls: 1.8)),
+          const Spacer(),
+          FmTag('已完成', kind: FmTagKind.ok),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: C.ok.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: const FmIcon(FmIcons.check, size: 20, color: C.ok),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(rec.title, style: fs(18, w: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Text(isToday ? '今日训练已完成' : '这一天的训练已完成', style: fs(11.5, color: C.muted)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          _achStat('完成组数', '${rec.doneSets}'),
+          _achStat('训练分钟', '${rec.minutes}'),
+          _achStat('训练容量', volText),
+        ]),
+        const SizedBox(height: 12),
+        Container(height: 0.5, color: C.line),
+        const SizedBox(height: 8),
+        Row(children: [
+          Text('训练记录已保存', style: fs(10.5, color: C.dim)),
+          const Spacer(),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => app.goTab(1),
+            child: Row(children: [
+              Text('查看详情', style: fs(11.5, color: C.orange, w: FontWeight.w600)),
+              const SizedBox(width: 2),
+              const FmIcon(FmIcons.chevronRight, size: 13, color: C.orange),
+            ]),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _achStat(String label, String value) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value, style: num(20, w: FontWeight.w700)),
+          const SizedBox(height: 3),
+          Text(label, style: fs(10, color: C.dim)),
+        ]),
+      );
+
+  // 状态 D：训练后恢复重点
+  Widget _recoveryCard(DateTime d, WorkoutRecord rec) {
+    final gap = _proteinT - app.proteinOn(d);
+    final proteinText = gap > 5
+        ? '根据今日营养记录，还差 ${gap.round()} g 蛋白'
+        : '蛋白质已达标，今天不用再补';
+    final recoveryText = rec.muscles.isEmpty
+        ? '刚练完的部位 48 小时内再练要降量'
+        : '${rec.muscles.join(' / ')} 刚练完，48 小时内再练要降量';
+    return FmCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text('RECOVERY & INSIGHT', style: caps(9.5, color: C.dim, ls: 1.8)),
+          const Spacer(),
+          FmTag('训练后', kind: FmTagKind.info),
+        ]),
+        const SizedBox(height: 10),
+        Text('今天的恢复重点', style: fs(16, w: FontWeight.w700)),
+        const SizedBox(height: 10),
+        _recoveryRow(FmIcons.meal, '补充蛋白质', proteinText),
+        const SizedBox(height: 10),
+        _recoveryRow(FmIcons.sleep, '关注恢复', recoveryText),
+      ]),
+    );
+  }
+
+  Widget _recoveryRow(String icon, String title, String sub) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: C.card2,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: C.line),
+            ),
+            alignment: Alignment.center,
+            child: FmIcon(icon, size: 16, color: C.muted),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: fs(12.5, w: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(sub, style: fs(11, color: C.dim, h: 1.35)),
+            ]),
+          ),
+        ],
+      );
+
+  // ---------------- 两种布局 ----------------
+
   /// 极简版：细分隔线 + 大数字，不用卡片底（与演示页同构）
-  Widget _compact(BuildContext context, DateTime d, Lines l, PlanResult plan,
-      double carbsT, double proteinT, double fatT) {
-    final p = app.proteinOn(d), c = app.carbsOn(d), f = app.fatOn(d);
+  Widget _compact(BuildContext context, DateTime d) {
     Widget section(String t, Widget child, {String? tail}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 15),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -72,89 +389,25 @@ class TodayPage extends StatelessWidget {
             ),
           ),
         ]),
-        const SizedBox(height: 20),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          _col('食物', '${l.intake}', C.ink),
-          _col('锻炼', '${l.burn}', C.ink),
-          _col('剩余', '${l.budget}', l.budget < 0 ? C.err : C.orange, big: true),
-        ]),
-        const SizedBox(height: 14),
-        _weekly(d),
-        SlantDivider(height: 12),
-        section('宏量', Row(children: [
-          _macro('碳水', c, carbsT, C.orange),
-          _macro('蛋白质', p, proteinT, C.ink),
-          _macro('脂肪', f, fatT, C.muted),
-        ])),
+        const SizedBox(height: 12),
+        _energy(d),
+        if (app.sessionActive == false && app.workoutsOn(d).isEmpty && dateKey(d) == dateKey(DateTime.now()))
+          _insightRow(d),
+        const SizedBox(height: 6),
+        _weeklyFor(d),
         SlantDivider(height: 12),
         section(
           '今天的主任务',
-          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(plan.title, style: fs(22, w: FontWeight.w700, ls: 0.3)),
-            const SizedBox(height: 5),
-            Text(
-                '${plan.totalSets} 组 · 约 ${plan.est} 分钟 · ${plan.blocks.take(3).map((b) => b.name).join(' / ')}',
-                style: fs(12, color: C.muted)),
-            const SizedBox(height: 4),
-            Text(_recReason(), style: fs(11.5, color: C.dim)),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: C.orange,
-                      foregroundColor: C.onEmber,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
-                      minimumSize: const Size.fromHeight(48),
-                      textStyle: fs(13.5, w: FontWeight.w700, ls: 1.2)),
-                  onPressed: () => _startRecommended(context, plan),
-                  child: const Text('开始训练'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: C.line),
-                    foregroundColor: C.ink,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
-                    minimumSize: const Size(0, 48)),
-                onPressed: app.nextVariant,
-                child: const Text('换一个'),
-              ),
-            ]),
-          ]),
-          tail: '按恢复推荐',
+          _mainTask(context, d),
+          tail: app.sessionActive ? '进行中' : (app.workoutsOn(d).isNotEmpty ? '已完成' : '按恢复推荐'),
         ),
         SlantDivider(height: 12),
-        section(
-          '体重',
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            AnimatedCount(value: app.bodyweight, decimals: 1, style: num(32)),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: Text('kg · 目标 ${app.goalWeight.toStringAsFixed(0)}',
-                  style: fs(11.5, color: C.muted)),
-            ),
-            const Spacer(),
-            GestureDetector(
-              onTap: () => _editWeight(context),
-              behavior: HitTestBehavior.opaque,
-              child: Row(children: [
-                const FmIcon(FmIcons.edit, size: 14, color: C.orange),
-                const SizedBox(width: 4),
-                Text('记录', style: fs(12, color: C.orange, w: FontWeight.w600)),
-              ]),
-            ),
-          ]),
-        ),
+        section('体重', _weightSection(context)),
       ],
     );
   }
 
-  Widget _cards(BuildContext context, DateTime d, Lines l, PlanResult plan,
-      double carbsT, double proteinT, double fatT) {
-    final p = app.proteinOn(d), c = app.carbsOn(d), f = app.fatOn(d);
+  Widget _cards(BuildContext context, DateTime d) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
       children: [
@@ -166,129 +419,83 @@ class TodayPage extends StatelessWidget {
             child: Text('目标 + 运动 − 摄入 = 预算', style: fs(11, color: C.dim)),
           ),
         ]),
-        const SizedBox(height: 14),
-        FmCard(
-          accent: true,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const FmIcon(FmIcons.fire, size: 17, color: C.orange),
-              const SizedBox(width: 7),
-              Text('卡路里', style: fs(14, w: FontWeight.w700, ls: 0.5)),
-              const Spacer(),
-              FmTag('目标 ${app.targetKcal.round()}', kind: FmTagKind.info),
-            ]),
-            const SizedBox(height: 16),
-            Row(children: [
-              _col('食物', '${l.intake}', C.ink),
-              _col('锻炼', '${l.burn}', C.ink),
-              _col('剩余', '${l.budget}', l.budget < 0 ? C.err : C.orange, big: true),
-            ]),
-            const SizedBox(height: 14),
-            MiniBar((app.targetKcal - l.budget) / app.targetKcal, color: l.budget < 0 ? C.err : C.orange),
-            const SizedBox(height: 9),
-            Text(
-              '预算 = ${app.targetKcal.round()} + ${l.burn} − ${l.intake} = ${l.budget}'
-              '${l.budget < 0 ? '（超 ${-l.budget}，今天不加餐）' : ''}',
-              style: fs(11, color: C.dim),
-            ),
-          ]),
-        ),
         const SizedBox(height: 12),
-        FmCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const FmIcon(FmIcons.meal, size: 17, color: C.muted),
-              const SizedBox(width: 7),
-              Text('宏量营养素', style: fs(14, w: FontWeight.w700, ls: 0.5)),
-              const Spacer(),
-              Text('蛋白质优先', style: fs(10.5, color: C.dim)),
-            ]),
-            const SizedBox(height: 16),
-            Row(children: [
-              _macro('碳水', c, carbsT, C.orange),
-              _macro('蛋白质', p, proteinT, C.ink),
-              _macro('脂肪', f, fatT, C.muted),
-            ]),
-          ]),
-        ),
+        _energy(d),
+        _insightRow(d),
         const SizedBox(height: 12),
-        FmCard(
-          accent: true,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const PulseDot(size: 6),
-              const SizedBox(width: 2),
-              Text('今天的主任务', style: fs(14, w: FontWeight.w700, ls: 0.5)),
-              const Spacer(),
-              Text('按恢复推荐', style: fs(11, color: C.dim)),
-            ]),
-            const SizedBox(height: 12),
-            Text(plan.title, style: fs(21, w: FontWeight.w800, ls: 0.4)),
-            const SizedBox(height: 6),
-            Text('${plan.totalSets} 组 · 约 ${plan.est} 分钟 · ${plan.blocks.map((b) => b.name).join(' / ')}',
-                style: fs(12.5, color: C.muted)),
-            const SizedBox(height: 4),
-            Text(_recReason(), style: fs(11.5, color: C.dim)),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: C.orange,
-                      foregroundColor: C.onEmber,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
-                      minimumSize: const Size.fromHeight(48),
-                      textStyle: fs(13.5, w: FontWeight.w700, ls: 1.2)),
-                  onPressed: () => _startRecommended(context, plan),
-                  child: const Text('开始训练'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: C.line),
-                    foregroundColor: C.ink,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
-                    minimumSize: const Size(0, 48)),
-                onPressed: app.nextVariant,
-                child: const Text('换一个'),
-              ),
-            ]),
-          ]),
-        ),
+        _mainTask(context, d),
         const SizedBox(height: 12),
-        FmCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const FmIcon(FmIcons.scale, size: 17, color: C.muted),
-              const SizedBox(width: 7),
-              Text('体重', style: fs(14, w: FontWeight.w700, ls: 0.5)),
-              const Spacer(),
-              GestureDetector(
-                onTap: () => _editWeight(context),
-                behavior: HitTestBehavior.opaque,
-                child: Text('记录', style: fs(12, color: C.orange, w: FontWeight.w600)),
-              ),
-            ]),
-            const SizedBox(height: 6),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              AnimatedCount(value: app.bodyweight, decimals: 1, style: num(36)),
-              const SizedBox(width: 7),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text('公斤 · 目标 ${app.goalWeight.toStringAsFixed(0)}',
-                    style: fs(12, color: C.muted)),
-              ),
-              const Spacer(),
-              FmTag('−${(app.bodyweight - app.goalWeight).toStringAsFixed(1)} kg',
-                  kind: FmTagKind.ok),
-            ]),
-            const SizedBox(height: 12),
-            _ruler(app.bodyweight, app.goalWeight),
-          ]),
-        ),
+        FmCard(child: _weightSection(context)),
       ],
     );
+  }
+
+  Widget _weeklyFor(DateTime d) {
+    // 卡片模式不放本周刻度；极简模式保留品牌元素
+    return _weekly(d);
+  }
+
+  Widget _weightSection(BuildContext context) {
+    final trend = _weightTrend7();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const FmIcon(FmIcons.scale, size: 17, color: C.muted),
+        const SizedBox(width: 7),
+        Text('体重', style: fs(14, w: FontWeight.w700, ls: 0.5)),
+        const Spacer(),
+        GestureDetector(
+          onTap: () => _editWeight(context),
+          behavior: HitTestBehavior.opaque,
+          child: Row(children: [
+            const FmIcon(FmIcons.edit, size: 14, color: C.orange),
+            const SizedBox(width: 4),
+            Text('记录', style: fs(12, color: C.orange, w: FontWeight.w600)),
+          ]),
+        ),
+      ]),
+      const SizedBox(height: 6),
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        AnimatedCount(value: app.bodyweight, decimals: 1, style: num(36)),
+        const SizedBox(width: 7),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text('公斤 · 目标 ${app.goalWeight.toStringAsFixed(0)}',
+              style: fs(12, color: C.muted)),
+        ),
+        const Spacer(),
+        FmTag('−${(app.bodyweight - app.goalWeight).toStringAsFixed(1)} kg', kind: FmTagKind.ok),
+      ]),
+      const SizedBox(height: 8),
+      if (trend.length >= 2) ...[
+        Row(children: [
+          Text('近 7 天', style: fs(10, color: C.dim)),
+          const SizedBox(width: 10),
+          Expanded(child: Spark(trend, height: 34, color: C.orange)),
+        ]),
+        const SizedBox(height: 8),
+      ],
+      _ruler(app.bodyweight, app.goalWeight),
+    ]);
+  }
+
+  /// 最近 7 天的体重序列（每天取当天最新一条，缺的天沿用前值；不足 2 天返回空）。
+  List<double> _weightTrend7() {
+    final today = dayStart(DateTime.now());
+    final byDay = <String, double>{};
+    for (final w in app.weights) {
+      final k = dateKey(w.at);
+      if (w.at.isBefore(today.subtract(const Duration(days: 7)))) continue;
+      byDay[k] = w.kg;
+    }
+    final vals = <double>[];
+    double? last;
+    for (var i = 6; i >= 0; i--) {
+      final k = dateKey(today.subtract(Duration(days: i)));
+      if (byDay.containsKey(k)) last = byDay[k];
+      if (last != null) vals.add(last);
+    }
+    if (vals.length < 2) return const [];
+    return vals;
   }
 
   /// 本周训练刻度：断档不消失、只变灰（品牌元素）
@@ -329,28 +536,6 @@ class TodayPage extends StatelessWidget {
       ),
     ]);
   }
-
-  Widget _col(String label, String value, Color color, {bool big = false}) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: fs(11.5, color: C.muted, ls: 1)),
-          const SizedBox(height: 5),
-          AnimatedCount(
-            value: double.tryParse(value) ?? 0,
-            style: num(big ? 38 : 25, color: big ? color : C.ink),
-          ),
-        ]),
-      );
-
-  Widget _macro(String label, double v, double target, Color color) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: fs(11.5, color: C.muted, ls: 1)),
-          const SizedBox(height: 7),
-          MiniBar(v / target, color: color),
-          const SizedBox(height: 7),
-          Text('${v.toStringAsFixed(0)} / ${target.toStringAsFixed(0)}',
-              style: num(13, color: C.muted, w: FontWeight.w600)),
-        ]),
-      );
 
   Widget _ruler(double current, double goal) {
     final ticks = List.generate(5, (i) => current + (goal - current) * i / 4);

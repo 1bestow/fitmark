@@ -42,13 +42,13 @@ demo/index.html
 | `prototypes/plan-train.html` | 计划生成与训练执行界面的定稿版 |
 | `prototypes/adaptation-v2.html` | 宽屏/平板重排的上一版演示 |
 
-## 客户端 App（v0.7.4，Flutter）
+## 客户端 App（v0.7.5，Flutter）
 
 > 源码在 [`app/`](app/)：`flutter build apk --release` 即可复现；数据与清洗口径见 [docs/food-db.md](docs/food-db.md)。
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.7.4](https://github.com/1bestow/fitmark/releases/tag/v0.7.4)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.7.5](https://github.com/1bestow/fitmark/releases/tag/v0.7.5)（Android APK，debug 签名，minSdk 23）。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
@@ -88,6 +88,14 @@ flutter build apk --release
 
 > 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
 > 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；Android 版在 MuMu 模拟器（Android 12，1600×900 横屏）验证过启动、首页、训练页与休息倒计时，真机完整流程仍待实测。
+
+### v0.7.5：首页主任务改四态，卡路里+宏量合成能量仪表舱
+
+- **能量仪表舱**（替换原卡路里、宏量两张卡）：左侧大圆环中心「剩余 kcal」，右侧 FOOD INTAKE 摄入 / ACTIVITY 消耗，下方「每日预算」；分隔线后是 MACROS 三枚小圆环（碳水琥珀 / 蛋白质绿 / 脂肪蓝），各给 已吃 g / 百分比 / 目标 g。整体一张容器，约 200px 高。
+- **主任务四态**：未开始 → TODAY'S FOCUS（推荐计划，按恢复推荐 / 开始训练 / 换一个）；训练中 → TRAINING SESSION（已完成 x/y 组进度条、当前动作、剩余约 N 分钟、继续训练）；训练完成 → TODAY'S ACHIEVEMENT（完成组数 / 训练分钟 / 训练容量 t，训练记录已保存、查看详情→）；训练后 → RECOVERY & INSIGHT（补充蛋白质还差 xx g、关注恢复 48 小时内再练要降量）。
+- **轻量洞察**：仪表舱下一行只出一条（今日训练后蛋白缺口 / 一周体重趋势 / 今日还未记录等）。
+- **体重卡**：加最近 7 天微型趋势线，缺日沿用前值。
+- 训练容量在保存记录时计算（weight × repsMid × 组数，自重不计）。
 
 ### v0.7.4：动作卡片按设计稿重排
 

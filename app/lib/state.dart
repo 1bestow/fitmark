@@ -346,8 +346,18 @@ class AppState extends ChangeNotifier {
       pe.Muscle.arms => ['肱二', '肱三'],
       pe.Muscle.core => ['核心'],
     };
+    // 训练容量：按已完成组 × 次数区中值 × 当时重量估算；自重动作不计入
+    var vol = 0.0;
+    for (var i = 0; i < plan.blocks.length; i++) {
+      final b = plan.blocks[i];
+      final dn = sessionDone[i] ?? 0;
+      if (dn <= 0) continue;
+      final w = pe.estimateWeight(b, bodyweight, lastWeights, energy);
+      if (w == null) continue;
+      vol += w * pe.repsMid(b.reps) * dn;
+    }
     final rec = WorkoutRecord(plan.title, minutes, burn, muscles, sessionStart ?? DateTime.now(),
-        sets: sessionTotal, doneSets: done, rpe: rpe, pain: pain, note: note);
+        sets: sessionTotal, doneSets: done, rpe: rpe, pain: pain, note: note, volume: vol);
     // 记下这次各动作用的重量，下次生成时按「历史」估算
     for (final b in plan.blocks) {
       final w = pe.estimateWeight(b, bodyweight, lastWeights, energy);
