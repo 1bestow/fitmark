@@ -1,6 +1,6 @@
 # 更新日志（Changelog）
 
-刻练 FitMark 从 v0.1.0 到 v0.9.0 的版本记录。时间线按「客户端 App」的版本走；早期版本以源码与文档为主，v0.8.0 起每个 Release 都带 APK。
+刻练 FitMark 从 v0.1.0 到 v0.9.0 的版本记录。时间线按「客户端 App」的版本走；v0.4.0 起每个 Release 都带 APK（v0.6.0–v0.7.6 于 2026-12-19 补齐）。
 
 ---
 
@@ -93,5 +93,5 @@
 
 ## 补充说明
 
-- **v0.7.3 – v0.7.6 只在 GitHub 推送了源码与标签，未单独上传 APK**；可从 v0.8.0 起下载 APK，或自行用 Flutter 构建：`cd app && flutter build apk --release`。
-- 历史 Release（v0.5.0 / v0.5.1 / v0.6.0 等）的资产名以 `FitMark-` 开头；早期 v0.4.0 为 `fitmark-v0.4.0.apk`。
+- **每个 Release 都带 APK**：v0.4.0、v0.5.0、v0.5.1、v0.6.0、v0.7.1、v0.7.2、v0.7.3、v0.7.4、v0.7.5、v0.7.6、v0.8.0、v0.9.0 均已发布对应 `FitMark-vX.Y.Z.apk`（v0.6.0–v0.7.6 于 2026-12-19 补齐）；也可自行构建：`cd app && flutter build apk --release`。
+- 历史 v0.4.0 的资产名为 `fitmark-v0.4.0.apk`；v0.3.x 为内部原型，无 Release。
