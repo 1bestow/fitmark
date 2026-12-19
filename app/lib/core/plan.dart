@@ -19,6 +19,81 @@ const muscleLabel = <Muscle, String>{
   Muscle.core: '核心',
 };
 
+/// 宽屏/卡片副标题用的部位名。
+const muscleFull = <Muscle, String>{
+  Muscle.full: '全身',
+  Muscle.chest: '胸部',
+  Muscle.back: '背部',
+  Muscle.legs: '腿部',
+  Muscle.shoulders: '肩部',
+  Muscle.arms: '手臂',
+  Muscle.core: '核心',
+};
+
+/// 目测主项肌群（动作卡片副标题「主项 · 股四头肌 / 臀大肌」用）。
+const primaryMuscles = <String, String>{
+  // 胸
+  'bench': '胸大肌 / 三角肌前束 / 肱三头肌',
+  'incline': '胸大肌上束 / 三角肌前束',
+  'decline': '胸大肌下束 / 肱三头肌',
+  'fly': '胸大肌',
+  'peck': '胸大肌',
+  'dip': '胸大肌下束 / 肱三头肌',
+  'pullover': '胸大肌 / 前锯肌',
+  'machine_press': '胸大肌',
+  'cable_cross': '胸大肌',
+  // 背
+  'row': '背阔肌 / 斜方肌 / 肱二头肌',
+  'pulldown': '背阔肌',
+  'seated_row': '背阔肌 / 菱形肌',
+  'tbar': '背阔肌 / 斜方肌',
+  'pullup': '背阔肌 / 肱二头肌',
+  'facepull': '斜方肌 / 三角肌后束',
+  'straight_arm': '背阔肌',
+  'row_machine': '背阔肌 / 菱形肌',
+  'shrug': '斜方肌上束',
+  'goodmorning': '腘绳肌 / 竖脊肌',
+  // 腿
+  'squat': '股四头肌 / 臀大肌',
+  'front_squat': '股四头肌',
+  'legpress': '股四头肌 / 臀大肌',
+  'rdl': '腘绳肌 / 臀大肌',
+  'legcurl': '腘绳肌',
+  'lunge': '股四头肌 / 臀大肌',
+  'hack': '股四头肌',
+  'calf': '小腿三头肌',
+  'hipthrust': '臀大肌 / 腘绳肌',
+  'leg_ext': '股四头肌',
+  // 肩
+  'ohp': '三角肌 / 肱三头肌',
+  'press_db': '三角肌',
+  'lateral': '三角肌中束',
+  'front_raise': '三角肌前束',
+  'reardelt': '三角肌后束',
+  'upright': '斜方肌 / 三角肌中束',
+  'facepull_sh': '三角肌后束',
+  'shrug_sh': '斜方肌',
+  'yraise': '斜方肌下束',
+  // 手臂
+  'curl': '肱二头肌',
+  'pushdown': '肱三头肌',
+  'hammer': '肱肌 / 肱桡肌',
+  'skull': '肱三头肌',
+  'preacher': '肱二头肌',
+  'close_grip': '肱三头肌',
+  'cable_curl': '肱二头肌',
+  'overhead_ext': '肱三头肌',
+  'wrist': '前臂屈肌',
+  // 核心
+  'plank': '腹横肌 / 腹直肌',
+  'hanging': '腹直肌 / 髂腰肌',
+  'crunch': '腹直肌',
+  'pallof': '腹斜肌',
+  'roll': '腹直肌',
+  'side_plank': '腹斜肌',
+  'deadbug': '腹横肌',
+};
+
 const muscleEn = <Muscle, String>{
   Muscle.full: 'FULL BODY',
   Muscle.chest: 'CHEST',

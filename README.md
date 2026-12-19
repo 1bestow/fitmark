@@ -42,13 +42,13 @@ demo/index.html
 | `prototypes/plan-train.html` | 计划生成与训练执行界面的定稿版 |
 | `prototypes/adaptation-v2.html` | 宽屏/平板重排的上一版演示 |
 
-## 客户端 App（v0.7.3，Flutter）
+## 客户端 App（v0.7.4，Flutter）
 
 > 源码在 [`app/`](app/)：`flutter build apk --release` 即可复现；数据与清洗口径见 [docs/food-db.md](docs/food-db.md)。
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.7.3](https://github.com/1bestow/fitmark/releases/tag/v0.7.3)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.7.4](https://github.com/1bestow/fitmark/releases/tag/v0.7.4)（Android APK，debug 签名，minSdk 23）。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
@@ -88,6 +88,12 @@ flutter build apk --release
 
 > 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
 > 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；Android 版在 MuMu 模拟器（Android 12，1600×900 横屏）验证过启动、首页、训练页与休息倒计时，真机完整流程仍待实测。
+
+### v0.7.4：动作卡片按设计稿重排
+
+- **当前动作卡**：顶部 CURRENT 腿部 · 复合动作，左侧圆角解剖缩略图，名称下方给 主项 · 股四头肌 / 臀大肌 目标肌群，重量数字放大成第二视觉焦点（28px），组数行 训练组数 / 0/5 已完成，当前组整行橙色描边高亮，待完成灰点，跳过组降低透明度。
+- **数据反馈**：卡片底部给 本次累计 xx kg、比上次 +2.5 kg / 持平 / 首次、组间休息 90s、动作备注（可现场写一句，存本次训练）；有记录的历史数据才显示对比，首次就写「首次」，不编数字。
+- **自动集中**：只展开当前动作；完成全部组后自动收起并展开下一个动作。
 
 ### v0.7.3：训练页从「可交互清单」改成「有状态反馈的执行界面」
 

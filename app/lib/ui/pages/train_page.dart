@@ -21,6 +21,8 @@ class _TrainPageState extends State<TrainPage> {
   bool _busy = false;
   int? _open;
   int _restTotal = 90;
+  final Map<int, String> _notes = {};
+  final Set<int> _skipped = {};
 
   @override
   void initState() {
@@ -231,15 +233,21 @@ class _TrainPageState extends State<TrainPage> {
     );
   }
 
-  String _targetLabel() =>
-      _plan.muscle == Muscle.full ? '全身' : muscleLabel[_plan.muscle]!;
-
   Widget _blockExpanded(int i, (int, int)? cur) {
     final b = _plan.blocks[i];
     final done = app.sessionDone[i] ?? 0;
     final w = estimateWeight(b, app.bodyweight, app.lastWeights, app.energy);
     final isCur = cur != null && cur.$1 == i;
     final allDone = done >= b.sets;
+    final m = muscleOf(b.ex) ?? _plan.muscle;
+    final def = exDefOf(b.ex);
+    final groupLine =
+        '${muscleFull[m] ?? muscleLabel[m] ?? '全身'} · ${(def?.compound ?? true) ? '复合动作' : '孤立动作'}';
+    final pm = primaryMuscles[b.ex] ?? '';
+    final subLine = pm.isEmpty
+        ? (b.main ? '主项' : '')
+        : '${b.main ? '主项 · ' : ''}$pm';
+    final note = _notes[i] ?? '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -256,84 +264,179 @@ class _TrainPageState extends State<TrainPage> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           onTap: () => setState(() => _open = _open == i ? null : i),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                if (isCur) ...[
+                  Text('CURRENT',
+                      style:
+                          fs(9.5, color: C.ember, w: FontWeight.w700, ls: 1.4)),
+                  const SizedBox(width: 8),
+                ],
+                Text(groupLine, style: fs(10, color: C.muted, ls: 0.2)),
+                const Spacer(),
+                if (allDone) _miniTag('已完成', C.ok),
+              ]),
+              const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _indexBadge(i + 1, active: isCur, done: allDone),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Flexible(
-                        child: Text(b.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: fs(19, w: FontWeight.w600)),
-                      ),
-                      if (b.main) ...[
-                        const SizedBox(width: 6),
-                        _miniTag('主项', C.ember),
-                      ],
-                    ]),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$done / ${b.sets} 组已完成',
-                      style: fs(10.5, color: allDone ? C.ok : C.muted),
-                    ),
-                  ]),
-                ),
-                const SizedBox(width: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                Container(
+                  width: 62,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    color: C.card2,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: C.line),
+                  ),
+                  padding: const EdgeInsets.all(4),
                   child: Image.asset(
                     'assets/img/anatomy_figure.png',
-                    width: 48,
-                    height: 66,
                     fit: BoxFit.contain,
                     opacity: const AlwaysStoppedAnimation(0.9),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(w == null ? '自重' : w.toStringAsFixed(1),
-                      style: num(26, color: w == null ? C.muted : C.ink, w: FontWeight.w700)),
-                  Text(w == null ? '' : 'kg', style: fs(10, color: C.dim)),
-                ]),
-              ]),
-              const SizedBox(height: 10),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                _chip(_targetLabel()),
-                _chip('${b.sets} 组 × ${b.reps} 次'),
-                _chip('休 ${b.rest}s'),
-              ]),
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                  value: b.sets == 0 ? 0 : done / b.sets,
-                  minHeight: 2,
-                  backgroundColor: C.line,
-                  valueColor: AlwaysStoppedAnimation(allDone ? C.ok : C.ember),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(b.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: fs(19, w: FontWeight.w600)),
+                    if (subLine.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(subLine,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: fs(10.5, color: C.muted)),
+                    ],
+                    const SizedBox(height: 6),
+                    Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                      Text(w == null ? '自重' : w.toStringAsFixed(1),
+                          style: num(28, color: w == null ? C.muted : C.ink, w: FontWeight.w700)),
+                      if (w != null) ...[
+                        const SizedBox(width: 4),
+                        Text('kg', style: fs(11, color: C.dim)),
+                      ],
+                    ]),
+                  ]),
                 ),
-              ),
+              ]),
             ]),
           ),
         ),
         Container(height: 0.5, color: C.line),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+          child: Row(children: [
+            Text('训练组数', style: fs(11.5, w: FontWeight.w600, color: C.muted)),
+            const Spacer(),
+            Text('$done / ${b.sets} 已完成',
+                style: num(11, color: allDone ? C.ok : C.dim, w: FontWeight.w600)),
+          ]),
+        ),
         for (var s = 0; s < b.sets; s++) _setRow(i, s, b, done, w, isCur),
-        if (b.note.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const FmIcon(FmIcons.info, size: 12, color: C.dim),
+        Container(height: 0.5, color: C.line),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Text('本次累计', style: fs(11, color: C.muted)),
+              const Spacer(),
+              Text('${_blockVolume(i, b, done, w)} kg',
+                  style: num(11.5, color: C.ink, w: FontWeight.w600)),
+              const SizedBox(width: 14),
+              Text('比上次', style: fs(11, color: C.muted)),
               const SizedBox(width: 6),
-              Expanded(child: Text(b.note, style: fs(10.5, color: C.dim, h: 1.5))),
+              Text(_deltaText(b, w),
+                  style: num(11.5, color: _deltaText(b, w).startsWith('+') ? C.ok : C.dim, w: FontWeight.w600)),
             ]),
-          )
-        else
-          const SizedBox(height: 6),
+            const SizedBox(height: 6),
+            Row(children: [
+              Text('组间休息', style: fs(11, color: C.muted)),
+              const Spacer(),
+              Text('${b.rest}s', style: num(11.5, color: C.muted, w: FontWeight.w600)),
+            ]),
+            const SizedBox(height: 6),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('动作备注', style: fs(11, color: C.muted)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: note.isEmpty
+                    ? const SizedBox.shrink()
+                    : Text(note, style: fs(10.5, color: C.dim, h: 1.4)),
+              ),
+              InkWell(
+                onTap: () => _editNote(i),
+                child: Text(note.isEmpty ? '添加备注 +' : '改',
+                    style: fs(11, color: C.ember, w: FontWeight.w600)),
+              ),
+            ]),
+            if (b.note.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const FmIcon(FmIcons.info, size: 12, color: C.dim),
+                const SizedBox(width: 6),
+                Expanded(child: Text(b.note, style: fs(10.5, color: C.dim, h: 1.4))),
+              ]),
+            ],
+          ]),
+        ),
       ]),
     );
+  }
+
+  Future<void> _editNote(int i) async {
+    final ctrl = TextEditingController(text: _notes[i] ?? '');
+    final s = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text('动作备注', style: fs(15, w: FontWeight.w600)),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 2,
+          autofocus: true,
+          style: fs(13),
+          decoration: InputDecoration(
+            hintText: '例如：最后两组动作变形，下次降 2.5kg',
+            hintStyle: fs(12, color: C.dim),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('取消', style: fs(12, color: C.muted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: Text('保存', style: fs(12, color: C.ember, w: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+    if (s != null) setState(() => _notes[i] = s);
+  }
+
+  /// 本动作已完成组的累计训练量（kg）。
+  int _blockVolume(int i, PlanBlock b, int done, double? w) {
+    if (w == null || done <= 0) return 0;
+    final reps = switch (b.reps) {
+      '6-10' => 8,
+      '5-8' => 6,
+      '10-15' => 12,
+      '12-15' => 12,
+      '8-12' => 10,
+      _ => 10,
+    };
+    return (w * reps * done).round();
+  }
+
+  String _deltaText(PlanBlock b, double? w) {
+    final last = app.lastWeights[b.ex];
+    if (last == null) return '首次';
+    if (w == null) return '—';
+    final d = w - last;
+    if (d == 0) return '持平';
+    return '${d > 0 ? '+' : ''}${d.toStringAsFixed(1)} kg';
   }
 
   Widget _blockCollapsed(int i, (int, int)? cur) {
@@ -409,18 +512,9 @@ class _TrainPageState extends State<TrainPage> {
         child: Text(t, style: fs(9.5, color: c, w: FontWeight.w600, ls: 0.4)),
       );
 
-  Widget _chip(String t) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: C.card2,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: C.line),
-        ),
-        child: Text(t, style: fs(9.5, color: C.muted)),
-      );
-
   Widget _setRow(int i, int s, PlanBlock b, int done, double? w, bool blockCur) {
     final finished = s < done;
+    final skipped = _skipped.contains(i);
     final cur = _current();
     final isCurrent = !finished && cur != null && cur.$1 == i && cur.$2 == s;
     final reps = switch (b.reps) {
@@ -433,67 +527,72 @@ class _TrainPageState extends State<TrainPage> {
     };
 
     final status = Text(
-      finished ? '已完成' : (isCurrent ? '当前' : '待完成'),
+      skipped ? '跳过' : (finished ? '已完成' : (isCurrent ? '当前' : '待完成')),
       style: fs(
-        9,
-        color: finished ? C.ok : (isCurrent ? C.ember : C.dim),
+        10,
+        color: skipped ? C.dim : (finished ? C.ok : (isCurrent ? C.ember : C.dim)),
         w: isCurrent || finished ? FontWeight.w600 : FontWeight.normal,
       ),
     );
 
     return InkWell(
+      borderRadius: BorderRadius.circular(10),
       onTap: _busy ? null : () => _completeSet(i, b, s),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: isCurrent
-              ? C.ember.withValues(alpha: 0.10)
-              : finished
-                  ? C.ok.withValues(alpha: 0.05)
-                  : Colors.transparent,
-          border: Border(
-            left: BorderSide(
-                color: isCurrent
-                    ? C.ember
-                    : finished
-                        ? C.ok.withValues(alpha: 0.5)
-                        : Colors.transparent,
-                width: 2.5),
-            top: const BorderSide(color: C.line, width: 0.5),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 3, 10, 3),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: isCurrent
+                ? C.ember.withValues(alpha: 0.09)
+                : finished
+                    ? C.ok.withValues(alpha: 0.05)
+                    : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isCurrent ? C.ember.withValues(alpha: 0.6) : Colors.transparent,
+              width: 1.2,
+            ),
           ),
+          foregroundDecoration: skipped
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: C.bg.withValues(alpha: 0.45),
+                )
+              : null,
+          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+          child: Row(children: [
+            SizedBox(
+              width: 20,
+              child: finished
+                  ? FmIcon(FmIcons.check, size: 13, color: skipped ? C.dim : C.ok)
+                  : FmIcon(FmIcons.circle,
+                      size: 12, color: isCurrent ? C.ember : C.dim),
+            ),
+            SizedBox(
+              width: 52,
+              child: Text('第 ${s + 1} 组',
+                  style: fs(11.5,
+                      color: finished ? C.dim : C.ink, w: FontWeight.w600)),
+            ),
+            Expanded(
+              child: Text(
+                '$reps 次${w == null ? ' · 自重' : ' × ${w.toStringAsFixed(1)} kg'}',
+                style: fs(10.5, color: finished ? C.dim : C.muted),
+              ),
+            ),
+            status,
+            if (isCurrent) ...[
+              const SizedBox(width: 6),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(color: C.ember, shape: BoxShape.circle),
+              ),
+            ],
+          ]),
         ),
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        child: Row(children: [
-          SizedBox(
-            width: 20,
-            child: finished
-                ? const FmIcon(FmIcons.check, size: 13, color: C.ok)
-                : FmIcon(FmIcons.circle,
-                    size: 12, color: isCurrent ? C.ember : C.dim),
-          ),
-          SizedBox(
-            width: 50,
-            child: Text('第 ${s + 1} 组',
-                style: fs(11.5,
-                    color: finished ? C.dim : C.ink, w: FontWeight.w600)),
-          ),
-          Expanded(
-            child: Text(
-              '$reps 次${w == null ? ' · 自重' : ' × ${w.toStringAsFixed(1)}kg'}',
-              style: fs(10.5, color: finished ? C.dim : C.muted),
-            ),
-          ),
-          status,
-          if (isCurrent) ...[
-            const SizedBox(width: 6),
-            Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(color: C.ember, shape: BoxShape.circle),
-            ),
-          ],
-        ]),
       ),
     );
   }
@@ -616,6 +715,7 @@ class _TrainPageState extends State<TrainPage> {
     for (var k = done; k < b.sets; k++) {
       app.sessionDone[i] = k + 1;
     }
+    _skipped.add(i);
     app.persist();
     if (mounted) {
       setState(() {
