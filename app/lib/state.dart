@@ -2,11 +2,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'services/store.dart';
 import 'core/logic.dart';
 import 'core/plan.dart' as pe;
 import 'core/profile.dart';
+import 'core/tcard.dart';
 import 'core/reward.dart';
 import 'services/notif.dart';
 
@@ -45,6 +48,35 @@ class AppState extends ChangeNotifier {
   String activeCardId = builtinTrainingCards.first.id;
   TrainingCard get activeCard => cards.firstWhere((c) => c.id == activeCardId,
       orElse: () => builtinTrainingCards.first);
+
+  // 角色卡档案：首次启用日期（id → yyyy-MM-dd）、用户评价（1..5 星）
+  final Map<String, String> cardSince = {};
+  final Map<String, int> cardRating = {};
+  final Map<String, Uint8List> _builtinCovers = {};
+
+  /// 某张卡的封面字节：自定义/导入卡取 base64，内置卡取打包资源。
+  Uint8List? coverBytesOf(TrainingCard c) {
+    if (c.cover.isNotEmpty) {
+      try {
+        return base64Decode(c.cover);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (c.coverAsset.isNotEmpty) return _builtinCovers[c.id];
+    return null;
+  }
+
+  Future<void> _loadBuiltinCovers() async {
+    for (final c in builtinTrainingCards) {
+      if (c.coverAsset.isEmpty) continue;
+      try {
+        final data = await rootBundle.load(c.coverAsset);
+        _builtinCovers[c.id] = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
 
   // 数据
   final Map<String, List<FoodEntry>> foods = {};
@@ -101,12 +133,18 @@ class AppState extends ChangeNotifier {
         compactHome = m['ch'] == true;
         for (final e in (m['cards'] as List? ?? [])) {
           try {
-            final c = TrainingCard.fromJson(e);
+            final c = TrainingCard.fromJson(e, local: true);
             if (!cards.any((x) => x.id == c.id)) cards.add(c);
           } catch (_) {}
         }
         final ac = m['ac'] as String?;
         if (ac != null && cards.any((c) => c.id == ac)) activeCardId = ac;
+        final cs = m['cs'] as Map? ?? {};
+        cs.forEach((k, v) => cardSince[k.toString()] = v.toString());
+        final cr = m['cr'] as Map? ?? {};
+        cr.forEach((k, v) {
+          if (v is num) cardRating[k.toString()] = v.toInt();
+        });
         final f = m['foods'] as Map<String, dynamic>? ?? {};
         f.forEach((k, v) => foods[k] = (v as List).map((e) => FoodEntry.fromJson(e as Map<String, dynamic>)).toList());
         final w = m['workouts'] as List? ?? [];
@@ -133,6 +171,7 @@ class AppState extends ChangeNotifier {
     ready = true;
     notifyListeners();
     _initNotif();
+    _loadBuiltinCovers();
   }
 
   void _seed() {
@@ -175,8 +214,10 @@ class AppState extends ChangeNotifier {
         'tk': targetKcal, 'bw': bodyweight, 'gw': goalWeight, 'min': minutes,
         'g': goal.index, 'e': equip.index, 'en': energy.index, 'mu': muscle.index,
         'ch': compactHome,
-        'cards': cards.where((c) => !c.isBuiltin).map((c) => c.toJson()).toList(),
+        'cards': cards.where((c) => !c.isBuiltin).map((c) => c.toStoreJson()).toList(),
         'ac': activeCardId,
+        'cs': cardSince,
+        'cr': cardRating,
         'foods': foods.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList())),
         'workouts': workouts.map((e) => e.toJson()).toList(),
         'weights': weights.map((e) => e.toJson()).toList(),
@@ -512,23 +553,33 @@ class AppState extends ChangeNotifier {
       variant: variant,
       bodyweight: bodyweight,
       last: lastWeights,
+      templates: activeCard.templates,
     );
   }
 
   // ---- 训练卡管理 ----
-  /// 导入训练卡 JSON；返回 null 表示成功，否则是给用户看的错误信息。
+  void _touchCard(String id) {
+    final now = DateTime.now();
+    cardSince.putIfAbsent(id, () => dateKey(now));
+  }
+
+  String? _registerCard(TrainingCard card) {
+    final exist = cards.where((c) => c.id == card.id).toList();
+    if (exist.isNotEmpty && exist.first.isBuiltin) {
+      return 'id「${card.id}」与内置训练卡冲突，请换一个 id';
+    }
+    cards.removeWhere((c) => c.id == card.id);
+    cards.add(card);
+    notifyListeners();
+    persist();
+    return null;
+  }
+
+  /// 导入训练卡 JSON 文本；返回 null 表示成功，否则是给用户看的错误信息。
   String? importCard(String text) {
     try {
       final card = TrainingCard.fromJson(jsonDecode(text));
-      final exist = cards.where((c) => c.id == card.id).toList();
-      if (exist.isNotEmpty && exist.first.isBuiltin) {
-        return 'id「${card.id}」与内置训练卡冲突，请换一个 id';
-      }
-      cards.removeWhere((c) => c.id == card.id);
-      cards.add(card);
-      notifyListeners();
-      persist();
-      return null;
+      return _registerCard(_resolveImportId(_asImported(card)));
     } on FormatException catch (e) {
       return e.message;
     } catch (e) {
@@ -536,9 +587,43 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// 导入 .tcard 角色卡包或 .json 文件（字节）；返回 null 表示成功。
+  String? importCardBytes(Uint8List bytes) {
+    try {
+      final card = parseCardBytes(bytes);
+      return _registerCard(_resolveImportId(_asImported(card)));
+    } on TcardException catch (e) {
+      return e.message;
+    } on FormatException catch (e) {
+      return e.message;
+    } catch (e) {
+      return '导入失败：$e';
+    }
+  }
+
+  TrainingCard _resolveImportId(TrainingCard c) {
+    // 与内置卡撞 id 时（例如别人导出的正是内置卡）改名保留为导入副本，不覆盖内置卡
+    if (cards.any((x) => x.id == c.id && x.isBuiltin)) {
+      final suffix = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
+      return c.copyWith(id: '${c.id}-imp-$suffix');
+    }
+    return c;
+  }
+
+  TrainingCard _asImported(TrainingCard card) {
+    // 外部导入的训练卡不能声称自己是内置卡；来源记为导入并保留衍生来源
+    final src = card.source == 'builtin' ? 'imported' : card.source;
+    return card.copyWith(
+      source: src == 'imported' || src == 'custom' || src == 'merged' ? src : 'imported',
+      origin: card.origin.isEmpty ? (card.author.isNotEmpty ? card.author : '外部导入') : card.origin,
+      previous: null,
+    );
+  }
+
   void setActiveCard(String id) {
     if (!cards.any((c) => c.id == id)) return;
     activeCardId = id;
+    _touchCard(id);
     notifyListeners();
     persist();
   }
@@ -546,6 +631,8 @@ class AppState extends ChangeNotifier {
   void deleteCard(String id) {
     if (id == activeCardId) return;
     cards.removeWhere((c) => c.id == id && !c.isBuiltin);
+    cardSince.remove(id);
+    cardRating.remove(id);
     notifyListeners();
     persist();
   }
@@ -558,6 +645,11 @@ class AppState extends ChangeNotifier {
     required int freqMin,
     required int freqMax,
     required List<pe.Muscle> rotation,
+    String? description,
+    String? progression,
+    String? version,
+    String? cover,
+    String? category,
   }) {
     final base = cards.firstWhere((c) => c.id == baseId, orElse: () => activeCard);
     final id = 'custom-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
@@ -565,24 +657,116 @@ class AppState extends ChangeNotifier {
       id: id,
       name: name,
       author: '我',
-      version: '1.0',
-      description: '基于「${base.name}」修改：${base.description}',
+      version: version ?? '1.0',
+      description: description ?? '基于「${base.name}」修改：${base.description}',
       tags: [...base.tags, '自定义'],
       goal: goal,
       priorities: base.priorities,
       freqMin: freqMin,
       freqMax: freqMax,
       rotation: rotation,
-      progression: base.progression,
+      progression: progression ?? base.progression,
       recovery: base.recovery,
       restrictions: base.restrictions,
       source: 'custom',
+      category: category ?? base.roleLabel,
+      philosophy: base.philosophy,
+      decisionRules: base.decisionRules,
+      safety: base.safety,
+      templates: base.templates,
+      cover: cover ?? base.cover,
+      origin: base.isBuiltin ? base.name : (base.origin.isNotEmpty ? base.origin : base.name),
     );
     cards.add(card);
     activeCardId = id;
+    _touchCard(id);
     notifyListeners();
     persist();
     return id;
+  }
+
+  /// 更新一张非内置卡（保留上一版快照用于回退）。
+  String? updateCustomCard(TrainingCard updated) {
+    final i = cards.indexWhere((c) => c.id == updated.id);
+    if (i < 0) return '找不到这张训练卡';
+    if (cards[i].isBuiltin) return '内置训练卡不能直接修改，请创建衍生版本';
+    final old = cards[i];
+    final snap = old.toJson(includeCover: false)..remove('cover');
+    final next = updated.copyWith(
+      source: old.source,
+      origin: old.origin,
+      coverAsset: old.coverAsset,
+      previous: old.previous == null ? {...snap, 'version': old.version} : old.previous,
+    );
+    cards[i] = next;
+    notifyListeners();
+    persist();
+    return null;
+  }
+
+  /// 回退到上一版（仅一层）。
+  void rollbackCard(String id) {
+    final i = cards.indexWhere((c) => c.id == id);
+    if (i < 0) return;
+    final c = cards[i];
+    final prev = c.previous;
+    if (prev == null || c.isBuiltin) return;
+    try {
+      final restored = TrainingCard.fromJson(prev, local: false).copyWith(
+        id: c.id,
+        source: c.source,
+        origin: c.origin,
+        cover: c.cover,
+        previous: null,
+      );
+      cards[i] = restored;
+      notifyListeners();
+      persist();
+    } catch (_) {}
+  }
+
+  void rateCard(String id, int stars) {
+    cardRating[id] = stars.clamp(1, 5);
+    notifyListeners();
+    persist();
+  }
+
+  /// 角色卡档案：从本卡首次启用起累计的训练数据（训练记录本身独立保存）。
+  Map<String, dynamic> cardStats(String id) {
+    final sinceStr = cardSince[id];
+    DateTime? since;
+    if (sinceStr != null) since = DateTime.tryParse(sinceStr);
+    final now = DateTime.now();
+    final start = since ?? now;
+    final days = now.difference(start).inDays + 1;
+    final rows = <WorkoutRecord>[];
+    for (final w in workouts) {
+      if (since == null || !w.at.isBefore(start)) rows.add(w);
+    }
+    final totalPlanned = rows.fold<int>(0, (a, w) => a + w.sets);
+    final totalDone = rows.fold<int>(0, (a, w) => a + w.doneSets);
+    final rate = totalPlanned > 0 ? totalDone / totalPlanned : null;
+    double sumVol(DateTime from, DateTime to) => rows
+        .where((w) => !w.at.isBefore(from) && w.at.isBefore(to))
+        .fold<double>(0, (a, w) => a + w.volume);
+    final recent = sumVol(now.subtract(const Duration(days: 28)), now.add(const Duration(days: 1)));
+    final prior = sumVol(now.subtract(const Duration(days: 56)), now.subtract(const Duration(days: 28)));
+    double? volumeDelta;
+    if (recent > 0 && prior > 0) volumeDelta = (recent - prior) / prior;
+    return {
+      'since': sinceStr,
+      'days': since == null ? null : days,
+      'workouts': rows.length,
+      'completion': rate,
+      'recentVolume': recent,
+      'volumeDelta': volumeDelta,
+      'rating': cardRating[id],
+      'hasData': rows.isNotEmpty,
+    };
+  }
+
+  Future<Uint8List> exportTcardOf(TrainingCard card) async {
+    return buildTcard(card, coverPng: coverBytesOf(card));
   }
 
   /// 把另一张卡与当前卡融合：保留当前卡的哲学/目标/频率，采纳另一张的轮换与进阶方式。
@@ -594,6 +778,8 @@ class AppState extends ChangeNotifier {
     if (other == null) return activeCardId;
     final base = activeCard;
     final id = 'merge-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
+    final tpl = <String, List<String>>{...base.templates};
+    other.templates.forEach((k, v) => tpl.putIfAbsent(k, () => v));
     final card = TrainingCard(
       id: id,
       name: '${base.name} × ${other.name}',
@@ -610,9 +796,17 @@ class AppState extends ChangeNotifier {
       recovery: base.recovery,
       restrictions: [...{...base.restrictions, ...other.restrictions}],
       source: 'merged',
+      category: base.roleLabel,
+      philosophy: base.philosophy,
+      decisionRules: base.decisionRules,
+      safety: '${base.safety}\n\n${other.safety}'.trim(),
+      templates: tpl,
+      cover: base.cover,
+      origin: '${base.name} × ${other.name}',
     );
     cards.add(card);
     activeCardId = id;
+    _touchCard(id);
     notifyListeners();
     persist();
     return id;

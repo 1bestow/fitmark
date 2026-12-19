@@ -42,13 +42,13 @@ demo/index.html
 | `prototypes/plan-train.html` | 计划生成与训练执行界面的定稿版 |
 | `prototypes/adaptation-v2.html` | 宽屏/平板重排的上一版演示 |
 
-## 客户端 App（v0.7.6，Flutter）
+## 客户端 App（v0.8.0，Flutter）
 
 > 源码在 [`app/`](app/)：`flutter build apk --release` 即可复现；数据与清洗口径见 [docs/food-db.md](docs/food-db.md)。
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.7.6](https://github.com/1bestow/fitmark/releases/tag/v0.7.6)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.8.0](https://github.com/1bestow/fitmark/releases/tag/v0.8.0)（Android APK，debug 签名，minSdk 23）。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
@@ -88,6 +88,16 @@ flutter build apk --release
 
 > 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
 > 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；Android 版在 MuMu 模拟器（Android 12，1600×900 横屏）验证过启动、首页、训练页与休息倒计时，真机完整流程仍待实测。
+
+### v0.8.0：训练体系升级成「训练角色卡」
+
+- **卡面**：16:9 封面（内置卡使用 ssets/img/cards/ 的封面图，缺省渲染品牌渐变），ACTIVE PROFILE 名称/描述/作者·角色定位，三列核心指标，版本标签。
+- **角色卡内容**：训练理念与方法论、训练决策与调整规则、动作库与训练模板、安全约束与适用条件，四个区块点开看完整文字（内置卡带 Markdown 文本）。
+- **档案**：使用天数、训练完成率、容量变化、体系评价（星级），按本体系训练的次数；训练记录独立保存。
+- **衍生/编辑**：内置卡「创建我的衍生版本」→ 复制理念、规则、模板并改名、改目标/频率/轮换/进阶，可换封面；修改自定义卡保留上一版，可回退。
+- **融合**：其他卡「与当前训练卡融合」→ 目标/哲学/频率取当前卡，部位轮换/进阶取对方，来源标为 merged。
+- **.tcard 打包**：ZIP 容器，内含 manifest.json + philosophy.md + decision_rules.md + 	emplates.json + cover.png；「导入训练卡」选文件或粘贴 JSON，「导出训练卡」存成 .tcard。导入前 Schema 校验；与内置卡同 id 时自动改名为 <id>-imp-* 保留为导入副本。
+- **规则生效范围**（如实说明）：目标、训练频率、部位轮换影响推荐与排课、动作选择顺序；理念/决策/恢复/限制文本目前只作展示与 AI 上下文，不做自动推理。
 
 ### v0.7.6：训练体系（训练卡）——把训练方法做成可导入、可切换、可融合的配置
 

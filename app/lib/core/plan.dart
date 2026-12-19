@@ -376,8 +376,23 @@ class PlanInput {
 /// 按部位 + 方案序号挑动作。
 /// 变体从动作池里按 `索引 % 3 == variant % 3` 取，所以同一输入的三套方案
 /// 用的是**不同动作**，而不是同一批动作换顺序。
-List<ExDef> _pick(Muscle muscle, Goal goal, int variant) {
+List<ExDef> _pick(Muscle muscle, Goal goal, int variant,
+    [Map<String, List<String>> templates = const {}]) {
   final r = variant % 3;
+  // 训练卡模板优先：模板里列出的动作（按 key 或任意器械名匹配）排在前面
+  List<ExDef> prefer(Muscle m, List<ExDef> list) {
+    final want = templates[m.name] ?? const <String>[];
+    if (want.isEmpty) return list;
+    final hit = <ExDef>[];
+    for (final w in want) {
+      for (final d in list) {
+        if ((d.key == w || d.gym == w || d.db == w || d.bw == w) && !hit.contains(d)) hit.add(d);
+      }
+    }
+    if (hit.isEmpty) return list;
+    return [...hit, ...list.where((d) => !hit.contains(d))];
+  }
+
   List<ExDef> window(List<ExDef> list, int n) {
     final pool = <ExDef>[for (var i = 0; i < list.length; i++) if (i % 3 == r) list[i]];
     if (pool.isEmpty) return list.take(n).toList();
@@ -392,17 +407,17 @@ List<ExDef> _pick(Muscle muscle, Goal goal, int variant) {
     }
     final picked = <ExDef>[];
     for (final m in order) {
-      final list = catalog[m]!;
+      final list = prefer(m, catalog[m]!);
       final w = window(list, 1);
       picked.add(w.isEmpty ? list.first : w.first);
     }
     if (goal == Goal.hypertrophy || goal == Goal.functional) {
-      final core = window(catalog[Muscle.core]!, 1);
+      final core = window(prefer(Muscle.core, catalog[Muscle.core]!), 1);
       if (core.isNotEmpty) picked.add(core.first);
     }
     return picked;
   }
-  final list = catalog[muscle] ?? const <ExDef>[];
+  final list = prefer(muscle, catalog[muscle] ?? const <ExDef>[]);
   if (list.isEmpty) return const <ExDef>[];
   return window(list, list.length);
 }
@@ -417,11 +432,12 @@ PlanResult buildPlan({
   Map<String, double> last = const {},
   Muscle muscle = Muscle.full,
   int variant = 0,
+  Map<String, List<String>> templates = const {},
 }) {
   final spec = _spec(goal, minutes);
 
   // 选择动作：指定部位取该部位轮换窗口；全身按 腿/胸/背/肩 各取主项
-  final picked = _pick(muscle, goal, variant);
+  final picked = _pick(muscle, goal, variant, templates);
   // 同一输入的三种排法：基础 / 多一个动作 / 少一个动作但每组更多
   final delta = variant % 3;
   final wantN = delta == 1 ? spec.n + 1 : (delta == 2 ? spec.n - 1 : spec.n);
