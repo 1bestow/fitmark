@@ -42,13 +42,13 @@ demo/index.html
 | `prototypes/plan-train.html` | 计划生成与训练执行界面的定稿版 |
 | `prototypes/adaptation-v2.html` | 宽屏/平板重排的上一版演示 |
 
-## 客户端 App（v0.7.5，Flutter）
+## 客户端 App（v0.7.6，Flutter）
 
 > 源码在 [`app/`](app/)：`flutter build apk --release` 即可复现；数据与清洗口径见 [docs/food-db.md](docs/food-db.md)。
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.7.5](https://github.com/1bestow/fitmark/releases/tag/v0.7.5)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.7.6](https://github.com/1bestow/fitmark/releases/tag/v0.7.6)（Android APK，debug 签名，minSdk 23）。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
@@ -88,6 +88,13 @@ flutter build apk --release
 
 > 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
 > 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；Android 版在 MuMu 模拟器（Android 12，1600×900 横屏）验证过启动、首页、训练页与休息倒计时，真机完整流程仍待实测。
+
+### v0.7.6：训练体系（训练卡）——把训练方法做成可导入、可切换、可融合的配置
+
+- **训练卡（Training Profile）**：id / name / version / goal / rotation（部位轮换）/ frequency / progression / priorities / recovery / restrictions 的声明式 JSON；导入走 Schema 校验（未知字段、缺必填、非法部位、全身与其他部位混用、id 格式都会拒绝并给出中文原因）。内置 3 张：力量进阶体系（3–5 天/周，腿→胸→背→肩）、增肌体系（4–5 天/周，胸→背→腿→肩→臂）、灵活保持体系（2–4 天/周，全身）。
+- **训练体系页**：计划页/记录页顶部「训练体系 · 卡片名 · 频率 · 轮换」入口；页内 ACTIVE PROFILE 卡显示训练频率 / 训练重点 / 进阶方式 + 编辑训练卡 + 查看规则；其他训练卡可设为当前、与当前融合（哲学与频率取当前卡，轮换与进阶取对方，生成新卡并保留来源）、删除；导入（粘贴 JSON）/ 导出（查看并复制 JSON）。
+- **规则真实驱动生成**：当前训练卡决定 ① 计划向导默认目标、② 首页「你帮我安排 / 换一个」的候选部位范围（按卡片的轮换部位与恢复状态排序）、③ 生成结果页「为什么是这套」首行写明所用训练卡与规则。
+- **尚未做**：进阶/恢复/限制规则目前是卡内可读规则，不自动改动重量与组数；融合按固定优先级（当前卡哲学 > 对方轮换）；导入导出走文本框，未接系统文件选择器；没有 AI 动态生成。
 
 ### v0.7.5：首页主任务改四态，卡路里+宏量合成能量仪表舱
 

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'services/store.dart';
 import 'core/logic.dart';
 import 'core/plan.dart' as pe;
+import 'core/profile.dart';
 import 'core/reward.dart';
 import 'services/notif.dart';
 
@@ -38,6 +39,12 @@ class AppState extends ChangeNotifier {
   /// 首页样式：false=卡片版（当前），true=极简三线版（演示页样式）
   bool compactHome = false;
   int tab = 0; // 0 今日 1 计划 2 饮食 3 趋势 4 恢复
+
+  // ---- 训练卡 ----
+  final List<TrainingCard> cards = [...builtinTrainingCards];
+  String activeCardId = builtinTrainingCards.first.id;
+  TrainingCard get activeCard => cards.firstWhere((c) => c.id == activeCardId,
+      orElse: () => builtinTrainingCards.first);
 
   // 数据
   final Map<String, List<FoodEntry>> foods = {};
@@ -92,6 +99,14 @@ class AppState extends ChangeNotifier {
         energy = pe.Energy.values[(m['en'] as num?)?.toInt() ?? pe.Energy.normal.index];
     muscle = pe.Muscle.values[(m['mu'] as num?)?.toInt() ?? pe.Muscle.full.index];
         compactHome = m['ch'] == true;
+        for (final e in (m['cards'] as List? ?? [])) {
+          try {
+            final c = TrainingCard.fromJson(e);
+            if (!cards.any((x) => x.id == c.id)) cards.add(c);
+          } catch (_) {}
+        }
+        final ac = m['ac'] as String?;
+        if (ac != null && cards.any((c) => c.id == ac)) activeCardId = ac;
         final f = m['foods'] as Map<String, dynamic>? ?? {};
         f.forEach((k, v) => foods[k] = (v as List).map((e) => FoodEntry.fromJson(e as Map<String, dynamic>)).toList());
         final w = m['workouts'] as List? ?? [];
@@ -160,6 +175,8 @@ class AppState extends ChangeNotifier {
         'tk': targetKcal, 'bw': bodyweight, 'gw': goalWeight, 'min': minutes,
         'g': goal.index, 'e': equip.index, 'en': energy.index, 'mu': muscle.index,
         'ch': compactHome,
+        'cards': cards.where((c) => !c.isBuiltin).map((c) => c.toJson()).toList(),
+        'ac': activeCardId,
         'foods': foods.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList())),
         'workouts': workouts.map((e) => e.toJson()).toList(),
         'weights': weights.map((e) => e.toJson()).toList(),
@@ -457,7 +474,11 @@ class AppState extends ChangeNotifier {
   List<RecChoice> recChoices() {
     final states = {for (final s in muscleStates()) s.name: s};
     final list = <RecChoice>[];
-    for (final g in _recGroups) {
+    final rot = activeCard.rotation;
+    final groups = activeCard.isFullBody
+        ? _recGroups
+        : [for (final m in rot) ..._recGroups.where((g) => g.$2 == m)];
+    for (final g in groups) {
       final hs = g.$3.map((p) => states[p]?.hours ?? 999.0).reduce((a, b) => a < b ? a : b);
       final level = hs > 900 ? 'new' : (hs >= 72 ? 'green' : (hs >= 48 ? 'amber' : 'red'));
       list.add(RecChoice(g.$1, g.$2, hs, level));
@@ -483,7 +504,7 @@ class AppState extends ChangeNotifier {
   pe.PlanResult recommendedPlan() {
     final pick = recChoice;
     return pe.buildPlan(
-      goal: goal,
+      goal: activeCard.goal,
       equip: equip,
       minutes: minutes,
       energy: energy,
@@ -492,6 +513,109 @@ class AppState extends ChangeNotifier {
       bodyweight: bodyweight,
       last: lastWeights,
     );
+  }
+
+  // ---- 训练卡管理 ----
+  /// 导入训练卡 JSON；返回 null 表示成功，否则是给用户看的错误信息。
+  String? importCard(String text) {
+    try {
+      final card = TrainingCard.fromJson(jsonDecode(text));
+      final exist = cards.where((c) => c.id == card.id).toList();
+      if (exist.isNotEmpty && exist.first.isBuiltin) {
+        return 'id「${card.id}」与内置训练卡冲突，请换一个 id';
+      }
+      cards.removeWhere((c) => c.id == card.id);
+      cards.add(card);
+      notifyListeners();
+      persist();
+      return null;
+    } on FormatException catch (e) {
+      return e.message;
+    } catch (e) {
+      return '不是合法的 JSON：$e';
+    }
+  }
+
+  void setActiveCard(String id) {
+    if (!cards.any((c) => c.id == id)) return;
+    activeCardId = id;
+    notifyListeners();
+    persist();
+  }
+
+  void deleteCard(String id) {
+    if (id == activeCardId) return;
+    cards.removeWhere((c) => c.id == id && !c.isBuiltin);
+    notifyListeners();
+    persist();
+  }
+
+  /// 保存自定义训练卡（基于某张卡的副本改字段），返回新卡 id。
+  String saveCustomCard({
+    required String baseId,
+    required String name,
+    required pe.Goal goal,
+    required int freqMin,
+    required int freqMax,
+    required List<pe.Muscle> rotation,
+  }) {
+    final base = cards.firstWhere((c) => c.id == baseId, orElse: () => activeCard);
+    final id = 'custom-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
+    final card = TrainingCard(
+      id: id,
+      name: name,
+      author: '我',
+      version: '1.0',
+      description: '基于「${base.name}」修改：${base.description}',
+      tags: [...base.tags, '自定义'],
+      goal: goal,
+      priorities: base.priorities,
+      freqMin: freqMin,
+      freqMax: freqMax,
+      rotation: rotation,
+      progression: base.progression,
+      recovery: base.recovery,
+      restrictions: base.restrictions,
+      source: 'custom',
+    );
+    cards.add(card);
+    activeCardId = id;
+    notifyListeners();
+    persist();
+    return id;
+  }
+
+  /// 把另一张卡与当前卡融合：保留当前卡的哲学/目标/频率，采纳另一张的轮换与进阶方式。
+  String mergeWithActive(String otherId) {
+    TrainingCard? other;
+    for (final c in cards) {
+      if (c.id == otherId) other = c;
+    }
+    if (other == null) return activeCardId;
+    final base = activeCard;
+    final id = 'merge-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
+    final card = TrainingCard(
+      id: id,
+      name: '${base.name} × ${other.name}',
+      author: '我',
+      version: '1.0',
+      description: '融合自「${base.name}」与「${other.name}」：训练哲学与频率取前者，部位轮换与进阶方式取后者',
+      tags: [...{...base.tags, ...other.tags, '融合'}],
+      goal: base.goal,
+      priorities: base.priorities,
+      freqMin: base.freqMin,
+      freqMax: base.freqMax,
+      rotation: other.rotation,
+      progression: other.progression,
+      recovery: base.recovery,
+      restrictions: [...{...base.restrictions, ...other.restrictions}],
+      source: 'merged',
+    );
+    cards.add(card);
+    activeCardId = id;
+    notifyListeners();
+    persist();
+    return id;
   }
 
   // ---- 组间休息 ----

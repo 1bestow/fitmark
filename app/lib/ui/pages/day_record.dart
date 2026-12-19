@@ -5,6 +5,7 @@ import 'motion_page.dart';
 import '../../core/logic.dart';
 import '../../state.dart';
 import '../brand.dart';
+import 'profiles_page.dart';
 import '../icons.dart';
 import '../theme.dart';
 
@@ -36,7 +37,9 @@ class DayRecordView extends StatelessWidget {
               : '这一天的训练记录与复盘。切换上方日期可以看到别的日子。',
           style: fs(12.5, color: C.muted, h: 1.65),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+        const TrainingCardEntry(),
+        const SizedBox(height: 14),
         for (var i = 0; i < records.length; i++) ...[
           _RecordCard(record: records[i], index: app.workouts.indexOf(records[i])),
           const SizedBox(height: 14),

@@ -8,6 +8,7 @@ void main() {
 
   test('今日推荐：已恢复优先、同档最久没练优先、未练过排后', () {
     final a = AppState();
+    a.setActiveCard('functional-keep'); // 全身训练卡，六个部位组都参与推荐
     a.workouts.add(WorkoutRecord('增肌日', 47, 295, ['胸', '背', '肩'],
         DateTime.now().subtract(const Duration(hours: 6))));
     a.workouts.add(WorkoutRecord('保持日', 32, 190, ['股四', '臀', '核心'],

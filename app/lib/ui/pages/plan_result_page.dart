@@ -108,6 +108,18 @@ class _PlanResultPageState extends State<PlanResultPage> {
                     Text('可核对', style: fs(9.5, color: C.dim)),
                   ]),
                   const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('· ', style: fs(11.5, color: C.jade)),
+                      Expanded(
+                        child: Text(
+                          '训练体系「${app.activeCard.name}」：${app.activeCard.priorities.join('、')}；${app.activeCard.freqText}，部位轮换 ${app.activeCard.rotationText}',
+                          style: fs(11.5, color: C.muted, h: 1.6),
+                        ),
+                      ),
+                    ]),
+                  ),
                   for (final w in plan.why)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 5),

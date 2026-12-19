@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../icons.dart';
 import 'day_record.dart';
 import 'plan_result_page.dart';
+import 'profiles_page.dart';
 
 /// 计划页（定稿 02、05 合并）：五步递进——部位 → 目标 → 时长 → 状态 → 器械，再生成计划。
 /// 每一步只问一个问题，选完自动进入下一步；底栏可回退或直接生成。
@@ -40,7 +41,10 @@ class _PlanPageState extends State<PlanPage> {
   void initState() {
     super.initState();
     _muscle = widget.initialMuscle;
-    _goal = app.goal;
+    final cg = app.activeCard.goal;
+    _goal = const [Goal.strength, Goal.power, Goal.hypertrophy, Goal.functional].contains(cg)
+        ? cg
+        : app.goal;
     _minutes = app.minutes;
     _energy = app.energy;
     _equip = app.equip;
@@ -126,7 +130,9 @@ class _PlanPageState extends State<PlanPage> {
         const SizedBox(height: 8),
         Text('先说练哪儿，再定目标、时长、状态和器械——五步之后才轮到计划。',
             style: fs(12.5, color: C.muted, h: 1.65)),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+        const TrainingCardEntry(),
+        const SizedBox(height: 14),
         _progress(),
         const SizedBox(height: 14),
         _question(),
