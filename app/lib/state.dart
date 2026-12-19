@@ -11,6 +11,16 @@ import 'services/notif.dart';
 
 final app = AppState();
 
+/// 首页「今日推荐」的候选：一个部位组 + 恢复状态。
+/// level: new（没练过）/ green（≥72h，已恢复）/ amber（48–72h，恢复中）/ red（<48h，训练中）
+class RecChoice {
+  final String group;
+  final pe.Muscle muscle;
+  final double hours;
+  final String level;
+  const RecChoice(this.group, this.muscle, this.hours, this.level);
+}
+
 class AppState extends ChangeNotifier {
   bool ready = false;
 
@@ -420,6 +430,58 @@ class AppState extends ChangeNotifier {
       final h = last == null ? 999.0 : now.difference(last.at).inMinutes / 60.0;
       return MuscleState(m, h);
     }).toList();
+  }
+
+  // ---- 今日推荐：按恢复状态 + 训练记录排序 ----
+  static const _recGroups = <(String, pe.Muscle, List<String>)>[
+    ('胸', pe.Muscle.chest, ['胸', '肱三']),
+    ('背', pe.Muscle.back, ['背', '肱二']),
+    ('腿', pe.Muscle.legs, ['股四', '臀', '腘绳', '小腿']),
+    ('肩', pe.Muscle.shoulders, ['肩']),
+    ('臂', pe.Muscle.arms, ['肱二', '肱三']),
+    ('核心', pe.Muscle.core, ['核心']),
+  ];
+
+  /// 今日推荐的部位候选：已恢复（绿）优先，其次恢复中（黄），最后训练中（红）；
+  /// 同档内按「距上次训练最久」优先；从未练过的排在同档末尾。
+  List<RecChoice> recChoices() {
+    final states = {for (final s in muscleStates()) s.name: s};
+    final list = <RecChoice>[];
+    for (final g in _recGroups) {
+      final hs = g.$3.map((p) => states[p]?.hours ?? 999.0).reduce((a, b) => a < b ? a : b);
+      final level = hs > 900 ? 'new' : (hs >= 72 ? 'green' : (hs >= 48 ? 'amber' : 'red'));
+      list.add(RecChoice(g.$1, g.$2, hs, level));
+    }
+    int rank(RecChoice c) => c.level == 'new' || c.level == 'green' ? 0 : (c.level == 'amber' ? 1 : 2);
+    list.sort((a, b) {
+      final r = rank(a).compareTo(rank(b));
+      if (r != 0) return r;
+      // 同档：练过的按「更久没练」优先；未练过的排在同档末尾
+      final ah = a.hours > 900 ? -1.0 : a.hours;
+      final bh = b.hours > 900 ? -1.0 : b.hours;
+      return bh.compareTo(ah);
+    });
+    return list;
+  }
+
+  RecChoice get recChoice {
+    final c = recChoices();
+    return c[variant % c.length];
+  }
+
+  /// 首页主任务：按恢复状态选部位 + 目标/器械/时长/状态/历史重量生成
+  pe.PlanResult recommendedPlan() {
+    final pick = recChoice;
+    return pe.buildPlan(
+      goal: goal,
+      equip: equip,
+      minutes: minutes,
+      energy: energy,
+      muscle: pick.muscle,
+      variant: variant,
+      bodyweight: bodyweight,
+      last: lastWeights,
+    );
   }
 
   // ---- 组间休息 ----

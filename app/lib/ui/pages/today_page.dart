@@ -6,24 +6,34 @@ import '../theme.dart';
 import '../components.dart' show MiniBar;
 import '../../core/plan.dart';
 import '../../core/logic.dart';
+import 'train_page.dart';
 
 class TodayPage extends StatelessWidget {
   const TodayPage({super.key, this.variant = 0});
   final int variant;
 
+  String _recReason() {
+    final p = app.recChoice;
+    if (p.level == 'new') return '${p.group}还没练过，先记一次基线';
+    final days = (p.hours / 24).floor();
+    final ago = days <= 0 ? '今天' : '$days 天前';
+    return p.level == 'green'
+        ? '${p.group}上次 $ago，已恢复'
+        : p.level == 'amber'
+            ? '${p.group}上次 $ago，仍在恢复，重量已按状态下调'
+            : '${p.group}上次 $ago，仍在恢复，建议轻量';
+  }
+
+  void _startRecommended(BuildContext context, PlanResult plan) {
+    app.startSession(plan);
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TrainPage()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = app.selected;
     final l = app.linesOn(d);
-    final plan = buildPlan(
-        goal: app.goal,
-        equip: app.equip,
-        minutes: app.minutes,
-        energy: app.energy,
-        muscle: app.muscle,
-        variant: app.variant,
-        bodyweight: app.bodyweight,
-        last: app.lastWeights);
+    final plan = app.recommendedPlan();
     const carbsT = 197.0, proteinT = 99.0, fatT = 44.0;
 
     if (app.compactHome) {
@@ -85,6 +95,8 @@ class TodayPage extends StatelessWidget {
             Text(
                 '${plan.totalSets} 组 · 约 ${plan.est} 分钟 · ${plan.blocks.take(3).map((b) => b.name).join(' / ')}',
                 style: fs(12, color: C.muted)),
+            const SizedBox(height: 4),
+            Text(_recReason(), style: fs(11.5, color: C.dim)),
             const SizedBox(height: 14),
             Row(children: [
               Expanded(
@@ -95,8 +107,8 @@ class TodayPage extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
                       minimumSize: const Size.fromHeight(48),
                       textStyle: fs(13.5, w: FontWeight.w700, ls: 1.2)),
-                  onPressed: () => app.goTab(1),
-                  child: const Text('生成训练'),
+                  onPressed: () => _startRecommended(context, plan),
+                  child: const Text('开始训练'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -111,7 +123,7 @@ class TodayPage extends StatelessWidget {
               ),
             ]),
           ]),
-          tail: '可直接开始',
+          tail: '按恢复推荐',
         ),
         SlantDivider(height: 12),
         section(
@@ -208,13 +220,15 @@ class TodayPage extends StatelessWidget {
               const SizedBox(width: 2),
               Text('今天的主任务', style: fs(14, w: FontWeight.w700, ls: 0.5)),
               const Spacer(),
-              Text('可直接开始', style: fs(11, color: C.dim)),
+              Text('按恢复推荐', style: fs(11, color: C.dim)),
             ]),
             const SizedBox(height: 12),
             Text(plan.title, style: fs(21, w: FontWeight.w800, ls: 0.4)),
             const SizedBox(height: 6),
             Text('${plan.totalSets} 组 · 约 ${plan.est} 分钟 · ${plan.blocks.map((b) => b.name).join(' / ')}',
                 style: fs(12.5, color: C.muted)),
+            const SizedBox(height: 4),
+            Text(_recReason(), style: fs(11.5, color: C.dim)),
             const SizedBox(height: 14),
             Row(children: [
               Expanded(
@@ -225,8 +239,8 @@ class TodayPage extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
                       minimumSize: const Size.fromHeight(48),
                       textStyle: fs(13.5, w: FontWeight.w700, ls: 1.2)),
-                  onPressed: () => app.goTab(1),
-                  child: const Text('生成训练'),
+                  onPressed: () => _startRecommended(context, plan),
+                  child: const Text('开始训练'),
                 ),
               ),
               const SizedBox(width: 10),
