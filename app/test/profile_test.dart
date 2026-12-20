@@ -5,6 +5,7 @@ import 'package:fitmark_app/services/store.dart';
 import 'package:fitmark_app/state.dart';
 import 'package:fitmark_app/core/plan.dart' as pe;
 import 'package:fitmark_app/core/profile.dart';
+import 'package:fitmark_app/core/tcard.dart';
 
 void main() {
   late Directory tmp;
@@ -100,5 +101,16 @@ void main() {
     expect(a.activeCard.name, '我的推拉');
     expect(a.activeCard.source, 'custom');
     expect(a.activeCard.rotation, const [pe.Muscle.chest, pe.Muscle.back]);
+  });
+
+  test('导入与内置卡同 id 的 tcard：内置卡保留，导入副本自动改名', () {
+    final a = AppState();
+    final c = builtinTrainingCards.firstWhere((x) => x.id == 'functional-keep');
+    final err = a.importCardBytes(buildTcard(c));
+    expect(err, isNull);
+    expect(a.cards.where((x) => x.id == 'functional-keep').length, 1);
+    final copies = a.cards.where((x) => x.id.startsWith('functional-keep-imp-')).toList();
+    expect(copies, hasLength(1));
+    expect(copies.first.source, 'imported');
   });
 }

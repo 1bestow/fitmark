@@ -20,6 +20,9 @@ class FoodItem {
   /// 数据来源：false = 《中国食物成分表》第 6 版，true = 项目估算（误差 ±30%）。
   final bool estimated;
 
+  /// 用户自建条目：不在内置库里，存本机。
+  final bool custom;
+
   const FoodItem({
     required this.name,
     required this.alias,
@@ -30,9 +33,14 @@ class FoodItem {
     required this.fat,
     required this.unitGrams,
     required this.estimated,
+    this.custom = false,
   });
 
-  String get sourceLabel => estimated ? '估算' : '成分表';
+  String get sourceLabel => custom ? '自建' : (estimated ? '估算' : '成分表');
+
+  Map<String, dynamic> toCustomJson() => {
+        'n': name, 'k': kcal, 'p': protein, 'c': carbs, 'f': fat, 'u': unitGrams,
+      };
 
   FoodEntry toEntry(double grams) {
     final r = grams / 100.0;
@@ -43,8 +51,24 @@ class FoodItem {
 /// 食物库：`assets/data/foods.json` 是紧凑数组 [名称, kcal, 蛋白, 碳水, 脂肪, 份量g, 是否估算, 大类, 别名]。
 class FoodDb {
   static List<FoodItem>? _items;
+  static final List<FoodItem> _custom = [];
 
   static bool get ready => _items != null;
+
+  /// 内置 + 自建，搜索/匹配都走这一份。
+  static List<FoodItem> get all => [...?_items, ..._custom];
+
+  /// 把用户自建的条目加入本进程的检索池（同名替换）。
+  static void registerCustom(FoodItem f) {
+    _custom.removeWhere((e) => e.name == f.name);
+    _custom.add(f);
+  }
+
+  static void removeCustom(String name) {
+    _custom.removeWhere((e) => e.name == name);
+  }
+
+  static void resetCustom() => _custom.clear();
 
   static int get count => _items?.length ?? 0;
 
@@ -76,8 +100,8 @@ class FoodDb {
   }
 
   static FoodItem? byName(String name) {
-    final list = _items;
-    if (list == null) return null;
+    final list = all;
+    if (list.isEmpty) return null;
     final n = name.trim();
     if (n.isEmpty) return null;
     for (final f in list) {
@@ -91,8 +115,8 @@ class FoodDb {
 
   /// 搜索：名称完全匹配 > 前缀 > 别名包含 > 名称包含；同档优先成分表、名字短的。
   static List<FoodItem> search(String q, {int limit = 20}) {
-    final list = _items;
-    if (list == null || q.trim().isEmpty) return const [];
+    final list = all;
+    if (list.isEmpty || q.trim().isEmpty) return const [];
     final s = q.trim();
     final scored = <(int, FoodItem)>[];
     for (final f in list) {
@@ -146,8 +170,8 @@ class FoodDb {
 
 /// 在整句里找最长的食物名（含别名），用于「馒头 2 个」这类自由输入。
 FoodItem? matchItem(String text) {
-  final list = FoodDb._items;
-  if (list == null) return null;
+  final list = FoodDb.all;
+  if (list.isEmpty) return null;
   FoodItem? best;
   var bestLen = 0;
   for (final f in list) {

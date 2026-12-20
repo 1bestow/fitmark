@@ -10,16 +10,16 @@ import 'pages/reward_page.dart';
 import 'pages/today_page.dart';
 import 'pages/plan_page.dart';
 import 'pages/diet_page.dart';
-import 'pages/trend_page.dart';
+import 'pages/mood_page.dart';
 import 'pages/recover_page.dart';
 import 'pages/train_page.dart';
 
-const _labels = ['今日', '计划', '饮食', '趋势', '恢复'];
+const _labels = ['今日', '计划', '饮食', '心情', '恢复'];
 const _icons = [
   FmIcons.home,
   FmIcons.plan,
   FmIcons.meal,
-  FmIcons.trend,
+  FmIcons.mood,
   FmIcons.heart,
 ];
 const _wk = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
@@ -44,7 +44,7 @@ class _ShellState extends State<Shell> {
           0 => TodayPage(variant: app.variant),
           1 => PlanPage(),
           2 => DietPage(),
-          3 => TrendPage(),
+          3 => MoodPage(),
           _ => RecoverPage(),
         };
         final body = Column(children: [

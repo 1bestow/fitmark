@@ -8,6 +8,9 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'services/store.dart';
 import 'core/logic.dart';
 import 'core/plan.dart' as pe;
+import 'core/nutrition.dart';
+import 'core/mood.dart';
+import 'core/food_db.dart';
 import 'core/profile.dart';
 import 'core/tcard.dart';
 import 'core/reward.dart';
@@ -28,10 +31,29 @@ class RecChoice {
 class AppState extends ChangeNotifier {
   bool ready = false;
 
-  // 设置
-  double targetKcal = 1574;
-  double bodyweight = 77.0;
-  double goalWeight = 72.0;
+  // 设置：身体资料（目标热量由公式推算，不手填）
+  bool female = false;
+  int age = 0;
+  double heightCm = 0;
+  int activity = 1; // 活动水平档位（1.2/1.375/1.55/1.725/1.9）
+  double lossRate = 0.5; // 每周减重 kg
+  double bodyweight = 0;
+  double goalWeight = 0;
+  bool get profileReady => bodyweight > 0 && heightCm > 0 && age > 0;
+
+  TargetPlan get targetPlan => computeTargetPlan(
+        female: female,
+        weightKg: bodyweight,
+        heightCm: heightCm,
+        age: age,
+        activity: activity,
+        speedKg: lossRate,
+        goalWeight: goalWeight,
+      );
+  double get targetKcal => profileReady ? targetPlan.target.toDouble() : 0;
+  double get proteinTarget => profileReady ? targetPlan.protein.toDouble() : 0;
+  double get carbsTarget => profileReady ? targetPlan.carbs.toDouble() : 0;
+  double get fatTarget => profileReady ? targetPlan.fat.toDouble() : 0;
   pe.Goal goal = pe.Goal.hypertrophy;
   pe.Equip equip = pe.Equip.gym;
   int minutes = 60;
@@ -82,6 +104,8 @@ class AppState extends ChangeNotifier {
   final Map<String, List<FoodEntry>> foods = {};
   final List<WorkoutRecord> workouts = [];
   final List<WeightPoint> weights = [];
+  final List<FoodItem> customFoods = [];
+  final Map<String, MoodEntry> moods = {};
 
   // ---- 奖励 ----
   int income = 5000; // 可支配月收入（元），只在本机
@@ -122,9 +146,13 @@ class AppState extends ChangeNotifier {
       final raw = await Store.read();
       if (raw != null && raw.isNotEmpty) {
         final m = jsonDecode(raw) as Map<String, dynamic>;
-        targetKcal = (m['tk'] as num?)?.toDouble() ?? targetKcal;
-        bodyweight = (m['bw'] as num?)?.toDouble() ?? bodyweight;
-        goalWeight = (m['gw'] as num?)?.toDouble() ?? goalWeight;
+        female = m['sex'] == 1;
+        age = (m['age'] as num?)?.toInt() ?? 0;
+        heightCm = (m['ht'] as num?)?.toDouble() ?? 0;
+        activity = (m['act'] as num?)?.toInt() ?? 1;
+        lossRate = (m['loss'] as num?)?.toDouble() ?? 0.5;
+        bodyweight = (m['bw'] as num?)?.toDouble() ?? 0;
+        goalWeight = (m['gw'] as num?)?.toDouble() ?? 0;
         minutes = (m['min'] as num?)?.toInt() ?? minutes;
         goal = pe.Goal.values[(m['g'] as num?)?.toInt() ?? pe.Goal.hypertrophy.index];
         equip = pe.Equip.values[(m['e'] as num?)?.toInt() ?? pe.Equip.gym.index];
@@ -162,36 +190,37 @@ class AppState extends ChangeNotifier {
         }
         final lw = m['lw'] as Map<String, dynamic>? ?? {};
         lw.forEach((k, v) => lastWeights[k] = (v as num).toDouble());
-      } else {
-        _seed();
+        for (final e in (m['cfoo'] as List? ?? [])) {
+          try {
+            final j = e as Map<String, dynamic>;
+            final f = FoodItem(
+              name: j['n'] as String,
+              alias: '',
+              group: '自建',
+              kcal: (j['k'] as num).toInt(),
+              protein: (j['p'] as num).toDouble(),
+              carbs: (j['c'] as num).toDouble(),
+              fat: (j['f'] as num).toDouble(),
+              unitGrams: (j['u'] as num?)?.toInt() ?? 100,
+              estimated: false,
+              custom: true,
+            );
+            customFoods.add(f);
+            FoodDb.registerCustom(f);
+          } catch (_) {}
+        }
+        (m['moods'] as Map? ?? {}).forEach((k, v) {
+          final e = MoodEntry.fromJson(v);
+          if (e != null) moods[k.toString()] = e;
+        });
       }
     } catch (_) {
-      _seed();
+      // 解析失败按新用户处理，不写入任何演示数据
     }
     ready = true;
     notifyListeners();
     _initNotif();
     _loadBuiltinCovers();
-  }
-
-  void _seed() {
-    final now = DateTime.now();
-    weights.add(WeightPoint(now, 77.0));
-    weights.add(WeightPoint(now.subtract(const Duration(days: 3)), 77.6));
-    weights.add(WeightPoint(now.subtract(const Duration(days: 7)), 77.9));
-    workouts.add(WorkoutRecord('增肌日', 47, 295, ['胸', '背', '肩'], now.subtract(const Duration(days: 1, hours: 3))));
-    workouts.add(WorkoutRecord('保持日', 32, 190, ['股四', '臀', '核心'], now.subtract(const Duration(days: 3))));
-    final key = dateKey(now);
-    foods[key] = [
-      const FoodEntry('鸡胸肉', 200, 266, 62, 0, 6),
-      const FoodEntry('米饭', 200, 232, 5.2, 51.8, 0.6),
-    ];
-    final y = dateKey(now.subtract(const Duration(days: 1)));
-    foods[y] = [
-      const FoodEntry('燕麦', 80, 311, 13.5, 53.0, 5.5),
-      const FoodEntry('牛奶', 250, 135, 7.5, 8.5, 8.0),
-      const FoodEntry('牛肉', 150, 375, 39, 0, 22.5),
-    ];
   }
 
   Future<void> _initNotif() async {
@@ -211,7 +240,8 @@ class AppState extends ChangeNotifier {
     saveCount++;
     try {
       final ok = await Store.write(jsonEncode({
-        'tk': targetKcal, 'bw': bodyweight, 'gw': goalWeight, 'min': minutes,
+        'sex': female ? 1 : 0, 'age': age, 'ht': heightCm, 'act': activity, 'loss': lossRate,
+        'bw': bodyweight, 'gw': goalWeight, 'min': minutes,
         'g': goal.index, 'e': equip.index, 'en': energy.index, 'mu': muscle.index,
         'ch': compactHome,
         'cards': cards.where((c) => !c.isBuiltin).map((c) => c.toStoreJson()).toList(),
@@ -226,6 +256,8 @@ class AppState extends ChangeNotifier {
         'life': life.map((e) => e.toJson()).toList(),
         'red': redemptions.map((e) => e.toJson()).toList(),
         'lw': lastWeights,
+        'cfoo': customFoods.map((f) => f.toCustomJson()).toList(),
+        'moods': moods.map((k, v) => MapEntry(k, v.toJson())),
       }));
       saveTrace = ok ? 'ok#$saveCount' : 'fail#$saveCount ${Store.lastError}';
       if (!ok) _diag(saveTrace);
@@ -810,6 +842,80 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     persist();
     return id;
+  }
+
+  // ---- 自建食物 ----
+  void addCustomFood(FoodItem f) {
+    customFoods.removeWhere((e) => e.name == f.name);
+    customFoods.add(f);
+    FoodDb.registerCustom(f);
+    persist();
+  }
+
+  void removeCustomFood(String name) {
+    customFoods.removeWhere((e) => e.name == name);
+    FoodDb.removeCustom(name);
+    persist();
+  }
+
+  // ---- 心情日记 ----
+  MoodEntry? moodOn(DateTime d) => moods[dateKey(d)];
+
+  void saveMood(DateTime d, int mood, String note) {
+    moods[dateKey(d)] = MoodEntry(
+      mood: mood.clamp(0, moodLabels.length - 1),
+      note: note.trim(),
+      savedAt: DateTime.now().toIso8601String(),
+    );
+    persist();
+  }
+
+  void removeMood(DateTime d) {
+    moods.remove(dateKey(d));
+    persist();
+  }
+
+  /// 全部清空，回到新用户初始状态（设置、食物、训练、体重、心情、奖励、训练卡）。
+  void resetAll() {
+    _restTimer?.cancel();
+    restRunning = false;
+    restLeft = 0;
+    sessionPlan = null;
+    sessionStart = null;
+    sessionDone.clear();
+    female = false;
+    age = 0;
+    heightCm = 0;
+    activity = 1;
+    lossRate = 0.5;
+    bodyweight = 0;
+    goalWeight = 0;
+    goal = pe.Goal.hypertrophy;
+    equip = pe.Equip.gym;
+    minutes = 60;
+    energy = pe.Energy.normal;
+    muscle = pe.Muscle.full;
+    variant = 0;
+    compactHome = false;
+    foods.clear();
+    workouts.clear();
+    weights.clear();
+    lastWeights.clear();
+    customFoods.clear();
+    FoodDb.resetCustom();
+    moods.clear();
+    income = 5000;
+    reward = null;
+    life.clear();
+    redemptions.clear();
+    cards
+      ..clear()
+      ..addAll(builtinTrainingCards);
+    activeCardId = builtinTrainingCards.first.id;
+    cardSince.clear();
+    cardRating.clear();
+    selected = dayStart(DateTime.now());
+    persist();
   }
 
   // ---- 组间休息 ----

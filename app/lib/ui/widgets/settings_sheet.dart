@@ -1,9 +1,11 @@
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import '../components.dart';
+import '../brand.dart' show FmTag, FmTagKind;
 import '../theme.dart';
 import '../../services/store.dart';
 import '../../state.dart';
+import '../../core/nutrition.dart';
 import 'ruler_field.dart';
 
 /// 右侧抽屉式设置：宽屏约半屏、手机满宽减去边距，不整屏覆盖。
@@ -48,23 +50,83 @@ class SettingsPanel extends StatefulWidget {
 }
 
 class _SettingsPanelState extends State<SettingsPanel> {
-  late double _tk = app.targetKcal;
-  late double _bw = app.bodyweight;
-  late double _gw = app.goalWeight;
+  late bool _female = app.female;
+  late double _age = app.age > 0 ? app.age.toDouble() : 25;
+  late double _ht = app.heightCm > 0 ? app.heightCm : 170;
+  late double _bw = app.bodyweight > 0 ? app.bodyweight : 70;
+  late double _gw = app.goalWeight > 0 ? app.goalWeight : _bw;
+  late int _act = app.activity.clamp(0, activityPals.length - 1);
+  late double _loss = app.lossRate;
+  late bool _hadBw = app.bodyweight > 0;
+
   bool reminder = true;
 
   void _apply() {
-    if (_tk > 800) app.targetKcal = _tk;
-    if (_bw > 20) app.bodyweight = _bw;
-    if (_gw > 20) app.goalWeight = _gw;
+    final before = app.bodyweight;
+    app.female = _female;
+    app.age = _age.round();
+    app.heightCm = _ht;
+    app.goalWeight = _gw;
+    app.activity = _act;
+    app.lossRate = _loss;
+    if (!_hadBw || (before - _bw).abs() > 0.001) {
+      app.setWeight(_bw); // 不只在设置里改数，也进体重记录
+    } else {
+      app.bodyweight = _bw;
+    }
     app.persist();
     final msg = '已保存 · 落盘：${Store.activePath ?? Store.mode}';
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  Future<void> _confirmReset() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.card,
+        title: const Text('清空本机数据？'),
+        content: const Text(
+            '会删除所有饮食、训练、体重、心情、奖励和自建食物，回到全新安装的状态。此操作不能撤销。',
+            style: TextStyle(height: 1.5)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.err, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('清空'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    app.resetAll();
+    if (!mounted) return;
+    setState(() {
+      _female = false;
+      _age = 25;
+      _ht = 170;
+      _bw = 70;
+      _gw = 70;
+      _act = 1;
+      _loss = 0.5;
+      _hadBw = false;
+    });
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已清空，回到新用户状态')));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final plan = computeTargetPlan(
+      female: _female,
+      weightKg: _bw,
+      heightCm: _ht,
+      age: _age.round(),
+      activity: _act,
+      speedKg: _loss,
+      goalWeight: _gw,
+    );
     return SafeArea(
       left: false,
       child: Column(
@@ -88,20 +150,43 @@ class _SettingsPanelState extends State<SettingsPanel> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
               children: [
-                Text('每日目标', style: fs(11.5, color: C.muted, ls: 1.2)),
+                Text('身体资料', style: fs(11.5, color: C.muted, ls: 1.2)),
                 const SizedBox(height: 8),
                 FmCard(
                   pad: const EdgeInsets.all(14),
-                  child: Column(children: [
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Text('性别', style: fs(11, color: C.dim)),
+                      const SizedBox(width: 10),
+                      _chip('男', !_female, () => setState(() => _female = false)),
+                      const SizedBox(width: 8),
+                      _chip('女', _female, () => setState(() => _female = true)),
+                    ]),
+                    const SizedBox(height: 8),
+                    if (!_hadBw)
+                      Text('还没填过体重：下面是默认起点，请按实际调整；保存后会记一条体重。',
+                          style: fs(10.5, color: C.dim, h: 1.4)),
+                    const SizedBox(height: 6),
                     RulerField(
-                      label: '目标热量',
-                      value: _tk,
-                      min: 1000,
-                      max: 4000,
-                      step: 10,
-                      unit: 'kcal',
+                      label: '年龄',
+                      value: _age,
+                      min: 14,
+                      max: 85,
+                      step: 1,
+                      unit: '岁',
                       decimals: 0,
-                      onChanged: (v) => setState(() => _tk = v),
+                      onChanged: (v) => setState(() => _age = v),
+                    ),
+                    const SizedBox(height: 12),
+                    RulerField(
+                      label: '身高',
+                      value: _ht,
+                      min: 140,
+                      max: 210,
+                      step: 1,
+                      unit: 'cm',
+                      decimals: 0,
+                      onChanged: (v) => setState(() => _ht = v),
                     ),
                     const SizedBox(height: 12),
                     RulerField(
@@ -112,7 +197,11 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       step: 0.1,
                       unit: 'kg',
                       decimals: 1,
-                      onChanged: (v) => setState(() => _bw = v),
+                      onChanged: (v) => setState(() {
+                        final old = _bw;
+                        _bw = v;
+                        if ((_gw - old).abs() < 0.001) _gw = v;
+                      }),
                     ),
                     const SizedBox(height: 12),
                     RulerField(
@@ -125,6 +214,60 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       decimals: 1,
                       onChanged: (v) => setState(() => _gw = v),
                     ),
+                  ]),
+                ),
+                const SizedBox(height: 14),
+                Text('活动水平', style: fs(11.5, color: C.muted, ls: 1.2)),
+                const SizedBox(height: 8),
+                FmCard(
+                  pad: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (var i = 0; i < activityNames.length; i++)
+                        _chip(activityNames[i], _act == i, () => setState(() => _act = i)),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text('${activityHints[_act]} · PAL ${activityPals[_act]}（不含训练消耗，训练在三线里单列）',
+                        style: fs(10.5, color: C.dim, h: 1.4)),
+                    const SizedBox(height: 12),
+                    Text('每周减重速度', style: fs(11, color: C.dim)),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final s in speedOptions)
+                        _chip(s == 0 ? '维持' : '${s.toStringAsFixed(2)} kg/周', (_loss - s).abs() < 0.001,
+                            () => setState(() => _loss = s)),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text('只有目标体重低于当前体重时才生效；不够安全下限会自动降档。',
+                        style: fs(10.5, color: C.dim, h: 1.4)),
+                  ]),
+                ),
+                const SizedBox(height: 14),
+                Text('推算出的每日目标', style: fs(11.5, color: C.muted, ls: 1.2)),
+                const SizedBox(height: 8),
+                FmCard(
+                  pad: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text('${plan.target}', style: num(32, w: FontWeight.w800)),
+                      const SizedBox(width: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text('kcal / 天', style: fs(11, color: C.dim)),
+                      ),
+                      const Spacer(),
+                      FmTag(plan.adjusted ? '已按下限' : '公式推算',
+                          kind: plan.adjusted ? FmTagKind.warn : FmTagKind.info),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text(plan.formula, style: fs(10.5, color: C.dim, h: 1.5)),
+                    const SizedBox(height: 6),
+                    Text(
+                        '蛋白 ${plan.protein} g · 碳水 ${plan.carbs} g · 脂肪 ${plan.fat} g（BMI ${plan.bmi.toStringAsFixed(1)}）',
+                        style: fs(11, color: C.muted, h: 1.4)),
+                    const SizedBox(height: 6),
+                    Text('口径：Mifflin-St Jeor BMR × 活动水平 − 减脂缺口；不低于 BMR，且女 ≥1200 / 男 ≥1500 kcal。',
+                        style: fs(10, color: C.dim, h: 1.45)),
                   ]),
                 ),
                 const SizedBox(height: 14),
@@ -175,10 +318,34 @@ class _SettingsPanelState extends State<SettingsPanel> {
                 FmCard(
                   pad: const EdgeInsets.all(14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('数据', style: fs(12.5, w: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Text('所有数据只存本机。想重新开始或测完归零，可以清空一次。',
+                        style: fs(11, color: C.dim, h: 1.45)),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 40,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: C.err,
+                          side: BorderSide(color: C.err.withValues(alpha: 0.5)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
+                        ),
+                        onPressed: _confirmReset,
+                        child: Text('清空本机数据', style: fs(13, w: FontWeight.w600)),
+                      ),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 14),
+                FmCard(
+                  pad: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('关于', style: fs(12.5, w: FontWeight.w600)),
                     const SizedBox(height: 8),
                     for (final t in [
-                      '刻练 FitMark · v0.9.0',
+                      '刻练 FitMark · v0.10.0',
                       '计划引擎、三线口径、恢复规则为离线纯函数',
                       '动线分析在 fitmark-motion（导入视频）',
                       '数据只存在本机；开源 MIT',

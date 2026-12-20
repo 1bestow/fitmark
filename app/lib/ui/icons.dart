@@ -62,6 +62,7 @@ class FmIcons {
   static const warning = 'M12 3l9 17H3L12 3zM12 10v4M12 17h.01';
   static const error = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6';
   static const sparkle = 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z';
+  static const mood = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8.5 9.8v.01M15.5 9.8v.01M8.4 14c.9 1.4 2.1 2.1 3.6 2.1s2.7-.7 3.6-2.1';
   static const heart = 'M12 20.5s-8-4.8-8-10.2A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 8 2.8c0 5.4-8 10.2-8 10.2zM4 12.5h3l1.5-3 2.5 6 2-4h4.5';
   static const stretch = 'M12 4.5a1.6 1.6 0 1 0 .01 0M12 7.5v5M12 12.5l5 4M12 12.5l-4 3M17 16.5v3';
   static const playCircle = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M10 8.5l6 3.5-6 3.5z';

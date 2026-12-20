@@ -6,6 +6,7 @@ import '../icons.dart';
 import '../theme.dart';
 import '../components.dart' show WeightCurve;
 import '../widgets/energy_dashboard.dart';
+import '../widgets/settings_sheet.dart';
 import '../../core/plan.dart';
 import '../../core/logic.dart';
 import 'train_page.dart';
@@ -13,10 +14,6 @@ import 'train_page.dart';
 class TodayPage extends StatelessWidget {
   const TodayPage({super.key, this.variant = 0});
   final int variant;
-
-  static const double _carbsT = 197.0;
-  static const double _proteinT = 99.0;
-  static const double _fatT = 44.0;
 
   String _recReason() {
     final p = app.recChoice;
@@ -46,7 +43,8 @@ class TodayPage extends StatelessWidget {
 
   // ---------------- 公共：能量仪表舱 / 洞察 / 主任务 ----------------
 
-  Widget _energy(DateTime d) {
+  Widget _energy(BuildContext context, DateTime d) {
+    if (!app.profileReady) return _profilePrompt(context);
     final l = app.linesOn(d);
     return FmCard(
       elevated: true,
@@ -57,21 +55,44 @@ class TodayPage extends StatelessWidget {
         budget: l.budget,
         targetKcal: app.targetKcal,
         carbs: app.carbsOn(d),
-        carbsT: _carbsT,
+        carbsT: app.carbsTarget,
         protein: app.proteinOn(d),
-        proteinT: _proteinT,
+        proteinT: app.proteinTarget,
         fat: app.fatOn(d),
-        fatT: _fatT,
+        fatT: app.fatTarget,
       ),
+    );
+  }
+
+  /// 资料不全时的占位：引导去设置填身体资料，而不是显示一个假的目标。
+  Widget _profilePrompt(BuildContext context) {
+    return FmCard(
+      elevated: true,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Row(children: [
+        const FmIcon(FmIcons.info, size: 18, color: C.orange),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('先补全身体资料', style: fs(14, w: FontWeight.w700)),
+            const SizedBox(height: 3),
+            Text('填性别、年龄、身高、体重和活动量，目标热量与三大营养素会按公式自动推算。',
+                style: fs(11, color: C.dim, h: 1.45)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        FmChip('去填写', onTap: () => showSettingsPanel(context)),
+      ]),
     );
   }
 
   /// 轻量洞察：每天最多一条；没有可信结论时返回 null，不硬凑。
   String? _insight(DateTime d) {
+    if (!app.profileReady) return null;
     final prog = app.proteinOn(d);
     final recs = app.workoutsOn(d);
     if (recs.isNotEmpty) {
-      final gap = _proteinT - prog;
+      final gap = app.proteinTarget - prog;
       if (gap > 10) return '今天训练已完成，蛋白质还差 ${gap.round()} g';
       return '今天训练已完成，营养基本跟上，注意休息';
     }
@@ -325,10 +346,10 @@ class TodayPage extends StatelessWidget {
 
   // 状态 D：训练后恢复重点
   Widget _recoveryCard(DateTime d, WorkoutRecord rec) {
-    final gap = _proteinT - app.proteinOn(d);
-    final proteinText = gap > 5
-        ? '根据今日营养记录，还差 ${gap.round()} g 蛋白'
-        : '蛋白质已达标，今天不用再补';
+    final gap = app.profileReady ? app.proteinTarget - app.proteinOn(d) : 0.0;
+    final proteinText = !app.profileReady
+        ? '补全身体资料后，这里按蛋白目标给出缺口'
+        : (gap > 5 ? '根据今日营养记录，还差 ${gap.round()} g 蛋白' : '蛋白质已达标，今天不用再补');
     final recoveryText = rec.muscles.isEmpty
         ? '刚练完的部位 48 小时内再练要降量'
         : '${rec.muscles.join(' / ')} 刚练完，48 小时内再练要降量';
@@ -405,7 +426,7 @@ class TodayPage extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 12),
-        _energy(d),
+        _energy(context, d),
         if (app.sessionActive == false && app.workoutsOn(d).isEmpty && dateKey(d) == dateKey(DateTime.now()))
           _insightRow(d),
         const SizedBox(height: 6),
@@ -435,7 +456,7 @@ class TodayPage extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 12),
-        _energy(d),
+        _energy(context, d),
         _insightRow(d),
         const SizedBox(height: 12),
         _mainTask(context, d),
@@ -452,6 +473,28 @@ class TodayPage extends StatelessWidget {
 
   Widget _weightSection(BuildContext context) {
     final trend = _weightTrend7();
+    if (app.bodyweight <= 0) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const FmIcon(FmIcons.scale, size: 17, color: C.muted),
+          const SizedBox(width: 7),
+          Text('体重', style: fs(14, w: FontWeight.w700, ls: 0.5)),
+          const Spacer(),
+          GestureDetector(
+            onTap: () => _editWeight(context),
+            behavior: HitTestBehavior.opaque,
+            child: Row(children: [
+              const FmIcon(FmIcons.edit, size: 14, color: C.orange),
+              const SizedBox(width: 4),
+              Text('记录', style: fs(12, color: C.orange, w: FontWeight.w600)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Text('还没有体重记录，点右上角记一次，才能算趋势和目标差。', style: fs(11.5, color: C.dim, h: 1.5)),
+      ]);
+    }
+    final hasGoal = app.goalWeight > 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         const FmIcon(FmIcons.scale, size: 17, color: C.muted),
@@ -474,11 +517,13 @@ class TodayPage extends StatelessWidget {
         const SizedBox(width: 7),
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Text('公斤 · 目标 ${app.goalWeight.toStringAsFixed(0)}',
+          child: Text(hasGoal ? '公斤 · 目标 ${app.goalWeight.toStringAsFixed(0)}' : '公斤',
               style: fs(12, color: C.muted)),
         ),
         const Spacer(),
-        FmTag('−${(app.bodyweight - app.goalWeight).toStringAsFixed(1)} kg', kind: FmTagKind.ok),
+        if (hasGoal)
+          FmTag('${app.bodyweight >= app.goalWeight ? '−' : '+'}${(app.bodyweight - app.goalWeight).abs().toStringAsFixed(1)} kg',
+              kind: FmTagKind.ok),
       ]),
       const SizedBox(height: 8),
       if (trend.length >= 2) ...[
@@ -487,13 +532,13 @@ class TodayPage extends StatelessWidget {
         Row(children: [
           Text('7 天前', style: fs(9.5, color: C.dim)),
           const Spacer(),
-          Text('目标 ${app.goalWeight.toStringAsFixed(1)}', style: fs(9.5, color: C.dim)),
-          const Spacer(),
+          if (hasGoal) Text('目标 ${app.goalWeight.toStringAsFixed(1)}', style: fs(9.5, color: C.dim)),
+          if (hasGoal) const Spacer(),
           Text('今天', style: fs(9.5, color: C.dim)),
         ]),
         const SizedBox(height: 6),
       ],
-      _ruler(app.bodyweight, app.goalWeight),
+      if (hasGoal) _ruler(app.bodyweight, app.goalWeight),
     ]);
   }
 
