@@ -1,6 +1,21 @@
 // 数据与计算：食物、宏量、三线、周报、恢复。纯 Dart。
 import 'dart:math' as math;
 
+/// 餐次：顺序即一天中的顺序；[meal] 为空表示未分组（老数据）。
+const mealKeys = ['breakfast', 'lunch', 'dinner', 'snack'];
+const mealNames = {'breakfast': '早餐', 'lunch': '午餐', 'dinner': '晚餐', 'snack': '加餐'};
+
+String mealName(String key) => mealNames[key] ?? key;
+
+/// 按当前时间猜默认餐次。
+String defaultMealFor(DateTime t) {
+  final h = t.hour;
+  if (h >= 4 && h < 10) return 'breakfast';
+  if (h >= 10 && h < 15) return 'lunch';
+  if (h >= 16 && h < 21) return 'dinner';
+  return 'snack';
+}
+
 class FoodEntry {
   final String name;
   final double grams;
@@ -8,11 +23,35 @@ class FoodEntry {
   final double protein;
   final double carbs;
   final double fat;
-  const FoodEntry(this.name, this.grams, this.kcal, this.protein, this.carbs, this.fat);
-  Map<String, dynamic> toJson() => {'n': name, 'g': grams, 'k': kcal, 'p': protein, 'c': carbs, 'f': fat};
+
+  /// 餐次（breakfast/lunch/dinner/snack）；老数据为空串，归到「其他」。
+  final String meal;
+
+  /// 进食时间：当天分钟数（0-1439），-1 表示未填。
+  final int time;
+
+  const FoodEntry(this.name, this.grams, this.kcal, this.protein, this.carbs, this.fat,
+      {this.meal = '', this.time = -1});
+
+  FoodEntry copyWith({String? name, double? grams, int? kcal, double? protein, double? carbs, double? fat, String? meal, int? time}) =>
+      FoodEntry(name ?? this.name, grams ?? this.grams, kcal ?? this.kcal, protein ?? this.protein,
+          carbs ?? this.carbs, fat ?? this.fat,
+          meal: meal ?? this.meal, time: time ?? this.time);
+
+  String get timeText {
+    if (time < 0) return '';
+    final h = time ~/ 60, m = time % 60;
+    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'n': name, 'g': grams, 'k': kcal, 'p': protein, 'c': carbs, 'f': fat,
+        'm': meal, 't': time,
+      };
   factory FoodEntry.fromJson(Map<String, dynamic> j) => FoodEntry(
       j['n'] as String, (j['g'] as num).toDouble(), (j['k'] as num).toInt(),
-      (j['p'] as num).toDouble(), (j['c'] as num).toDouble(), (j['f'] as num).toDouble());
+      (j['p'] as num).toDouble(), (j['c'] as num).toDouble(), (j['f'] as num).toDouble(),
+      meal: j['m'] as String? ?? '', time: (j['t'] as num?)?.toInt() ?? -1);
 }
 
 class WorkoutRecord {

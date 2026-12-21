@@ -42,13 +42,13 @@ demo/index.html
 | `prototypes/plan-train.html` | 计划生成与训练执行界面的定稿版 |
 | `prototypes/adaptation-v2.html` | 宽屏/平板重排的上一版演示 |
 
-## 客户端 App（v0.11.0，Flutter）
+## 客户端 App（v0.12.0，Flutter）
 
 > 源码在 [`app/`](app/)：`flutter build apk --release` 即可复现；数据与清洗口径见 [docs/food-db.md](docs/food-db.md)。
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.11.0](https://github.com/1bestow/fitmark/releases/tag/v0.11.0)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.12.0](https://github.com/1bestow/fitmark/releases/tag/v0.12.0)（Android APK，debug 签名，minSdk 23）。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
@@ -88,6 +88,13 @@ flutter build apk --release
 
 > 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
 > 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；Android 版在 MuMu 模拟器（Android 12，1600×900 横屏）验证过启动、首页、训练页与休息倒计时，真机完整流程仍待实测。
+
+### v0.12.0：饮食模块（整句识别 / 食谱推荐 / 量词标准 / 餐费）
+
+- 饮食页：输入整句或「食物+克数」，识别结果先预览（可改克重、餐次）再入账；没认出的名字直接新建食物条目；最近/收藏成快捷标签。
+- 食谱推荐页：5 个内置食谱包（含控糖、病号清淡与免责声明），按餐次/标签/预算筛选；可自定义食谱包（手写格式或 AI 提示词生成），导入前预览未匹配食材。
+- 餐费：每餐可记金额，今日开销与按月汇总可见。
+- 量词标准：面包、馒头、米饭、鸡蛋等按「个/碗/份」自动换算克数，可按食物覆盖。
 
 ### v0.11.0：动线回放、练后加练、有氧运动、体重趋势页
 

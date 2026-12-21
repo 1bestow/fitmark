@@ -11,6 +11,8 @@ import 'core/plan.dart' as pe;
 import 'core/nutrition.dart';
 import 'core/mood.dart';
 import 'core/food_db.dart';
+import 'core/recipes.dart';
+import 'core/diet_parser.dart';
 import 'core/profile.dart';
 import 'core/tcard.dart';
 import 'core/reward.dart';
@@ -106,6 +108,18 @@ class AppState extends ChangeNotifier {
   final List<WeightPoint> weights = [];
   final List<FoodItem> customFoods = [];
   final Map<String, MoodEntry> moods = {};
+
+  // ---- 饮食模块（餐次/时间/量词/餐费/食谱） ----
+  /// 餐次开销：yyyy-MM-dd → 餐次 → 分
+  final Map<String, Map<String, int>> mealCosts = {};
+  /// 用户全局量词标准：量词 → 克数
+  final Map<String, int> unitOverrides = {};
+  /// 按食物单独覆盖：食物名 → 量词 → 克数
+  final Map<String, Map<String, int>> foodUnitOverrides = {};
+  final List<String> foodFavorites = [];
+  final List<String> foodRecents = [];
+  final List<RecipePack> recipePacks = [];
+  final List<String> recipeFavorites = [];
 
   // ---- 奖励 ----
   int income = 5000; // 可支配月收入（元），只在本机
@@ -231,8 +245,8 @@ class AppState extends ChangeNotifier {
             final j = e as Map<String, dynamic>;
             final f = FoodItem(
               name: j['n'] as String,
-              alias: '',
-              group: '自建',
+              alias: (j['a'] as String?) ?? '',
+              group: (j['g'] as String?) ?? '其他',
               kcal: (j['k'] as num).toInt(),
               protein: (j['p'] as num).toDouble(),
               carbs: (j['c'] as num).toDouble(),
@@ -240,9 +254,37 @@ class AppState extends ChangeNotifier {
               unitGrams: (j['u'] as num?)?.toInt() ?? 100,
               estimated: false,
               custom: true,
+              units: j['un'] is Map
+                  ? (j['un'] as Map).map((k, v) => MapEntry(k.toString(), (v as num).toInt()))
+                  : const {},
             );
             customFoods.add(f);
             FoodDb.registerCustom(f);
+          } catch (_) {}
+        }
+        (m['mc'] as Map? ?? {}).forEach((k, v) {
+          final mm = <String, int>{};
+          (v as Map).forEach((mk, mv) {
+            if (mv is num) mm[mk.toString()] = mv.toInt();
+          });
+          if (mm.isNotEmpty) mealCosts[k.toString()] = mm;
+        });
+        (m['uo'] as Map? ?? {}).forEach((k, v) {
+          if (v is num) unitOverrides[k.toString()] = v.toInt();
+        });
+        (m['fuo'] as Map? ?? {}).forEach((k, v) {
+          final mm = <String, int>{};
+          (v as Map).forEach((uk, uv) {
+            if (uv is num) mm[uk.toString()] = uv.toInt();
+          });
+          if (mm.isNotEmpty) foodUnitOverrides[k.toString()] = mm;
+        });
+        foodFavorites.addAll((m['faf'] as List? ?? []).map((e) => e.toString()));
+        foodRecents.addAll((m['fre'] as List? ?? []).map((e) => e.toString()));
+        recipeFavorites.addAll((m['rfav'] as List? ?? []).map((e) => e.toString()));
+        for (final e in (m['recipes'] as List? ?? [])) {
+          try {
+            recipePacks.add(RecipePack.fromJson((e as Map).cast<String, dynamic>()));
           } catch (_) {}
         }
         (m['moods'] as Map? ?? {}).forEach((k, v) {
@@ -300,6 +342,13 @@ class AppState extends ChangeNotifier {
         'lw': lastWeights,
         'cfoo': customFoods.map((f) => f.toCustomJson()).toList(),
         'moods': moods.map((k, v) => MapEntry(k, v.toJson())),
+        'mc': mealCosts,
+        'uo': unitOverrides,
+        'fuo': foodUnitOverrides,
+        'faf': foodFavorites,
+        'fre': foodRecents,
+        'recipes': recipePacks.where((p) => !p.builtin).map((p) => p.toJson()).toList(),
+        'rfav': recipeFavorites,
         'xex': extraEx,
         'cardio': cardio.map((e) => e.toJson()).toList(),
       }));
@@ -469,6 +518,167 @@ class AppState extends ChangeNotifier {
       list.removeAt(index);
       persist();
     }
+  }
+
+  // ---- 饮食模块：量词 / 餐费 / 加减 / 收藏 / 最近 / 食谱 ----
+
+  /// 解析某食物某量词的克数：按食物覆盖 > 食物自带 > 用户全局 > 内置 > 食物一份。
+  int unitGramsFor(FoodItem f, String unit) {
+    final perFood = foodUnitOverrides[f.name]?[unit];
+    if (perFood != null) return perFood;
+    final own = f.units[unit];
+    if (own != null) return own;
+    final g = unitOverrides[unit];
+    if (g != null) return g;
+    return fallbackUnitGrams(f, unit);
+  }
+
+  void setUnitOverride({String? foodName, required String unit, required int grams}) {
+    if (grams <= 0) return;
+    if (foodName == null) {
+      unitOverrides[unit] = grams;
+    } else {
+      foodUnitOverrides.putIfAbsent(foodName, () => {})[unit] = grams;
+    }
+    persist();
+    notifyListeners();
+  }
+
+  void clearUnitOverride({String? foodName, required String unit}) {
+    if (foodName == null) {
+      unitOverrides.remove(unit);
+    } else {
+      final m = foodUnitOverrides[foodName];
+      if (m != null) {
+        m.remove(unit);
+        if (m.isEmpty) foodUnitOverrides.remove(foodName);
+      }
+    }
+    persist();
+    notifyListeners();
+  }
+
+  /// 解析一句自然语言（用当前量词标准）。
+  DietParseResult parseDiet(String text) =>
+      parseDietText(text, unitGrams: (f, u) => unitGramsFor(f, u));
+
+  /// 餐次开销（分）。
+  int mealCostOn(DateTime d, String meal) => mealCosts[dateKey(d)]?[meal] ?? 0;
+
+  int dayCostOn(DateTime d) => (mealCosts[dateKey(d)] ?? {}).values.fold(0, (a, b) => a + b);
+
+  int monthCostOn(DateTime ref) {
+    final y = ref.year, m = ref.month;
+    var s = 0;
+    mealCosts.forEach((k, v) {
+      if (k.startsWith('$y-${m.toString().padLeft(2, '0')}')) {
+        s += v.values.fold(0, (a, b) => a + b);
+      }
+    });
+    return s;
+  }
+
+  void setMealCost(DateTime d, String meal, int cents) {
+    final k = dateKey(d);
+    final m = mealCosts.putIfAbsent(k, () => {});
+    if (cents <= 0) {
+      m.remove(meal);
+      if (m.isEmpty) mealCosts.remove(k);
+    } else {
+      m[meal] = cents;
+    }
+    persist();
+    notifyListeners();
+  }
+
+  /// 修改/移动一条食物记录（改餐次、改份量、改时间）。
+  void updateFood(int index, FoodEntry e) {
+    final list = foods[dateKey(selected)];
+    if (list == null || index < 0 || index >= list.length) return;
+    list[index] = e;
+    persist();
+    notifyListeners();
+  }
+
+  void touchFoodRecent(String name) {
+    foodRecents.remove(name);
+    foodRecents.insert(0, name);
+    while (foodRecents.length > 12) {
+      foodRecents.removeLast();
+    }
+    persist();
+  }
+
+  void toggleFoodFavorite(String name) {
+    if (!foodFavorites.remove(name)) foodFavorites.add(name);
+    persist();
+    notifyListeners();
+  }
+
+  // ---- 食谱包 ----
+  List<RecipePack> allRecipePacks() => [...builtinRecipePacks(), ...recipePacks];
+
+  /// 某天/某餐的食谱推荐（只筛选排序，不自动入账）。
+  List<RecipeLine> recRecipes({String? meal, Set<String> tags = const {}, int? budgetCents}) {
+    return recommendRecipes(
+        packs: allRecipePacks(),
+        meal: meal,
+        tags: tags,
+        budgetCents: budgetCents,
+        favorites: recipeFavorites);
+  }
+
+  /// 导入食谱包文本：[新增或覆盖同名包, 错误列表]。
+  List<dynamic> importRecipePack(String text, {bool overwrite = false}) {
+    final res = parseRecipePack(text, unitGrams: (f, u) => unitGramsFor(f, u));
+    final pack = res[0] as RecipePack?;
+    final errs = res[1] as List<String>;
+    if (pack == null) return [null, errs];
+    final exist = recipePacks.indexWhere((p) => p.name == pack.name);
+    if (exist >= 0) {
+      if (!overwrite) {
+        return [null, [...errs, '已有同名食谱包「${pack.name}」，选择覆盖或改名']];
+      }
+      recipePacks[exist] = pack;
+    } else {
+      recipePacks.add(pack);
+    }
+    persist();
+    notifyListeners();
+    return [pack, errs];
+  }
+
+  void setRecipeEnabled(RecipePack p, bool on) {
+    final idx = recipePacks.indexOf(p);
+    if (idx >= 0) {
+      recipePacks[idx].enabled = on;
+      persist();
+      notifyListeners();
+    }
+  }
+
+  void deleteRecipePack(RecipePack p) {
+    recipePacks.remove(p);
+    persist();
+    notifyListeners();
+  }
+
+  void toggleRecipeFavorite(String title) {
+    if (!recipeFavorites.remove(title)) recipeFavorites.add(title);
+    persist();
+    notifyListeners();
+  }
+
+  bool dishInRecent(String name) => foodRecents.contains(name);
+  bool dishFavorite(String name) => foodFavorites.contains(name);
+
+  /// 保存（或覆盖）一条自建食物。
+  void saveCustomFood(FoodItem f) {
+    customFoods.removeWhere((e) => e.name == f.name);
+    customFoods.add(f);
+    FoodDb.registerCustom(f);
+    persist();
+    notifyListeners();
   }
 
   void addWorkout(WorkoutRecord w) {

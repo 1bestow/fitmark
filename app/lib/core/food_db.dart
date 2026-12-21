@@ -23,6 +23,9 @@ class FoodItem {
   /// 用户自建条目：不在内置库里，存本机。
   final bool custom;
 
+  /// 该食物自己的量词克数表（如 鸡蛋 {'个':50,'颗':50}）。
+  final Map<String, int> units;
+
   const FoodItem({
     required this.name,
     required this.alias,
@@ -34,12 +37,18 @@ class FoodItem {
     required this.unitGrams,
     required this.estimated,
     this.custom = false,
+    this.units = const {},
   });
 
   String get sourceLabel => custom ? '自建' : (estimated ? '估算' : '成分表');
 
+  /// 别名列表（分号分隔）。
+  List<String> get aliases =>
+      alias.split(';').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+
   Map<String, dynamic> toCustomJson() => {
         'n': name, 'k': kcal, 'p': protein, 'c': carbs, 'f': fat, 'u': unitGrams,
+        'un': units, 'g': group, 'a': alias,
       };
 
   FoodEntry toEntry(double grams) {
@@ -94,6 +103,9 @@ class FoodDb {
         estimated: (row[6] as num).toInt() == 1,
         group: row[7] as String? ?? '',
         alias: row[8] as String? ?? '',
+        units: row.length > 9 && row[9] is Map
+            ? (row[9] as Map).map((k, v) => MapEntry(k.toString(), (v as num).toInt()))
+            : const {},
       ));
     }
     _items = out;
@@ -149,6 +161,25 @@ class FoodDb {
     return out;
   }
 
+  static const categories = ['全部', '主食', '家常菜', '零食', '饮品', '快餐', '水果', '蛋奶', '其他'];
+
+  /// 把成分表的细分类并到 8 个常见分类里（用于食物库浏览）。
+  static String categoryOf(FoodItem f) {
+    if (f.custom) return '其他';
+    const g = {
+      '主食': '主食', '谷类及其制品': '主食', '薯类淀粉及其制品': '主食',
+      '家常菜': '家常菜', '蔬菜类及其制品': '家常菜', '畜肉类及其制品': '家常菜', '禽肉类及其制品': '家常菜',
+      '鱼虾蟹贝类': '家常菜', '干豆类及其制品': '家常菜', '菌藻类': '家常菜', '植物油': '家常菜',
+      '动物油脂类': '家常菜', '肉': '家常菜', '水产': '家常菜', '加工肉': '家常菜', '轻食': '家常菜',
+      '零食': '零食', '坚果种子类': '零食', '甜点': '零食', '其他类': '零食', '坚果': '零食',
+      '饮品': '饮品', '饮料': '饮品',
+      '快餐': '快餐', '外卖': '快餐',
+      '水果': '水果', '水果类及其制品': '水果',
+      '蛋奶': '蛋奶', '蛋类及其制品': '蛋奶', '乳类及其制品': '蛋奶',
+    };
+    return g[f.group] ?? '其他';
+  }
+
   /// 首页快捷：优先常见主食/肉/蛋/奶，成分表条目在前。
   static List<FoodItem> popular({int limit = 6}) {
     final list = _items;
@@ -195,19 +226,45 @@ FoodEntry? parseFoodText(String text) {
   return f.toEntry(grams);
 }
 
+/// 常见量词的内置默认克数。解析顺序：按食物单独覆盖 > 食物自带量词表 > 用户全局默认 > 这里 > 食物「一份」克数。
+const builtinUnitGrams = <String, int>{
+  '个': 50, '颗': 50, '枚': 50, '只': 50,
+  '碗': 200, '碟': 80, '盘': 200, '份': 200, '杯': 250,
+  '片': 20, '块': 50, '袋': 100, '包': 100, '盒': 250, '瓶': 500, '罐': 330, '听': 330,
+  '根': 100, '条': 100, '串': 50, '把': 50, '勺': 10, '张': 100, '套': 200, '支': 50, '瓣': 50,
+};
+
+/// 没有用户覆盖时的量词克数：食物自带量词 > 内置默认（仅限带量词表的食物）> 食物「一份」克数。
+int fallbackUnitGrams(FoodItem f, String unit) {
+  final own = f.units[unit];
+  if (own != null) return own;
+  if (f.units.isNotEmpty) {
+    final b = builtinUnitGrams[unit];
+    if (b != null) return b;
+  }
+  return f.unitGrams;
+}
+
+/// 绝对克数单位（不参与基础克数查表）。
+const gramUnits = {'g', '克', 'ml', '毫升', 'kg', '千克', '斤', '两', '升'};
+
+/// 常用个数类量词（界面里的下拉/编辑顺序）。
+const commonUnits = ['个', '颗', '枚', '碗', '碟', '份', '杯', '片', '袋', '包', '盒', '瓶', '罐', '根', '只', '块', '勺', '盘', '串', '条', '把'];
+
 /// 「2个」「150g」「半斤」「一碗」→ 克数。识别不了返回 null。
 ///
-/// 口径：g/克/ml/毫升 直接当克；斤/两 按 500/50 克；个数类量词（个/只/根/片/碗/杯/盒/份/勺）
-/// 按该食物「一份」的克数乘数量——一份是多少由食物库给出，不是统一 100g。
-double? gramsFrom(String text, FoodItem f) {
-  final s = text
-      .replaceAll('半斤', '250g')
-      .replaceAll('一斤', '500g')
-      .replaceAll('半碗', '0.5碗')
-      .replaceAll('一碗', '1碗');
-  final m = RegExp(r'(\d+(?:\.\d+)?)\s*(g|克|ml|毫升|斤|两|个|只|根|片|碗|杯|盒|份|勺)').firstMatch(s);
+/// 口径：g/克/ml/毫升 直接当克；斤/两 按 500/50 克；个数类量词按
+/// [resolver]（或食物量词表 → 内置默认 → 一份克数）乘数量。
+double? gramsFrom(String text, FoodItem f, {int Function(FoodItem, String)? resolver}) {
+  final s = _cnNum(text
+      .replaceAll('半斤', '0.5斤')
+      .replaceAll('一斤', '1斤'));
+  final m = RegExp(
+          '(${_numPat})\\s*(${commonUnits.join('|')}|g|克|ml|毫升|kg|千克|斤|两|升)')
+      .firstMatch(s);
   if (m == null) return null;
-  final n = double.parse(m.group(1)!);
+  final n = double.tryParse(m.group(1)!);
+  if (n == null) return null;
   final unit = m.group(2)!;
   switch (unit) {
     case 'g':
@@ -215,11 +272,63 @@ double? gramsFrom(String text, FoodItem f) {
     case 'ml':
     case '毫升':
       return n; // 近似 1ml = 1g
+    case 'kg':
+    case '千克':
+    case '升':
+      return n * 1000;
     case '斤':
       return n * 500;
     case '两':
       return n * 50;
     default:
-      return f.unitGrams * n;
+      final per = resolver != null ? resolver(f, unit) : fallbackUnitGrams(f, unit);
+      return per * n;
   }
+}
+
+/// 数量模式：小数或中文数字（半、一~十、两）。
+const _numPat = r'(?:\d+(?:\.\d+)?|半|一|二|两|三|四|五|六|七|八|九|十)';
+
+/// 供解析器复用：完整量词正则（数量 + 单位，可带空格）。
+final qtyUnitRe = RegExp('($_numPat)\\s*(${commonUnits.join('|')}|g|克|ml|毫升|kg|千克|斤|两|升)');
+
+const _cnDigits = {'零': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9};
+
+/// 把句子里的中文数字（半、一~十、十二、二十）换成可解析的阿拉伯数字。
+String _cnNum(String s) {
+  return s.replaceAllMapped(RegExp('([半一二两三四五六七八九十]{1,3})(?=\\s*(?:${commonUnits.join('|')}|g|克|ml|毫升|kg|千克|斤|两|升))'), (m) {
+    final t = m.group(1)!;
+    double v;
+    if (t == '半') {
+      v = 0.5;
+    } else if (t == '十') {
+      v = 10;
+    } else if (t.contains('十')) {
+      final parts = t.split('十');
+      final tens = parts[0].isEmpty ? 1 : (_cnDigits[parts[0]] ?? 1);
+      final ones = parts.length > 1 && parts[1].isNotEmpty ? (_cnDigits[parts[1]] ?? 0) : 0;
+      v = tens * 10 + ones * 1.0;
+    } else if (t == '半') {
+      v = 0.5;
+    } else {
+      v = (_cnDigits[t] ?? 1).toDouble();
+    }
+    return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  });
+}
+
+/// 解析「半碗」「1.5个」这类数量文本为数字。
+double? parseQty(String q) {
+  final t = q.trim();
+  if (t == '半') return 0.5;
+  final d = double.tryParse(t);
+  if (d != null) return d;
+  if (t == '十') return 10;
+  if (t.contains('十')) {
+    final parts = t.split('十');
+    final tens = parts[0].isEmpty ? 1 : (_cnDigits[parts[0]] ?? 1);
+    final ones = parts.length > 1 && parts[1].isNotEmpty ? (_cnDigits[parts[1]] ?? 0) : 0;
+    return tens * 10.0 + ones;
+  }
+  return _cnDigits[t]?.toDouble();
 }

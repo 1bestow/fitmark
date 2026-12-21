@@ -5,6 +5,8 @@ import '../brand.dart';
 import '../icons.dart';
 import '../../core/logic.dart';
 import '../../core/food_db.dart';
+import '../../core/diet_parser.dart';
+import 'recipes_page.dart';
 
 class DietPage extends StatefulWidget {
   const DietPage({super.key});
@@ -15,16 +17,10 @@ class DietPage extends StatefulWidget {
 class _DietPageState extends State<DietPage> {
   final _ctl = TextEditingController();
   String? _hint;
-  bool _focus = false;
 
   @override
   void initState() {
     super.initState();
-    _ctl.addListener(() {
-      final has = _ctl.text.isNotEmpty;
-      if (has != _focus) setState(() => _focus = has);
-      if (has) setState(() {}); // 刷新联想列表
-    });
     FoodDb.ensure().then((_) {
       if (mounted) setState(() {});
     });
@@ -36,525 +32,704 @@ class _DietPageState extends State<DietPage> {
     super.dispose();
   }
 
-  /// 从输入里猜食物名：去掉数量与单位（200g / 2个 / 一碗…），用于新建条目预填。
-  String _guessName(String q) {
-    var t = q.trim();
-    t = t.replaceAll(
-        RegExp(r'[0-9０-９]+(\.[0-9]+)?\s*(g|G|克|kg|千克|ml|ML|毫升|升|个|碗|份|只|片|根|块|杯|勺|两|斤|袋|包|盒|瓶|听)'),
-        '');
-    t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return t.isEmpty ? q.trim() : t;
-  }
+  DateTime get _d => app.selected;
+  int get _nowMin => DateTime.now().hour * 60 + DateTime.now().minute;
 
-  void _add(String text) {
-    final q = text.trim();
+  // ---------- 输入 → 解析 → 预览 ----------
+  void _onInput() {
+    final q = _ctl.text.trim();
     if (q.isEmpty) return;
-    final e = parseFoodText(q) ?? parseFood(q);
-    if (e == null) {
-      setState(() => _hint = FoodDb.ready
-          ? '没认出「${_guessName(q)}」：换个常见叫法，或在下面「新建食物条目」里填一次'
-          : '食物库还在加载，稍等一下再试');
+    final res = app.parseDiet(q);
+    if (res.items.isEmpty) {
+      if (res.unmatched.isNotEmpty) {
+        if (res.unmatched.length == 1) {
+          // 只有一个没认出的名字：直接打开新建条目
+          _newFoodSheet(name: res.unmatched.first);
+        } else {
+          setState(() => _hint = '没认出：${res.unmatched.join('、')}。可以逐条新建，或换个常见叫法');
+        }
+      } else {
+        setState(() => _hint = '没读出食物，写清「食材+数量」试试，例如：鸡蛋2个 馒头100g');
+      }
       return;
     }
-    app.addFood(e);
-    _ctl.clear();
     setState(() => _hint = null);
+    _previewSheet(res);
   }
 
-  /// 点搜索结果：先定份量再记。
-  Future<void> _pickPortion(FoodItem f) async {
+  String _mealOf(FoodEntry e) => e.meal.isEmpty ? 'snack' : e.meal;
+
+  Future<void> _previewSheet(DietParseResult res) async {
+    final items = List<ParsedFood>.from(res.items);
+    final ctrls = [
+      for (var i = 0; i < items.length; i++)
+        TextEditingController(text: items[i].grams.toStringAsFixed(items[i].grams == items[i].grams.roundToDouble() ? 0 : 1))
+    ];
+    final meals = [for (var i = 0; i < items.length; i++) (res.meal ?? defaultMealFor(DateTime.now()))];
+    var unmatched = List<String>.from(res.unmatched);
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) {
+        double gramsOf(int i) => double.tryParse(ctrls[i].text) ?? 0;
+        double kcalOf(int i) {
+          final f = items[i].food;
+          if (f == null) return 0;
+          return f.kcal * gramsOf(i) / 100.0;
+        }
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(18, 14, 18, 18 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('识别结果', style: fs(18, w: FontWeight.w700)),
+              const SizedBox(width: 8),
+              Text('确认后才入账，可改份量和餐次', style: fs(11.5, color: C.muted)),
+              const Spacer(),
+              FmIcon(FmIcons.close, size: 20, color: C.muted),
+            ]),
+            const SizedBox(height: 8),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(children: [
+                  for (var i = 0; i < items.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(items[i].food!.name, style: fs(14.5, w: FontWeight.w600)),
+                            Text('${items[i].unit.isEmpty ? '1份' : '${items[i].qty == items[i].qty.roundToDouble() ? items[i].qty.toInt() : items[i].qty}${items[i].unit}'} · 约 ${kcalOf(i).round()} kcal',
+                                style: fs(11, color: C.muted)),
+                          ]),
+                        ),
+                        SizedBox(
+                          width: 74,
+                          child: TextField(
+                            controller: ctrls[i],
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            style: fs(14),
+                            decoration: InputDecoration(suffixText: 'g', isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8)),
+                            onChanged: (_) => setS(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: () => setS(() {
+                            final k = mealKeys.indexOf(meals[i]);
+                            meals[i] = mealKeys[(k + 1) % mealKeys.length];
+                          }),
+                          child: FmTag(mealNames[meals[i]]!, kind: FmTagKind.accent),
+                        ),
+                      ]),
+                    ),
+                  for (final u in unmatched)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(children: [
+                        FmIcon(FmIcons.warning, size: 16, color: C.warn),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text('没认出「$u」', style: fs(13, color: C.warn))),
+                        TextButton(
+                          onPressed: () async {
+                            final f = await _newFoodSheet(name: u, andReturn: true);
+                            if (f != null) {
+                              final g = await _pickPortion(f, andReturn: true) ?? 0.0;
+                              if (g > 0) {
+                                setS(() => unmatched.remove(u));
+                                final e = f.toEntry(g);
+                                app.addFood(FoodEntry(e.name, e.grams, e.kcal, e.protein, e.carbs, e.fat,
+                                    meal: res.meal ?? defaultMealFor(DateTime.now()), time: _nowMin));
+                                app.touchFoodRecent(e.name);
+                                setState(() {});
+                              }
+                            }
+                          },
+                          child: Text('新建食物', style: fs(12.5, color: C.orange, w: FontWeight.w600)),
+                        ),
+                      ]),
+                    ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: C.orange, foregroundColor: C.onEmber),
+                onPressed: () {
+                  for (var i = 0; i < items.length; i++) {
+                    final f = items[i].food!;
+                    final g = gramsOf(i);
+                    if (g <= 0) continue;
+                    final r = g / 100.0;
+                    app.addFood(FoodEntry(f.name, g, (f.kcal * r).round(), f.protein * r, f.carbs * r, f.fat * r,
+                        meal: meals[i], time: _nowMin));
+                    app.touchFoodRecent(f.name);
+                  }
+                  Navigator.pop(ctx);
+                  _ctl.clear();
+                  setState(() {});
+                },
+                child: const Text('确认入账'),
+              ),
+            ),
+          ]),
+        );
+      }),
+    );
+    for (final c in ctrls) {
+      c.dispose();
+    }
+  }
+
+  // ---------- 份量选择 ----------
+  Future<double?> _pickPortion(FoodItem f, {bool andReturn = false}) async {
     var grams = f.unitGrams.toDouble();
-    final res = await showModalBottomSheet<double>(
+    var qty = 1.0;
+    final unit = (f.units.isNotEmpty ? f.units.keys.first : '');
+    if (unit.isNotEmpty) grams = app.unitGramsFor(f, unit).toDouble();
+    final g = await showModalBottomSheet<double>(
       context: context,
       backgroundColor: C.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(C.rCard))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Expanded(child: Text(f.name, style: fs(16, w: FontWeight.w700))),
-                FmTag(f.sourceLabel, kind: f.custom ? FmTagKind.info : (f.estimated ? FmTagKind.warn : FmTagKind.info)),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) {
+        final per = f.units[f.units.isNotEmpty ? f.units.keys.first : ''] ?? f.unitGrams;
+        final total = unit.isNotEmpty ? per * qty : grams;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(f.name, style: fs(17, w: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('每 100g ${f.kcal} kcal · 蛋白 ${f.protein} 碳水 ${f.carbs} 脂肪 ${f.fat}',
+                style: fs(11.5, color: C.muted)),
+            const SizedBox(height: 14),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _stepBtn('-', () => setS(() {
+                    if (unit.isNotEmpty) {
+                      qty = (qty - 0.5).clamp(0.5, 20);
+                    } else {
+                      grams = (grams - 25).clamp(10, 3000);
+                    }
+                  })),
+              const SizedBox(width: 18),
+              Column(children: [
+                Text(unit.isNotEmpty ? '${qty == qty.roundToDouble() ? qty.toInt() : qty} $unit' : '${grams.round()} g',
+                    style: fs(26, w: FontWeight.w700)),
+                Text('约 ${(f.kcal * total / 100).round()} kcal', style: fs(11.5, color: C.orange)),
               ]),
-              const SizedBox(height: 4),
-              Text('每 100g ${f.kcal} kcal · 蛋白 ${f.protein} 碳水 ${f.carbs} 脂肪 ${f.fat}',
-                  style: fs(11, color: C.dim)),
-              const SizedBox(height: 14),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                _stepBtn('-50', () => setSheet(() => grams = (grams - 50).clamp(1, 2000))),
-                const SizedBox(width: 10),
-                _stepBtn('-10', () => setSheet(() => grams = (grams - 10).clamp(1, 2000))),
-                const SizedBox(width: 18),
-                Column(children: [
-                  Text('${grams.toStringAsFixed(0)} g', style: num(26, w: FontWeight.w800)),
-                  Text('约 ${(f.kcal * grams / 100).round()} kcal',
-                      style: num(12, color: C.orange, w: FontWeight.w700)),
-                ]),
-                const SizedBox(width: 18),
-                _stepBtn('+10', () => setSheet(() => grams = (grams + 10).clamp(1, 2000))),
-                const SizedBox(width: 10),
-                _stepBtn('+50', () => setSheet(() => grams = (grams + 50).clamp(1, 2000))),
-              ]),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 46,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: C.orange,
-                    foregroundColor: C.onEmber,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
-                  ),
-                  onPressed: () => Navigator.pop(ctx, grams),
-                  child: Text('记这一份', style: fs(15, w: FontWeight.w700)),
-                ),
-              ),
+              const SizedBox(width: 18),
+              _stepBtn('+', () => setS(() {
+                    if (unit.isNotEmpty) {
+                      qty = (qty + 0.5).clamp(0.5, 20);
+                    } else {
+                      grams = (grams + 25).clamp(10, 3000);
+                    }
+                  })),
             ]),
-          ),
-        ),
-      ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: C.orange, foregroundColor: C.onEmber),
+                onPressed: () => Navigator.pop(ctx, total),
+                child: const Text('记这一份'),
+              ),
+            ),
+          ]),
+        );
+      }),
     );
-    if (res == null) return;
-    app.addFood(f.toEntry(res));
-    _ctl.clear();
-    setState(() => _hint = null);
+    return g;
   }
 
-  /// 新建食物条目：每 100g 营养值 + 一「份」克数；保存后直接进份量选择。
-  Future<void> _newFoodSheet({String name = ''}) async {
+  Widget _stepBtn(String label, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 42,
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: C.card2, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
+          child: Text(label, style: fs(20, w: FontWeight.w600)),
+        ),
+      );
+
+  // ---------- 新建食物（含量词与分类） ----------
+  Future<FoodItem?> _newFoodSheet({String name = '', bool andReturn = false}) async {
     final nCtl = TextEditingController(text: name);
     final kCtl = TextEditingController();
     final pCtl = TextEditingController();
     final cCtl = TextEditingController();
     final fCtl = TextEditingController();
     final uCtl = TextEditingController(text: '100');
-    String? err;
-    final nav = Navigator.of(context);
-    final res = await showModalBottomSheet<bool>(
+    final aCtl = TextEditingController();
+    var group = '其他';
+    final units = <String, int>{};
+    if (!mounted) return null;
+    final res = await showModalBottomSheet<FoodItem>(
       context: context,
-      backgroundColor: C.card,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(C.rCard))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(18, 14, 18, MediaQuery.of(ctx).viewInsets.bottom + 16),
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) => Padding(
+            padding: EdgeInsets.fromLTRB(18, 14, 18, 18 + MediaQuery.of(ctx).viewInsets.bottom),
             child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('新建食物条目', style: fs(16, w: FontWeight.w700)),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('新建食物条目', style: fs(18, w: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text('内置库里没有的食物，自己填一次就能用；会一直保存在本机。',
-                    style: fs(11, color: C.dim, h: 1.45)),
-                const SizedBox(height: 12),
-                _field('名称', nCtl, '例如：张姐家的肉夹馍'),
-                const SizedBox(height: 8),
+                Text('内置库里没有的，自己填一次以后一直能用；营养按每 100g 填。', style: fs(11.5, color: C.muted)),
+                const SizedBox(height: 10),
+                _field('名称', nCtl, '比如 红烧排骨'),
                 Row(children: [
-                  Expanded(child: _field('热量 kcal /100g', kCtl, '例如 240', number: true)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _field('一份克数', uCtl, '例如 150', number: true)),
+                  Expanded(child: _field('热量 kcal/100g', kCtl, '260', number: true)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _field('一份克数', uCtl, '100', number: true)),
                 ]),
-                const SizedBox(height: 8),
                 Row(children: [
-                  Expanded(child: _field('蛋白 g /100g', pCtl, '例如 12', number: true)),
+                  Expanded(child: _field('蛋白 g/100g', pCtl, '18', number: true)),
                   const SizedBox(width: 8),
-                  Expanded(child: _field('碳水 g /100g', cCtl, '例如 30', number: true)),
+                  Expanded(child: _field('碳水 g/100g', cCtl, '8', number: true)),
                   const SizedBox(width: 8),
-                  Expanded(child: _field('脂肪 g /100g', fCtl, '例如 8', number: true)),
+                  Expanded(child: _field('脂肪 g/100g', fCtl, '16', number: true)),
                 ]),
-                if (err != null) ...[
-                  const SizedBox(height: 8),
-                  Text(err!, style: fs(11, color: C.err)),
-                ],
-                const SizedBox(height: 14),
-                SizedBox(
-                  height: 46,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: C.orange,
-                      foregroundColor: C.onEmber,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
+                _field('别名（分号分隔，可空）', aCtl, '排骨;红烧排骨'),
+                const SizedBox(height: 6),
+                Text('分类', style: fs(12, color: C.muted)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final g in FoodDb.categories.where((e) => e != '全部'))
+                    FmChip(g, on: group == g, onTap: () => setS(() => group = g)),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Text('量词克数（可选）', style: fs(12, color: C.muted)),
+                  const Spacer(),
+                  for (final u in ['个', '碗', '份', '杯'])
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: GestureDetector(
+                        onTap: () => setS(() => units[u] = units[u] == null ? 50 : units[u]! + 50),
+                        child: FmTag(units.containsKey(u) ? '$u ${units[u]}g' : '+ $u', kind: units.containsKey(u) ? FmTagKind.accent : FmTagKind.info),
+                      ),
                     ),
+                ]),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: C.orange, foregroundColor: C.onEmber),
                     onPressed: () {
-                      final name = nCtl.text.trim();
+                      final n = nCtl.text.trim();
                       final k = int.tryParse(kCtl.text.trim());
-                      final p = double.tryParse(pCtl.text.trim());
-                      final c = double.tryParse(cCtl.text.trim());
-                      final ff = double.tryParse(fCtl.text.trim());
-                      final u = int.tryParse(uCtl.text.trim());
-                      if (name.isEmpty) {
-                        setSheet(() => err = '名称不能为空');
-                        return;
-                      }
-                      if (k == null || k < 0 || k > 2000) {
-                        setSheet(() => err = '热量请填 0–2000 的数字（每 100g）');
-                        return;
-                      }
-                      if ((p ?? 0) < 0 || (c ?? 0) < 0 || (ff ?? 0) < 0) {
-                        setSheet(() => err = '营养值不能为负数');
-                        return;
-                      }
-                      final item = FoodItem(
-                        name: name,
-                        alias: '',
-                        group: '自建',
+                      if (n.isEmpty || k == null) return;
+                      final f = FoodItem(
+                        name: n,
+                        alias: aCtl.text.trim(),
+                        group: group,
                         kcal: k,
-                        protein: p ?? 0,
-                        carbs: c ?? 0,
-                        fat: ff ?? 0,
-                        unitGrams: (u == null || u <= 0) ? 100 : u,
-                        estimated: false,
+                        protein: double.tryParse(pCtl.text.trim()) ?? 0,
+                        carbs: double.tryParse(cCtl.text.trim()) ?? 0,
+                        fat: double.tryParse(fCtl.text.trim()) ?? 0,
+                        unitGrams: int.tryParse(uCtl.text.trim()) ?? 100,
+                        estimated: true,
                         custom: true,
+                        units: Map<String, int>.from(units),
                       );
-                      app.addCustomFood(item);
-                      Navigator.pop(ctx, true);
+                      app.saveCustomFood(f);
+                      Navigator.pop(ctx, f);
                     },
-                    child: Text('保存并选份量', style: fs(15, w: FontWeight.w700)),
+                    child: const Text('保存'),
                   ),
                 ),
               ]),
             ),
-          ),
-        ),
-      ),
+          )),
     );
-    if (res == true) {
-      final f = FoodDb.byName(nCtl.text.trim());
-      if (mounted && f != null) {
-        await _pickPortion(f);
-      }
-    }
     nCtl.dispose();
     kCtl.dispose();
     pCtl.dispose();
     cCtl.dispose();
     fCtl.dispose();
     uCtl.dispose();
-    // 抑制未使用警告
-    nav.hashCode;
+    aCtl.dispose();
+    if (res != null && mounted && !andReturn) {
+      final g = await _pickPortion(res);
+      if (g != null && g > 0) {
+        final e = res.toEntry(g);
+        app.addFood(FoodEntry(e.name, e.grams, e.kcal, e.protein, e.carbs, e.fat,
+            meal: defaultMealFor(DateTime.now()), time: _nowMin));
+        app.touchFoodRecent(e.name);
+        setState(() {});
+      }
+    }
+    return res;
   }
 
-  Widget _field(String label, TextEditingController ctl, String hint, {bool number = false}) => TextField(
-        controller: ctl,
-        style: fs(13),
-        keyboardType: number ? TextInputType.number : TextInputType.text,
-        cursorColor: C.orange,
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: fs(11.5, color: C.dim),
-          hintText: hint,
-          hintStyle: fs(11.5, color: C.dim),
-          isDense: true,
-          filled: true,
-          fillColor: C.card2,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(C.rBtn),
-            borderSide: const BorderSide(color: C.line),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(C.rBtn),
-            borderSide: const BorderSide(color: C.orange, width: 1.2),
-          ),
+  Widget _field(String label, TextEditingController ctl, String hint, {bool number = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TextField(
+          controller: ctl,
+          keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          style: fs(14),
+          decoration: InputDecoration(labelText: label, hintText: hint, isDense: true),
         ),
       );
 
-  Widget _stepBtn(String label, VoidCallback onTap) => SizedBox(
-        width: 46,
-        child: TextButton(
-          onPressed: onTap,
-          style: TextButton.styleFrom(
-            backgroundColor: C.card2,
-            foregroundColor: C.ink,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            padding: EdgeInsets.zero,
-          ),
-          child: Text(label, style: fs(12, w: FontWeight.w700)),
+  // ---------- 编辑一条：餐次 / 时间 / 份量 ----------
+  Future<void> _editEntry(int index, FoodEntry e) async {
+    var meal = _mealOf(e);
+    final gCtl = TextEditingController(text: e.grams.toStringAsFixed(e.grams == e.grams.roundToDouble() ? 0 : 1));
+    final tCtl = TextEditingController(text: e.timeText.isEmpty ? '' : e.timeText);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: C.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) => Padding(
+            padding: EdgeInsets.fromLTRB(18, 14, 18, 18 + MediaQuery.of(ctx).viewInsets.bottom),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(e.name, style: fs(17, w: FontWeight.w700)),
+              const SizedBox(height: 10),
+              Text('餐次', style: fs(12, color: C.muted)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 8, children: [
+                for (final m in mealKeys)
+                  FmChip(mealNames[m]!, on: meal == m, onTap: () => setS(() => meal = m)),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: _field('份量 g', gCtl, '100', number: true)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: tCtl,
+                    keyboardType: TextInputType.datetime,
+                    style: fs(14),
+                    decoration: const InputDecoration(labelText: '时间 HH:MM（可空）', isDense: true),
+                  ),
+                ),
+              ]),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      app.removeFood(index);
+                      Navigator.pop(ctx);
+                      setState(() {});
+                    },
+                    child: Text('删除', style: TextStyle(color: C.err)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: C.orange, foregroundColor: C.onEmber),
+                    onPressed: () {
+                      final g = double.tryParse(gCtl.text.trim()) ?? e.grams;
+                      final f = FoodDb.byName(e.name);
+                      int t = -1;
+                      final m = RegExp(r'^(\d{1,2})[:：](\d{2})$').firstMatch(tCtl.text.trim());
+                      if (m != null) {
+                        final hh = int.parse(m.group(1)!), mm = int.parse(m.group(2)!);
+                        if (hh < 24 && mm < 60) t = hh * 60 + mm;
+                      }
+                      FoodEntry ne;
+                      if (f != null && g != e.grams) {
+                        final x = f.toEntry(g);
+                        ne = FoodEntry(x.name, x.grams, x.kcal, x.protein, x.carbs, x.fat, meal: meal, time: t);
+                      } else {
+                        final r = g / (e.grams == 0 ? 1 : e.grams);
+                        ne = FoodEntry(e.name, g, (e.kcal * r).round(), e.protein * r, e.carbs * r, e.fat * r, meal: meal, time: t);
+                      }
+                      app.updateFood(index, ne);
+                      Navigator.pop(ctx);
+                      setState(() {});
+                    },
+                    child: const Text('保存'),
+                  ),
+                ),
+              ]),
+            ]),
+          )),
+    );
+    gCtl.dispose();
+    tCtl.dispose();
+  }
+
+  // ---------- 餐费 ----------
+  Future<void> _editCost(String meal) async {
+    final cur = app.mealCostOn(_d, meal);
+    final ctl = TextEditingController(text: cur == 0 ? '' : (cur / 100).toStringAsFixed(2));
+    final v = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.card,
+        title: Text('${mealNames[meal]}开销', style: fs(16, w: FontWeight.w700)),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(prefixText: '¥ ', hintText: '例如 25.50，留空清零'),
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('取消', style: TextStyle(color: C.muted))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.orange, foregroundColor: C.onEmber),
+            onPressed: () {
+              final t = ctl.text.trim();
+              final d = double.tryParse(t);
+              Navigator.pop(ctx, t.isEmpty ? 0 : ((d ?? 0) * 100).round());
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+    if (v != null) {
+      app.setMealCost(_d, meal, v);
+      setState(() {});
+    }
+  }
+
+  // ---------- 界面 ----------
+  Widget _macroRow(String label, double v, double target, Color color) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(children: [
+          SizedBox(width: 30, child: Text(label, style: fs(12, color: C.muted))),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: Container(
+                height: 4,
+                color: C.line,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: target == 0 ? 0 : (v / target).clamp(0, 1).toDouble(),
+                  child: Container(color: color),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('${v.round()} / ${target.round()} g', style: fs(12, color: C.muted)),
+        ]),
       );
 
   @override
   Widget build(BuildContext context) {
-    final d = app.selected;
-    final l = app.linesOn(d);
-    final list = app.foodsOn(d);
-    final p = app.proteinOn(d), c = app.carbsOn(d), f = app.fatOn(d);
-    final ready = app.profileReady;
-    final carbsT = app.carbsTarget, proteinT = app.proteinTarget, fatT = app.fatTarget;
-    final total = app.targetKcal + l.burn;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),
-      children: [
-        Text('记一笔 → 剩余与宏量实时重算', style: fs(11.5, color: C.dim)),
-        const SizedBox(height: 16),
-        FmCard(
-          accent: true,
-          child: Row(children: [
-            ProgressRing(
-              value: total <= 0 ? 0 : (l.intake / total).clamp(0.0, 1.0),
-              size: 104,
-              stroke: 10,
-              center: Column(mainAxisSize: MainAxisSize.min, children: [
-                AnimatedCount(value: l.intake.toDouble(), style: num(26, w: FontWeight.w800)),
-                Text('摄入 kcal', style: fs(9.5, color: C.dim, ls: 0.8)),
-              ]),
-            ),
-            const SizedBox(width: 18),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Text('剩余预算', style: fs(12, color: C.muted)),
-                  const Spacer(),
-                  Text(ready ? '${l.budget} kcal' : '--',
-                      style: num(17, color: l.budget < 0 ? C.err : C.orange, w: FontWeight.w800)),
+    return AnimatedBuilder(
+      animation: app,
+      builder: (context, _) {
+        final d = _d;
+        final l = app.linesOn(d);
+        final foods = app.foodsOn(d);
+        final pT = app.proteinTarget, cT = app.carbsTarget, fT = app.fatTarget;
+        final canShow = app.profileReady;
+
+        return ListView(padding: const EdgeInsets.fromLTRB(18, 6, 18, 28), children: [
+          Text('记一笔 → 剩余与宏量实时重算', style: fs(12, color: C.muted)),
+          const SizedBox(height: 10),
+          // 预算卡
+          FmCard(
+            child: Row(children: [
+              ProgressRing(
+                value: l.budget <= 0 ? 1 : (l.budget / l.target).clamp(0, 1).toDouble(),
+                size: 92,
+                stroke: 9,
+                color: C.orange,
+                center: Column(mainAxisSize: MainAxisSize.min, children: [
+                  AnimatedCount(value: l.budget.toDouble(), style: fs(24, w: FontWeight.w700)),
+                  Text('摄入 kcal', style: fs(10.5, color: C.muted)),
                 ]),
-                const SizedBox(height: 10),
-                if (ready) ...[
-                  _macroRow('蛋白', p, proteinT, C.ink),
-                  const SizedBox(height: 7),
-                  _macroRow('碳水', c, carbsT, C.orange),
-                  const SizedBox(height: 7),
-                  _macroRow('脂肪', f, fatT, C.muted),
-                ] else
-                  Text('补全身体资料后，这里按公式给出每日目标与宏量。',
-                      style: fs(11, color: C.dim, h: 1.5)),
-              ]),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        FmCard(
-          child: Column(children: [
-            TextField(
-              controller: _ctl,
-              style: fs(14),
-              onSubmitted: _add,
-              cursorColor: C.orange,
-              decoration: InputDecoration(
-                hintText: '例如：鸡胸肉 200g / 米饭 150g / 鸡蛋 2个',
-                hintStyle: fs(12.5, color: C.dim),
-                prefixIcon: const Padding(
-                  padding: EdgeInsets.only(left: 12, right: 8),
-                  child: FmIcon(FmIcons.search, size: 18, color: C.dim),
-                ),
-                prefixIconConstraints: const BoxConstraints(minWidth: 0),
-                isDense: true,
-                filled: true,
-                fillColor: C.card2,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(C.rBtn),
-                  borderSide: BorderSide(color: _focus ? C.orange : C.line),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(C.rBtn),
-                  borderSide: const BorderSide(color: C.orange, width: 1.2),
-                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(children: [
+              const SizedBox(width: 16),
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    for (final f in (FoodDb.ready ? FoodDb.popular(limit: 5) : const <FoodItem>[]))
-                      Padding(
-                        padding: const EdgeInsets.only(right: 7),
-                        child: FmChip('${f.name} ${f.unitGrams}g', onTap: () => _add('${f.name} ${f.unitGrams}g')),
-                      ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Text('剩余预算', style: fs(12.5, color: C.muted)),
+                    const Spacer(),
+                    Text('今日开销 ¥${(app.dayCostOn(d) / 100).toStringAsFixed(2)}',
+                        style: fs(12.5, color: C.orange, w: FontWeight.w600)),
                   ]),
-                ),
+                  const SizedBox(height: 4),
+                  if (canShow) ...[
+                    _macroRow('蛋白', app.proteinOn(d), pT, C.ok),
+                    _macroRow('碳水', app.carbsOn(d), cT, C.orange),
+                    _macroRow('脂肪', app.fatOn(d), fT, C.blue),
+                  ] else
+                    Text('补全身体资料后，这里按公式给出每日目标与宏量。', style: fs(12.5, color: C.muted)),
+                ]),
               ),
-              const SizedBox(width: 8),
-              SizedBox(
-                height: 40,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: C.orange,
-                    foregroundColor: C.onEmber,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
-                    textStyle: fs(13, w: FontWeight.w700, ls: 1.0),
-                  ),
-                  onPressed: () => _add(_ctl.text),
-                  child: const Text('记一笔'),
-                ),
-              ),
-            ]),
-            if (_hint != null) ...[
-              const SizedBox(height: 8),
-              Row(children: [
-                const FmIcon(FmIcons.warning, size: 14, color: C.err),
-                const SizedBox(width: 6),
-                Expanded(child: Text(_hint!, style: fs(11, color: C.err))),
-              ]),
-            ],
-          ]),
-        ),
-        const SizedBox(height: 18),
-        if (FoodDb.ready && _ctl.text.trim().isNotEmpty) ...[
-          _suggestions(),
-          const SizedBox(height: 18),
-        ],
-        Row(children: [
-          Text('今天吃了什么', style: fs(14, w: FontWeight.w700, ls: 0.4)),
-          const SizedBox(width: 8),
-          FmTag('${list.length} 条'),
-          const Spacer(),
-          Text('蛋白优先', style: fs(10.5, color: C.dim)),
-        ]),
-        const SizedBox(height: 10),
-        if (list.isEmpty)
-          FmCard(
-            child: Text('还没有记录。记一条 → 剩余预算与宏量会实时重算。',
-                style: fs(12, color: C.dim, h: 1.6)),
-          )
-        else
-          FmCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: Column(children: [
-              for (var i = 0; i < list.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: C.line),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  child: Row(children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(color: C.orangeA12, borderRadius: BorderRadius.circular(8)),
-                      child: const Center(child: FmIcon(FmIcons.meal, size: 15, color: C.orange)),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${list[i].name} ${list[i].grams.toStringAsFixed(0)}g',
-                            style: fs(13.5, w: FontWeight.w600)),
-                        const SizedBox(height: 2),
-                        Text(
-                            '蛋白 ${list[i].protein.toStringAsFixed(1)} · 碳水 ${list[i].carbs.toStringAsFixed(1)} · 脂肪 ${list[i].fat.toStringAsFixed(1)} g',
-                            style: fs(10.5, color: C.dim)),
-                      ]),
-                    ),
-                    Text('${list[i].kcal}', style: num(13, color: C.muted, w: FontWeight.w600)),
-                    const SizedBox(width: 6),
-                    InkWell(
-                      onTap: () => setState(() => app.removeFood(i)),
-                      borderRadius: BorderRadius.circular(6),
-                      child: const Padding(
-                        padding: EdgeInsets.all(5),
-                        child: FmIcon(FmIcons.close, size: 14, color: C.dim),
-                      ),
-                    ),
-                  ]),
-                ),
-              ],
             ]),
           ),
-      ],
+          const SizedBox(height: 10),
+          // 输入卡
+          FmCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                FmIcon(FmIcons.search, size: 18, color: C.muted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _ctl,
+                    style: fs(14.5),
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _onInput(),
+                    decoration: InputDecoration(
+                      hintText: '整句也行：一碗酥肉一个馒头一碟咸菜 / 馒头100g',
+                      hintStyle: fs(13.5, color: C.dim),
+                      isDense: true,
+                      border: InputBorder.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 42,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: C.orange, foregroundColor: C.onEmber, padding: const EdgeInsets.symmetric(horizontal: 16)),
+                    onPressed: _onInput,
+                    child: const Text('识别'),
+                  ),
+                ),
+              ]),
+              if (_hint != null) ...[
+                const SizedBox(height: 8),
+                Row(children: [
+                  FmIcon(FmIcons.warning, size: 15, color: C.warn),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(_hint!, style: fs(12, color: C.warn))),
+                ]),
+              ],
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final r in app.foodRecents.take(5))
+                  FmChip('$r ${FoodDb.byName(r)?.unitGrams ?? 100}g', onTap: () => _quickAdd(r)),
+                for (final f in app.foodFavorites.take(4))
+                  if (!app.foodRecents.take(5).contains(f)) FmChip('$f ${FoodDb.byName(f)?.unitGrams ?? 100}g', onTap: () => _quickAdd(f)),
+                FmChip('食谱推荐', icon: FmIcons.meal, onTap: _openRecipes),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          if (foods.isEmpty)
+            FmCard(
+              child: Text('还没有记录。上面整句输入或点快捷食物，记一笔 → 剩余预算与宏量会实时重算。',
+                  style: fs(13, color: C.muted)),
+            )
+          else
+            for (final m in mealKeys) _mealSection(m, foods),
+        ]);
+      },
     );
   }
 
-  Widget _suggestions() {
-    final q = _ctl.text.trim();
-    final hits = FoodDb.search(q, limit: 8);
-    if (hits.isEmpty) {
-      return FmCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const FmIcon(FmIcons.search, size: 15, color: C.dim),
+  Future<void> _quickAdd(String name) async {
+    final f = FoodDb.byName(name);
+    if (f == null) return;
+    final g = await _pickPortion(f);
+    if (g == null || g <= 0) return;
+    final e = f.toEntry(g);
+    app.addFood(FoodEntry(e.name, e.grams, e.kcal, e.protein, e.carbs, e.fat, meal: defaultMealFor(DateTime.now()), time: _nowMin));
+    app.touchFoodRecent(name);
+    setState(() {});
+  }
+
+  Future<void> _openRecipes() async {
+    final t = await Navigator.of(context).push<String>(
+        MaterialPageRoute(builder: (_) => RecipesPage(presetMeal: defaultMealFor(DateTime.now()))));
+    if (t != null && t.isNotEmpty) {
+      _ctl.text = t;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Widget _mealSection(String meal, List<FoodEntry> all) {
+    final idxs = <int>[for (var i = 0; i < all.length; i++) if (_mealOf(all[i]) == meal) i];
+    if (idxs.isEmpty) return const SizedBox.shrink();
+    final items = [for (final i in idxs) all[i]];
+    final kcal = items.fold(0, (a, b) => a + b.kcal);
+    final cost = app.mealCostOn(_d, meal);
+    final times = items.map((e) => e.time).where((t) => t >= 0).toList()..sort();
+    final first = times.isEmpty ? '' : items.firstWhere((e) => e.time == times.first).timeText;
+    final last = times.isEmpty ? '' : items.firstWhere((e) => e.time == times.last).timeText;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+          child: Row(children: [
+            Text(mealNames[meal]!, style: fs(15, w: FontWeight.w700)),
             const SizedBox(width: 8),
-            Expanded(
-              child: Text('食物库里没有「${_guessName(q)}」。可以自己新建一条，每 100g 填一次，以后一直能用。',
-                  style: fs(11.5, color: C.dim, h: 1.5)),
+            if (first.isNotEmpty)
+              Text(first == last ? first : '$first–$last', style: fs(11.5, color: C.muted)),
+            const Spacer(),
+            Text('$kcal kcal', style: fs(12.5, color: C.ink)),
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: () => _editCost(meal),
+              child: FmTag(cost == 0 ? '+ 记开销' : '¥${(cost / 100).toStringAsFixed(2)}', kind: cost == 0 ? FmTagKind.info : FmTagKind.accent),
             ),
           ]),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            height: 38,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: C.orange,
-                side: BorderSide(color: C.orange.withValues(alpha: 0.55)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
-              ),
-              onPressed: () => _newFoodSheet(name: _guessName(q)),
-              icon: const FmIcon(FmIcons.plus, size: 15, color: C.orange),
-              label: Text('新建食物条目「${_guessName(q)}」', style: fs(12.5, w: FontWeight.w600)),
-            ),
-          ),
-        ]),
-      );
-    }
-    return FmCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      child: Column(children: [
-        for (var i = 0; i < hits.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: C.line),
-          InkWell(
-            onTap: () => _pickPortion(hits[i]),
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Flexible(
-                          child: Text(hits[i].name,
-                              style: fs(13.5, w: FontWeight.w600), overflow: TextOverflow.ellipsis)),
-                      const SizedBox(width: 6),
-                      if (hits[i].custom)
-                        const FmTag('自建', kind: FmTagKind.info)
-                      else if (hits[i].estimated)
-                        const FmTag('估', kind: FmTagKind.warn),
-                    ]),
-                    const SizedBox(height: 2),
-                    Text('${hits[i].group} · 每 100g ${hits[i].kcal.toStringAsFixed(0)} kcal · 蛋白 ${hits[i].protein.toStringAsFixed(1)} g',
-                        style: fs(10.5, color: C.dim)),
+        ),
+        FmCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          child: Column(children: [
+            for (final i in idxs)
+              InkWell(
+                onTap: () => _editEntry(i, all[i]),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(children: [
+                    _mealIcon(meal),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(all[i].name, style: fs(14.5, w: FontWeight.w500)),
+                        Text(
+                            '${all[i].grams.round()} g${all[i].timeText.isEmpty ? '' : ' · ${all[i].timeText}'} · 蛋白 ${all[i].protein.round()} 碳水 ${all[i].carbs.round()} 脂肪 ${all[i].fat.round()}',
+                            style: fs(11, color: C.muted)),
+                      ]),
+                    ),
+                    Text('${all[i].kcal} kcal', style: fs(13, color: C.muted)),
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: () {
+                        app.removeFood(i);
+                        setState(() {});
+                      },
+                      child: FmIcon(FmIcons.close, size: 16, color: C.dim),
+                    ),
                   ]),
                 ),
-                Text('${hits[i].unitGrams}g', style: fs(11.5, color: C.muted)),
-                const SizedBox(width: 6),
-                const FmIcon(FmIcons.chevronRight, size: 14, color: C.dim),
-              ]),
-            ),
-          ),
-        ],
-        const Divider(height: 1, color: C.line),
-        InkWell(
-          onTap: () => _newFoodSheet(name: _guessName(q)),
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11),
-            child: Row(children: [
-              const FmIcon(FmIcons.plus, size: 15, color: C.orange),
-              const SizedBox(width: 8),
-              Text('没有合适的？新建一条', style: fs(12.5, color: C.orange, w: FontWeight.w600)),
-            ]),
-          ),
+              ),
+          ]),
         ),
       ]),
     );
   }
 
-  Widget _macroRow(String label, double v, double target, Color color) => Column(children: [
-        Row(children: [
-          Text(label, style: fs(10.5, color: C.dim, ls: 0.6)),
-          const Spacer(),
-          Text('${v.toStringAsFixed(0)} / ${target.toStringAsFixed(0)} g',
-              style: num(10.5, color: C.muted, w: FontWeight.w600)),
-        ]),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: LinearProgressIndicator(
-            value: target <= 0 ? 0 : (v / target).clamp(0.0, 1.0),
-            minHeight: 3,
-            backgroundColor: C.line,
-            valueColor: AlwaysStoppedAnimation(color),
-          ),
-        ),
-      ]);
+  Widget _mealIcon(String m) {
+    final icon = switch (m) {
+      'breakfast' => FmIcons.sparkle,
+      'lunch' => FmIcons.meal,
+      'dinner' => FmIcons.sleep,
+      _ => FmIcons.heart,
+    };
+    return Container(
+      width: 30,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: C.card2, borderRadius: BorderRadius.circular(10)),
+      child: FmIcon(icon, size: 16, color: C.muted),
+    );
+  }
 }
