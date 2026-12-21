@@ -10,6 +10,8 @@ import '../widgets/settings_sheet.dart';
 import '../../core/plan.dart';
 import '../../core/logic.dart';
 import 'train_page.dart';
+import 'cardio_page.dart';
+import 'weight_page.dart';
 
 class TodayPage extends StatelessWidget {
   const TodayPage({super.key, this.variant = 0});
@@ -438,7 +440,7 @@ class TodayPage extends StatelessWidget {
           tail: app.sessionActive ? '进行中' : (app.workoutsOn(d).isNotEmpty ? '已完成' : '按恢复推荐'),
         ),
         SlantDivider(height: 12),
-        section('体重', _weightSection(context)),
+        section('记录', _bottomRow(context)),
       ],
     );
   }
@@ -461,7 +463,7 @@ class TodayPage extends StatelessWidget {
         const SizedBox(height: 12),
         _mainTask(context, d),
         const SizedBox(height: 12),
-        FmCard(child: _weightSection(context)),
+        _bottomRow(context),
       ],
     );
   }
@@ -471,75 +473,97 @@ class TodayPage extends StatelessWidget {
     return _weekly(d);
   }
 
-  Widget _weightSection(BuildContext context) {
+  /// 首页底部两方卡：体重趋势 + 有氧运动。
+  Widget _bottomRow(BuildContext context) {
     final trend = _weightTrend7();
-    if (app.bodyweight <= 0) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final cardio = app.cardioOn(app.selected);
+    final cMin = cardio.fold<int>(0, (a, b) => a + b.minutes);
+    final cKcal = cardio.fold<int>(0, (a, b) => a + b.kcal);
+
+    Widget head(String title, String icon) => Row(children: [
+          FmIcon(icon, size: 15, color: C.muted),
+          const SizedBox(width: 6),
+          Text(title, style: fs(13, w: FontWeight.w700, ls: 0.2)),
+          const Spacer(),
+          const FmIcon(FmIcons.back, size: 13, color: C.dim),
+        ]);
+
+    final left = FmCard(
+      padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WeightTrendPage())),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const FmIcon(FmIcons.scale, size: 17, color: C.muted),
-          const SizedBox(width: 7),
-          Text('体重', style: fs(14, w: FontWeight.w700, ls: 0.5)),
+          const FmIcon(FmIcons.scale, size: 15, color: C.muted),
+          const SizedBox(width: 6),
+          Text('体重趋势', style: fs(13, w: FontWeight.w700, ls: 0.2)),
           const Spacer(),
           GestureDetector(
-            onTap: () => _editWeight(context),
+            onTap: () => showWeightDialog(context),
             behavior: HitTestBehavior.opaque,
             child: Row(children: [
-              const FmIcon(FmIcons.edit, size: 14, color: C.orange),
-              const SizedBox(width: 4),
-              Text('记录', style: fs(12, color: C.orange, w: FontWeight.w600)),
+              const FmIcon(FmIcons.edit, size: 12, color: C.orange),
+              const SizedBox(width: 3),
+              Text('记录', style: fs(11, color: C.orange, w: FontWeight.w600)),
             ]),
           ),
         ]),
         const SizedBox(height: 6),
-        Text('还没有体重记录，点右上角记一次，才能算趋势和目标差。', style: fs(11.5, color: C.dim, h: 1.5)),
-      ]);
-    }
-    final hasGoal = app.goalWeight > 0;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        const FmIcon(FmIcons.scale, size: 17, color: C.muted),
-        const SizedBox(width: 7),
-        Text('体重', style: fs(14, w: FontWeight.w700, ls: 0.5)),
-        const Spacer(),
-        GestureDetector(
-          onTap: () => _editWeight(context),
-          behavior: HitTestBehavior.opaque,
-          child: Row(children: [
-            const FmIcon(FmIcons.edit, size: 14, color: C.orange),
+        if (app.bodyweight > 0) ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(app.bodyweight.toStringAsFixed(1), style: num(28)),
             const SizedBox(width: 4),
-            Text('记录', style: fs(12, color: C.orange, w: FontWeight.w600)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Text('kg', style: fs(11, color: C.muted)),
+            ),
+            const Spacer(),
+            if (app.goalWeight > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Text('目标 ${app.goalWeight.toStringAsFixed(0)}', style: fs(10, color: C.dim)),
+              ),
           ]),
-        ),
+          const SizedBox(height: 4),
+          if (trend.length >= 2)
+            WeightCurve(trend, goal: app.goalWeight, height: 34)
+          else
+            Text('记两次体重后出现趋势线', style: fs(10, color: C.dim, h: 1.5)),
+        ] else
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Text('还没有体重记录，点「记录」记一次，才能算趋势和目标差。',
+                style: fs(10.5, color: C.dim, h: 1.55)),
+          ),
       ]),
-      const SizedBox(height: 6),
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        AnimatedCount(value: app.bodyweight, decimals: 1, style: num(36)),
-        const SizedBox(width: 7),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(hasGoal ? '公斤 · 目标 ${app.goalWeight.toStringAsFixed(0)}' : '公斤',
-              style: fs(12, color: C.muted)),
-        ),
-        const Spacer(),
-        if (hasGoal)
-          FmTag('${app.bodyweight >= app.goalWeight ? '−' : '+'}${(app.bodyweight - app.goalWeight).abs().toStringAsFixed(1)} kg',
-              kind: FmTagKind.ok),
-      ]),
-      const SizedBox(height: 8),
-      if (trend.length >= 2) ...[
-        WeightCurve(trend, goal: app.goalWeight, height: 46),
-        const SizedBox(height: 4),
-        Row(children: [
-          Text('7 天前', style: fs(9.5, color: C.dim)),
-          const Spacer(),
-          if (hasGoal) Text('目标 ${app.goalWeight.toStringAsFixed(1)}', style: fs(9.5, color: C.dim)),
-          if (hasGoal) const Spacer(),
-          Text('今天', style: fs(9.5, color: C.dim)),
+    );
+
+    final right = FmCard(
+      padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CardioPage())),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        head('有氧运动', FmIcons.run),
+        const SizedBox(height: 8),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${cMin > 0 ? cMin : cKcal}', style: num(28, color: cMin > 0 ? C.ink : C.dim)),
+          const SizedBox(width: 4),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5),
+            child: Text(cMin > 0 ? '分钟' : (cKcal > 0 ? 'kcal' : '今天还没记'), style: fs(11, color: C.muted)),
+          ),
         ]),
-        const SizedBox(height: 6),
-      ],
-      if (hasGoal) _ruler(app.bodyweight, app.goalWeight),
-    ]);
+        const SizedBox(height: 5),
+        Text(cMin > 0 ? '约 $cKcal kcal · 已计入当天消耗' : '跑步 · 羽毛球 · 爬楼梯 · 爬坡',
+            style: fs(10, color: C.dim, h: 1.5)),
+      ]),
+    );
+
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: left),
+        const SizedBox(width: 10),
+        Expanded(child: right),
+      ]),
+    );
   }
 
   /// 最近 7 天的体重序列（每天取当天最新一条，缺的天沿用前值；不足 2 天返回空）。
@@ -601,70 +625,7 @@ class TodayPage extends StatelessWidget {
     ]);
   }
 
-  Widget _ruler(double current, double goal) {
-    final ticks = List.generate(5, (i) => current + (goal - current) * i / 4);
-    return SizedBox(
-      height: 44,
-      child: LayoutBuilder(builder: (ctx, box) {
-        final w = box.maxWidth;
-        return Stack(children: [
-          Positioned(left: 0, right: 0, top: 20, child: Container(height: 1, color: C.line)),
-          for (var i = 0; i < ticks.length; i++)
-            Positioned(
-              left: w * i / 4 - 24,
-              top: 10,
-              child: SizedBox(
-                width: 48,
-                child: Column(children: [
-                  Container(
-                    width: 11,
-                    height: 11,
-                    decoration: BoxDecoration(
-                      color: i == 0 ? C.orange : C.bg,
-                      border: Border.all(color: i == 0 ? C.orange : C.line, width: 2),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(ticks[i].toStringAsFixed(1), style: fs(9.5, color: C.dim)),
-                ]),
-              ),
-            ),
-        ]);
-      }),
-    );
-  }
 
-  Future<void> _editWeight(BuildContext context) async {
-    final tc = TextEditingController(text: app.bodyweight.toStringAsFixed(1));
-    final v = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: C.card,
-        title: const Text('记录体重（公斤）'),
-        content: TextField(
-          controller: tc,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(hintText: '例如 76.8'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          FilledButton(
-            style: FilledButton.styleFrom(
-                backgroundColor: C.orange,
-                foregroundColor: C.onEmber,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn))),
-            onPressed: () => Navigator.pop(ctx, tc.text),
-            child: const Text('保存'),
-          ),
-        ],
-      ),
-    );
-    if (v != null) {
-      final kg = double.tryParse(v);
-      if (kg != null && kg > 20 && kg < 300) app.setWeight(kg);
-    }
-  }
 }
 
 

@@ -1,20 +1,28 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../core/motion.dart';
 import '../../core/motion_native.dart';
+import '../../core/motion_overlay.dart';
+import '../../core/plan.dart' show liftLabel;
 import '../../state.dart' show app;
 import '../brand.dart';
 import '../icons.dart';
 import '../theme.dart';
 
 class MotionPage extends StatefulWidget {
-  const MotionPage({super.key, this.recordIndex});
+  const MotionPage({super.key, this.recordIndex, this.lifts = const []});
 
   /// 结果写回哪一条训练记录；为空则不写。
   final int? recordIndex;
+
+  /// 当天训练里包含的三大项（bench/squat/deadlift）；为空时允许三项任选。
+  final List<String> lifts;
 
   @override
   State<MotionPage> createState() => _MotionPageState();
@@ -25,8 +33,35 @@ class _MotionPageState extends State<MotionPage> {
   var _progress = 0.0;
   var _error = '';
   MotionResult? _result;
+  MotionRun? _run;
   var _demo = false;
   String _fileName = '';
+  late String _lift = widget.lifts.isNotEmpty ? widget.lifts.first : 'squat';
+  VideoPlayerController? _video;
+  String _videoPath = '';
+  var _genVideo = false;
+  var _videoPct = 0.0;
+
+  List<String> get _liftChoices =>
+      widget.lifts.isNotEmpty ? widget.lifts : const ['bench', 'squat', 'deadlift'];
+
+  void _dropVideo() {
+    _video?.dispose();
+    _video = null;
+    _videoPath = '';
+  }
+
+  void _chooseLift(String l) {
+    if (l == _lift) return;
+    setState(() {
+      _lift = l;
+      _result = null;
+      _run = null;
+      _demo = false;
+      _error = '';
+      _dropVideo();
+    });
+  }
 
   Future<void> _pick() async {
     setState(() {
@@ -34,7 +69,9 @@ class _MotionPageState extends State<MotionPage> {
       _error = '';
       _progress = 0;
       _result = null;
+      _run = null;
       _demo = false;
+      _dropVideo();
     });
     try {
       final file = await ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 30));
@@ -43,8 +80,9 @@ class _MotionPageState extends State<MotionPage> {
         return;
       }
       _fileName = file.name;
-      final result = await MotionAnalyzer.analyze(
+      final run = await MotionAnalyzer.analyze(
         file.path,
+        lift: _lift,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p.value);
         },
@@ -52,8 +90,9 @@ class _MotionPageState extends State<MotionPage> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _result = result;
-        _error = result == null ? '这一段没分析出来。换个角度、保证杠与人全程在画面里再试一次。' : '';
+        _run = run;
+        _result = run?.result;
+        _error = run == null ? '这一段没分析出来。换个角度、保证杠与人全程在画面里再试一次。' : '';
       });
     } catch (e) {
       if (!mounted) return;
@@ -65,12 +104,74 @@ class _MotionPageState extends State<MotionPage> {
   }
 
   void _runDemo() {
+    final run = demoMotionRun(lift: _lift);
     setState(() {
       _demo = true;
       _error = '';
-      _result = demoMotionResult();
+      _run = run;
+      _result = run.result;
       _progress = 1;
+      _dropVideo();
     });
+  }
+
+  Future<void> _makeVideo() async {
+    final run = _run;
+    if (run == null) return;
+    setState(() {
+      _genVideo = true;
+      _videoPct = 0;
+      _dropVideo();
+    });
+    try {
+      final path = await makeOverlayVideo(
+        run,
+        liftKey: _lift,
+        onProgress: (v) {
+          if (mounted) setState(() => _videoPct = v);
+        },
+      );
+      if (!mounted) return;
+      if (path == null) {
+        setState(() => _genVideo = false);
+        _toast('叠加视频生成失败，可能这台设备的编码器不支持');
+        return;
+      }
+      final c = VideoPlayerController.file(File(path));
+      await c.initialize();
+      await c.setLooping(true);
+      if (!mounted) {
+        await c.dispose();
+        return;
+      }
+      setState(() {
+        _genVideo = false;
+        _videoPath = path;
+        _video = c;
+      });
+      await c.play();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _genVideo = false);
+      _toast('叠加视频生成失败：$e');
+    }
+  }
+
+  Future<void> _saveVideo() async {
+    if (_videoPath.isEmpty) return;
+    try {
+      final bytes = await File(_videoPath).readAsBytes();
+      final uri = await FilePicker.saveFile(
+        dialogTitle: '保存叠加视频',
+        fileName: '动线-${liftLabel[_lift] ?? _lift}.mp4',
+        mimeType: 'video/mp4',
+        bytes: bytes,
+      );
+      if (uri == null) return;
+      _toast('已保存视频');
+    } catch (e) {
+      _toast('保存失败：$e');
+    }
   }
 
   void _save() {
@@ -144,8 +245,19 @@ class _MotionPageState extends State<MotionPage> {
     );
   }
 
+  Widget _liftChips() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Wrap(spacing: 8, children: [
+        for (final l in _liftChoices)
+          FmChip(liftLabel[l] ?? l, onTap: () => _chooseLift(l), on: _lift == l),
+      ]),
+    );
+  }
+
   Widget _intro() {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _liftChips(),
       FmCard(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -271,6 +383,10 @@ class _MotionPageState extends State<MotionPage> {
         ]),
       ),
       const SizedBox(height: 10),
+      if (Platform.isAndroid) ...[
+        _videoCard(),
+        const SizedBox(height: 10),
+      ],
       Wrap(spacing: 10, runSpacing: 10, children: [
         _metric('垂直行程', '${r.metrics.romCm.toStringAsFixed(0)} cm', '高度差'),
         _metric('前后最大偏移', '${r.metrics.lateralMaxCm.toStringAsFixed(1)} cm', '相对起点竖直线的最大距离'),
@@ -338,6 +454,80 @@ class _MotionPageState extends State<MotionPage> {
         style: fs(10.5, color: C.dim, h: 1.7),
       ),
     ];
+  }
+
+  Widget _videoCard() {
+    final c = _video;
+    return FmCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const FmIcon(FmIcons.play, size: 15, color: C.ink),
+          const SizedBox(width: 8),
+          Text('叠加回放视频', style: fs(14, w: FontWeight.w700)),
+          const Spacer(),
+          Text('骨架 + 轨迹', style: caps(9.5, color: C.dim, ls: 1.4)),
+        ]),
+        const SizedBox(height: 6),
+        Text('把这一组的骨架和杠铃轨迹直接烧进画面，生成后可以保存回手机。',
+            style: fs(12, color: C.muted, h: 1.65)),
+        const SizedBox(height: 12),
+        if (_videoPath.isNotEmpty && c != null && c.value.isInitialized) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: AspectRatio(
+              aspectRatio: c.value.aspectRatio == 0 ? 0.56 : c.value.aspectRatio,
+              child: VideoPlayer(c),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: _ghost(c.value.isPlaying ? '暂停' : '播放', () {
+                if (c.value.isPlaying) {
+                  c.pause();
+                } else {
+                  c.play();
+                }
+                setState(() {});
+              }),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: _ghost('保存视频', _saveVideo)),
+          ]),
+        ] else if (_genVideo) ...[
+          Row(children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: _videoPct,
+                  minHeight: 6,
+                  backgroundColor: C.card2,
+                  color: C.orange,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text('${(_videoPct * 100).round()}%', style: fs(12, color: C.muted)),
+          ]),
+        ] else ...[
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: FilledButton(
+              onPressed: _makeVideo,
+              style: FilledButton.styleFrom(
+                backgroundColor: C.orange,
+                foregroundColor: C.onEmber,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: Text('生成叠加视频', style: fs(14, w: FontWeight.w800)),
+            ),
+          ),
+        ],
+      ]),
+    );
   }
 
   Widget _ghost(String label, VoidCallback onTap) {

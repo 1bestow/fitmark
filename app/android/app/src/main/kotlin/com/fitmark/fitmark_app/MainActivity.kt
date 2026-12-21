@@ -46,6 +46,44 @@ class MainActivity : FlutterActivity() {
                     nm.cancelAll()
                     val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
                     am.cancel(NotificationHelper.dailyIntent(applicationContext))
+                    NotificationHelper.cancelRest(applicationContext)
+                    result.success(true)
+                }
+                "scheduleRest" -> {
+                    NotificationHelper.scheduleRest(
+                        applicationContext,
+                        call.argument<Int>("sec") ?: 90,
+                        call.argument<String>("t") ?: "休息结束",
+                        call.argument<String>("b") ?: "该下一组了"
+                    )
+                    result.success(true)
+                }
+                "cancelRest" -> {
+                    NotificationHelper.cancelRest(applicationContext)
+                    result.success(true)
+                }
+                "overlayShow" -> {
+                    val text = call.argument<String>("text") ?: "刻练 · 休息中"
+                    OverlayHelper.show(applicationContext, text)
+                    result.success(OverlayHelper.canShow(applicationContext))
+                }
+                "overlayHide" -> {
+                    OverlayHelper.hide()
+                    result.success(true)
+                }
+                "hasOverlay" -> result.success(OverlayHelper.canShow(applicationContext))
+                "requestOverlay" -> {
+                    if (!OverlayHelper.canShow(applicationContext) && Build.VERSION.SDK_INT >= 23) {
+                        try {
+                            val i = android.content.Intent(
+                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:$packageName")
+                            )
+                            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(i)
+                        } catch (e: Exception) {
+                        }
+                    }
                     result.success(true)
                 }
                 else -> result.notImplemented()
@@ -77,6 +115,19 @@ class MainActivity : FlutterActivity() {
                 }
                 "clearCache" -> {
                     result.success(true)
+                }
+                "encodeFrames" -> {
+                    val frames = call.argument<List<String>>("frames") ?: emptyList()
+                    val fps = call.argument<Int>("fps") ?: 5
+                    val outPath = call.argument<String>("outPath") ?: ""
+                    if (outPath.isEmpty()) {
+                        result.error("no_out", "缺少输出路径", null)
+                    } else {
+                        Thread {
+                            val ok = MotionEncoder.encode(frames, fps, outPath)
+                            runOnUiThread { result.success(ok) }
+                        }.start()
+                    }
                 }
                 else -> result.notImplemented()
             }

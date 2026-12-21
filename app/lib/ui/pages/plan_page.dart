@@ -95,6 +95,7 @@ class _PlanPageState extends State<PlanPage> {
           variant: v,
           bodyweight: app.bodyweight,
           last: app.lastWeights,
+          extraEx: app.extraEx,
         ),
     ];
     Navigator.of(context).push(MaterialPageRoute(

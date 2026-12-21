@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import '../state.dart';
 import 'ambient.dart';
@@ -30,7 +32,24 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) app.syncRest();
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -195,6 +214,20 @@ class _ShellState extends State<Shell> {
           const SizedBox(width: 4),
           Text('组间休息', style: fs(12.5, color: C.muted, w: FontWeight.w600, ls: 1)),
           const Spacer(),
+          if (app.overlayDenied && Platform.isAndroid) ...[
+            GestureDetector(
+              onTap: () => app.notif.requestOverlay(),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: C.orange.withValues(alpha: 0.5)),
+                ),
+                child: Text('开悬浮窗', style: fs(11, color: C.orange, w: FontWeight.w600)),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Text('${app.restLeft}s', style: num(22, color: C.orange)),
           const SizedBox(width: 10),
           TextButton(

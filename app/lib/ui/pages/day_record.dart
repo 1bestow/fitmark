@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'motion_page.dart';
 
 import '../../core/logic.dart';
+import '../../core/plan.dart' as pe;
 import '../../state.dart';
 import '../brand.dart';
 import 'profiles_page.dart';
@@ -20,6 +21,13 @@ class DayRecordView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = day;
+    final lifts = records.isEmpty
+        ? const <String>[]
+        : (records.last.exs
+              .map(pe.liftOf)
+              .whereType<String>()
+              .toSet()
+              .toList());
     const wd = ['一', '二', '三', '四', '五', '六', '日'];
     final isToday = dateKey(d) == dateKey(DateTime.now());
     return ListView(
@@ -44,12 +52,15 @@ class DayRecordView extends StatelessWidget {
           _RecordCard(record: records[i], index: app.workouts.indexOf(records[i])),
           const SizedBox(height: 14),
         ],
-        MotionAnalysisCard(
-          recordIndex: records.isEmpty
-              ? null
-              : app.workouts.indexOf(records.last),
-        ),
-        const SizedBox(height: 14),
+        if (lifts.isNotEmpty) ...[
+          MotionAnalysisCard(
+            recordIndex: records.isEmpty
+                ? null
+                : app.workouts.indexOf(records.last),
+            lifts: lifts,
+          ),
+          const SizedBox(height: 14),
+        ],
         const _OnePerDayNote(),
       ],
     );
@@ -213,7 +224,10 @@ class _RecordCard extends StatelessWidget {
 
 /// 动线分析入口：这一版先提供入口与说明，视频解码与姿态推理在 fitmark-motion 里。
 class MotionAnalysisCard extends StatelessWidget {
-  const MotionAnalysisCard({super.key, this.recordIndex});
+  const MotionAnalysisCard({super.key, this.recordIndex, this.lifts = const []});
+
+  /// 这次训练里可以分析动线的动作（卧推 / 深蹲 / 硬拉）。
+  final List<String> lifts;
 
   /// 结果写回 app.workouts 的哪一条；为空则只做分析。
   final int? recordIndex;
@@ -254,7 +268,7 @@ class MotionAnalysisCard extends StatelessWidget {
 
   void _open(BuildContext context) {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => MotionPage(recordIndex: recordIndex),
+      builder: (_) => MotionPage(recordIndex: recordIndex, lifts: lifts),
     ));
   }
 }

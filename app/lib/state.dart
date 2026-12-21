@@ -116,18 +116,54 @@ class AppState extends ChangeNotifier {
   /// 各动作上次用的重量（kg）：训练完成或手动改重量时写入，供计划页估算起始重量。
   final Map<String, double> lastWeights = {};
 
+  /// 加练动作（用户勾选「以后计划也加」后持久化，生成计划时追加在末尾）
+  final List<String> extraEx = [];
+
+  /// 有氧运动记录
+  final List<CardioEntry> cardio = [];
+
   // 选中日期（日期下拉）
   DateTime selected = dayStart(DateTime.now());
 
-  // 组间休息
-  int restLeft = 0;
-  bool restRunning = false;
+  // 组间休息（按结束时间戳计算，切后台/锁屏不会冻结）
+  DateTime? restEndAt;
+  int restTotal = 90;
+  String? restLabel;
+  bool overlayDenied = false;
   Timer? _restTimer;
+
+  bool get restRunning => restEndAt != null && restEndAt!.isAfter(DateTime.now());
+  int get restLeft {
+    final e = restEndAt;
+    if (e == null) return 0;
+    final ms = e.difference(DateTime.now()).inMilliseconds;
+    return ms <= 0 ? 0 : (ms / 1000).ceil();
+  }
 
   // 训练会话：草稿存于状态层，离开训练页不丢
   pe.PlanResult? sessionPlan;
   DateTime? sessionStart;
   final Map<int, int> sessionDone = {}; // block 下标 → 已完成组数
+  // 本次训练每组的重量覆盖：block 下标 → 组下标 → kg（未覆盖的组沿用基准/上次重量）
+  final Map<int, Map<int, double>> sessionWeights = {};
+
+  double? sessionWeightAt(int blockIndex, int setIndex, pe.PlanBlock b) =>
+      sessionWeights[blockIndex]?[setIndex] ??
+      pe.estimateWeight(b, bodyweight, lastWeights, energy);
+
+  /// 修改当前组（及其后未完成组）的重量；已完成组不受影响。
+  void setSessionWeights(int blockIndex,
+      {required int fromSet, required int sets, required double kg, required bool onlyCurrent}) {
+    final m = sessionWeights.putIfAbsent(blockIndex, () => {});
+    if (onlyCurrent) {
+      m[fromSet] = kg;
+    } else {
+      for (var s = fromSet; s < sets; s++) {
+        m[s] = kg;
+      }
+    }
+    notifyListeners();
+  }
 
   bool get sessionActive => sessionPlan != null;
   int get sessionTotal =>
@@ -213,6 +249,12 @@ class AppState extends ChangeNotifier {
           final e = MoodEntry.fromJson(v);
           if (e != null) moods[k.toString()] = e;
         });
+        extraEx.addAll((m['xex'] as List? ?? []).cast<String>());
+        for (final e in (m['cardio'] as List? ?? [])) {
+          try {
+            cardio.add(CardioEntry.fromJson((e as Map).cast<String, dynamic>()));
+          } catch (_) {}
+        }
       }
     } catch (_) {
       // 解析失败按新用户处理，不写入任何演示数据
@@ -258,6 +300,8 @@ class AppState extends ChangeNotifier {
         'lw': lastWeights,
         'cfoo': customFoods.map((f) => f.toCustomJson()).toList(),
         'moods': moods.map((k, v) => MapEntry(k, v.toJson())),
+        'xex': extraEx,
+        'cardio': cardio.map((e) => e.toJson()).toList(),
       }));
       saveTrace = ok ? 'ok#$saveCount' : 'fail#$saveCount ${Store.lastError}';
       if (!ok) _diag(saveTrace);
@@ -358,8 +402,40 @@ class AppState extends ChangeNotifier {
   double fatOn(DateTime d) => foodsOn(d).fold(0.0, (a, b) => a + b.fat);
 
   int burnOn(DateTime d) => workouts
-      .where((w) => dateKey(w.at) == dateKey(d))
-      .fold(0, (a, b) => a + b.burn);
+          .where((w) => dateKey(w.at) == dateKey(d))
+          .fold(0, (a, b) => a + b.burn) +
+      cardioOn(d).fold(0, (a, b) => a + b.kcal);
+
+  List<CardioEntry> cardioOn(DateTime d) => cardio
+      .where((c) => dateKey(c.at) == dateKey(d))
+      .toList()
+    ..sort((a, b) => b.at.compareTo(a.at));
+
+  void addCardio(CardioEntry e) {
+    cardio.add(e);
+    persist();
+    notifyListeners();
+  }
+
+  void removeCardio(CardioEntry e) {
+    cardio.remove(e);
+    persist();
+    notifyListeners();
+  }
+
+  /// 加练：把动作追加到当前训练会话；可选同步写入以后计划。
+  void addSessionExtra(pe.PlanBlock b, {bool forFuture = false}) {
+    final p = sessionPlan;
+    if (p == null) return;
+    final nb = [...p.blocks, b];
+    sessionPlan = pe.PlanResult(p.title, nb,
+        (nb.fold(0, (a, x) => a + x.seconds) / 60).round(), p.notes,
+        muscle: p.muscle, goal: p.goal, why: p.why,
+        weeklySets: nb.fold(0, (a, x) => a + x.sets));
+    if (forFuture && !extraEx.contains(b.ex)) extraEx.add(b.ex);
+    persist();
+    notifyListeners();
+  }
 
   /// 某一天的全部训练记录（新的在前）。用于计划页的「当天记录」视图。
   List<WorkoutRecord> workoutsOn(DateTime d) => workouts
@@ -406,6 +482,7 @@ class AppState extends ChangeNotifier {
     sessionPlan = plan;
     sessionStart = DateTime.now();
     sessionDone.clear();
+    sessionWeights.clear();
     persist();
   }
 
@@ -436,21 +513,26 @@ class AppState extends ChangeNotifier {
       pe.Muscle.arms => ['肱二', '肱三'],
       pe.Muscle.core => ['核心'],
     };
-    // 训练容量：按已完成组 × 次数区中值 × 当时重量估算；自重动作不计入
+    // 训练容量：按已完成组 × 次数区中值 × 该组实际重量计算；自重动作不计入
     var vol = 0.0;
     for (var i = 0; i < plan.blocks.length; i++) {
       final b = plan.blocks[i];
       final dn = sessionDone[i] ?? 0;
       if (dn <= 0) continue;
-      final w = pe.estimateWeight(b, bodyweight, lastWeights, energy);
-      if (w == null) continue;
-      vol += w * pe.repsMid(b.reps) * dn;
+      for (var k = 0; k < dn; k++) {
+        final w = sessionWeightAt(i, k, b);
+        if (w != null) vol += w * pe.repsMid(b.reps);
+      }
     }
     final rec = WorkoutRecord(plan.title, minutes, burn, muscles, sessionStart ?? DateTime.now(),
-        sets: sessionTotal, doneSets: done, rpe: rpe, pain: pain, note: note, volume: vol);
-    // 记下这次各动作用的重量，下次生成时按「历史」估算
-    for (final b in plan.blocks) {
-      final w = pe.estimateWeight(b, bodyweight, lastWeights, energy);
+        sets: sessionTotal, doneSets: done, rpe: rpe, pain: pain, note: note, volume: vol,
+        exs: plan.blocks.map((b) => b.ex).toList());
+    // 记下这次各动作最后一组的实际重量，下次生成时按「历史」估算
+    for (var i = 0; i < plan.blocks.length; i++) {
+      final b = plan.blocks[i];
+      final dn = sessionDone[i] ?? 0;
+      if (dn <= 0) continue;
+      final w = sessionWeightAt(i, dn - 1, b);
       if (w != null) lastWeights[b.ex] = w;
     }
     workouts.add(rec);
@@ -458,6 +540,7 @@ class AppState extends ChangeNotifier {
     sessionPlan = null;
     sessionStart = null;
     sessionDone.clear();
+    sessionWeights.clear();
     stopRest();
     persist();
     return rec;
@@ -467,6 +550,7 @@ class AppState extends ChangeNotifier {
     sessionPlan = null;
     sessionStart = null;
     sessionDone.clear();
+    sessionWeights.clear();
     stopRest();
     persist();
   }
@@ -583,9 +667,10 @@ class AppState extends ChangeNotifier {
       energy: energy,
       muscle: pick.muscle,
       variant: variant,
-      bodyweight: bodyweight,
+      bodyweight: bodyweight > 0 ? bodyweight : 75,
       last: lastWeights,
       templates: activeCard.templates,
+      extraEx: extraEx,
     );
   }
 
@@ -878,11 +963,17 @@ class AppState extends ChangeNotifier {
   /// 全部清空，回到新用户初始状态（设置、食物、训练、体重、心情、奖励、训练卡）。
   void resetAll() {
     _restTimer?.cancel();
-    restRunning = false;
-    restLeft = 0;
+    _restTimer = null;
+    restEndAt = null;
+    restTotal = 90;
+    restLabel = null;
+    overlayDenied = false;
+    notif.cancelRest();
+    notif.overlayHide();
     sessionPlan = null;
     sessionStart = null;
     sessionDone.clear();
+    sessionWeights.clear();
     female = false;
     age = 0;
     heightCm = 0;
@@ -919,33 +1010,80 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- 组间休息 ----
-  void startRest(int seconds) {
+  /// 开始组间休息：以「结束时间戳」为准，计时器只负责刷新与到点收尾。
+  void startRest(int seconds, {String? label}) {
     _restTimer?.cancel();
-    restLeft = seconds;
-    restRunning = true;
+    restEndAt = DateTime.now().add(Duration(seconds: seconds));
+    restTotal = seconds;
+    restLabel = label;
+    overlayDenied = false;
     notifyListeners();
-    _restTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-      restLeft -= 1;
-      if (restLeft <= 0) {
+    _scheduleNativeRest(seconds);
+    _restTimer = Timer.periodic(const Duration(milliseconds: 500), (t) {
+      final e = restEndAt;
+      if (e == null) {
         t.cancel();
-        restRunning = false;
-        restLeft = 0;
-        notif.restDone();
+        return;
       }
-      notifyListeners();
+      if (!e.isAfter(DateTime.now())) {
+        t.cancel();
+        _restTimer = null;
+        _onRestDone();
+      } else {
+        notifyListeners();
+        if (Platform.isAndroid) _refreshOverlay();
+      }
     });
+  }
+
+  Future<void> _scheduleNativeRest(int seconds) async {
+    if (!Platform.isAndroid) return;
+    final label = restLabel ?? '该下一组了';
+    await notif.scheduleRest(seconds, title: '休息结束', body: '$label · 该下一组了');
+    final ok = await notif.overlayShow('刻练 · 休息 ${seconds}s · 点击返回训练');
+    if (!ok) {
+      overlayDenied = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _refreshOverlay() async {
+    await notif.overlayShow('刻练 · 休息 ${restLeft}s · 点击返回训练');
+  }
+
+  void _onRestDone() {
+    restEndAt = null;
+    notif.cancelRest();
+    notif.overlayHide();
+    notifyListeners();
+  }
+
+  /// App 回到前台时调用：若已到点，直接清零；否则继续走。
+  void syncRest() {
+    final e = restEndAt;
+    if (e == null) return;
+    if (!e.isAfter(DateTime.now())) {
+      _restTimer?.cancel();
+      _restTimer = null;
+      _onRestDone();
+    } else {
+      notifyListeners();
+    }
   }
 
   void stopRest() {
     _restTimer?.cancel();
-    restRunning = false;
-    restLeft = 0;
+    _restTimer = null;
+    restEndAt = null;
+    notif.cancelRest();
+    notif.overlayHide();
     notifyListeners();
   }
 
   @override
   void dispose() {
     _restTimer?.cancel();
+    notif.cancelRest();
     notif.dispose();
     super.dispose();
   }

@@ -35,6 +35,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
           variant: _base + i,
           bodyweight: app.bodyweight,
           last: app.lastWeights,
+          extraEx: app.extraEx,
           pr: widget.input.pr,
         ),
     ];

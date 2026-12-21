@@ -422,6 +422,24 @@ List<ExDef> _pick(Muscle muscle, Goal goal, int variant,
   return window(list, list.length);
 }
 
+PlanBlock extraBlock(String ex, {required Goal goal, required Equip equip, required int minutes, Map<String, double> last = const {}}) {
+  final spec = _spec(goal, minutes);
+  final d = exDefOf(ex);
+  final name = d == null ? ex : d.nameFor(equip);
+  final bw = d?.bodyweight ?? false;
+  return PlanBlock(
+    name: name,
+    ex: ex,
+    sets: spec.sets,
+    reps: spec.reps,
+    pct: bw ? null : spec.pct,
+    rest: spec.rest,
+    main: false,
+    source: bw ? 'bodyweight' : (last.containsKey(ex) ? 'history' : 'first'),
+    lastHint: bw ? '自重' : lastHintOf(ex, last),
+  );
+}
+
 PlanResult buildPlan({
   required Goal goal,
   required Equip equip,
@@ -433,6 +451,7 @@ PlanResult buildPlan({
   Muscle muscle = Muscle.full,
   int variant = 0,
   Map<String, List<String>> templates = const {},
+  List<String> extraEx = const [],
 }) {
   final spec = _spec(goal, minutes);
 
@@ -496,6 +515,24 @@ PlanResult buildPlan({
     blocks = [...blocks.take(blocks.length - 1), blocks.last.copyWith(optional: true)];
     total = blocks.fold(0, (a, b) => a + b.sets);
   }
+  // 加练同步：用户设为「以后计划也加练」的动作，追加在计划末尾
+  for (final ex in extraEx) {
+    if (blocks.any((b) => b.ex == ex)) continue;
+    final d = exDefOf(ex);
+    if (d == null) continue;
+    blocks.add(PlanBlock(
+      name: d.nameFor(equip),
+      ex: ex,
+      sets: spec.sets,
+      reps: spec.reps,
+      pct: d.bodyweight ? null : spec.pct,
+      rest: math.max(45, spec.rest - 15),
+      main: false,
+      source: d.bodyweight ? 'bodyweight' : (last.containsKey(ex) ? 'history' : 'first'),
+      lastHint: d.bodyweight ? '自重' : lastHintOf(ex, last),
+    ));
+  }
+  total = blocks.fold(0, (a, b) => a + b.sets);
 
   final est = (blocks.fold(0, (a, b) => a + b.seconds) / 60).round();
   final notes = <String>[];
@@ -544,6 +581,26 @@ PlanResult buildPlan({
   return PlanResult(title, named, est, notes,
       muscle: muscle, goal: goal, why: why, weeklySets: total);
 }
+
+/// 动线分析目前只覆盖三大项：卧推 / 深蹲 / 硬拉。返回对应 lift key 或 null。
+String? liftOf(String ex) {
+  switch (ex) {
+    case 'bench':
+    case 'incline':
+    case 'decline':
+    case 'close_grip':
+      return 'bench';
+    case 'squat':
+    case 'front_squat':
+    case 'hack':
+      return 'squat';
+    case 'rdl':
+      return 'deadlift';
+  }
+  return null;
+}
+
+const liftLabel = {'bench': '卧推', 'squat': '深蹲', 'deadlift': '硬拉'};
 
 String exName(String ex, Equip equip) {
   for (final list in catalog.values) {

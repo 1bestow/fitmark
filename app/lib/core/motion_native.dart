@@ -24,6 +24,16 @@ class MotionVideoInfo {
   final int durationMs, width, height;
 }
 
+/// 一次完整分析的结果：指标 + 逐帧姿态 + 抽帧路径（供叠加视频渲染）。
+class MotionRun {
+  const MotionRun(this.result, this.poses, this.framePaths, this.width, this.height, this.fps);
+  final MotionResult result;
+  final List<PoseFrame> poses;
+  final List<String> framePaths;
+  final int width, height;
+  final double fps;
+}
+
 /// 走平台通道抽帧 + ML Kit 姿态，最后交给纯 Dart 的 [analyzeMotion] 出指标。
 /// 只在 Android 可用；其它平台返回 null，由界面显示说明。
 class MotionAnalyzer {
@@ -48,9 +58,10 @@ class MotionAnalyzer {
     );
   }
 
-  static Future<MotionResult?> analyze(
+  static Future<MotionRun?> analyze(
     String path, {
     double heightCm = 175,
+    String? lift,
     void Function(MotionProgress)? onProgress,
   }) async {
     if (!Platform.isAndroid) return null;
@@ -65,6 +76,7 @@ class MotionAnalyzer {
     if (frames == null || frames.isEmpty) return null;
 
     final poses = <PoseFrame>[];
+    final framePaths = <String>[];
     final detector = PoseDetector(
       options: PoseDetectorOptions(
         mode: PoseDetectionMode.single,
@@ -83,6 +95,7 @@ class MotionAnalyzer {
         );
         w = p.w;
         h = p.h;
+        framePaths.add(p.path);
         final result = await detector.processImage(InputImage.fromFilePath(p.path));
         if (result.isNotEmpty) {
           final pts = List<Pt>.generate(33, (k) => const Pt(0, 0, 0));
@@ -100,12 +113,19 @@ class MotionAnalyzer {
         onProgress?.call(MotionProgress(i + 1, frames.length));
       }
       if (poses.length < 6) return null;
-      return analyzeMotion(MotionInput(
-        frames: poses,
-        width: w > 0 ? w : 480,
-        height: h > 0 ? h : 850,
-        heightCm: heightCm,
-      ));
+      return MotionRun(
+        analyzeMotion(MotionInput(
+          frames: poses,
+          width: w > 0 ? w : 480,
+          height: h > 0 ? h : 850,
+          heightCm: heightCm,
+        ), lift: lift),
+        poses,
+        framePaths,
+        w > 0 ? w : 480,
+        h > 0 ? h : 850,
+        5.0,
+      );
     } finally {
       await detector.close();
     }
@@ -113,7 +133,9 @@ class MotionAnalyzer {
 }
 
 /// 没有真机时用的示例结果：一条略带前移的深蹲轨迹。
-MotionResult demoMotionResult() {
+MotionResult demoMotionResult() => demoMotionRun().result;
+
+MotionRun demoMotionRun({String lift = 'squat'}) {
   final frames = <PoseFrame>[];
   const n = 44;
   for (var i = 0; i < n; i++) {
@@ -138,5 +160,12 @@ MotionResult demoMotionResult() {
     put(kRAnkle, x + 0.11, y + 0.46);
     frames.add(PoseFrame(t, pts));
   }
-  return analyzeMotion(MotionInput(frames: frames, width: 480, height: 850));
+  return MotionRun(
+    analyzeMotion(MotionInput(frames: frames, width: 480, height: 850), lift: lift),
+    frames,
+    const [],
+    480,
+    850,
+    6.0,
+  );
 }

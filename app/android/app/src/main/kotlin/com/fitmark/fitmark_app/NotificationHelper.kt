@@ -12,6 +12,7 @@ import android.util.Log
 /** 原生本地通知：即时提示 + 每日固定时间提醒（重启后由 BootReceiver 恢复）。 */
 object NotificationHelper {
     private const val CH = "fitmark"
+    private const val CH_REST = "fitmark_rest"
     private const val PREFS = "fitmark_prefs"
     const val EXTRA_BODY = "body"
 
@@ -19,6 +20,85 @@ object NotificationHelper {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             nm.createNotificationChannel(NotificationChannel(CH, "刻练提醒", NotificationManager.IMPORTANCE_DEFAULT))
+            val rest = NotificationChannel(CH_REST, "组间休息", NotificationManager.IMPORTANCE_HIGH).apply {
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 400, 200, 400)
+                setShowBadge(true)
+            }
+            nm.createNotificationChannel(rest)
+        }
+    }
+
+    /** 组间休息到点通知：高优先级 + 响铃/震动，点按回到 App。 */
+    fun showRest(ctx: Context, title: String, body: String) {
+        try {
+            ensureChannel(ctx)
+            val pi = PendingIntent.getActivity(
+                ctx, 1, Intent(ctx, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val n: Notification = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                Notification.Builder(ctx, CH_REST)
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .setCategory(Notification.CATEGORY_ALARM)
+                    .setDefaults(Notification.DEFAULT_ALL or Notification.DEFAULT_VIBRATE)
+                    .build()
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(ctx)
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .setDefaults(Notification.DEFAULT_ALL or Notification.DEFAULT_VIBRATE)
+                    .setPriority(Notification.PRIORITY_HIGH)
+                    .build()
+            }
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(1002, n)
+        } catch (e: Exception) {
+            Log.w("fitmark", "rest notify failed: ${e.message}")
+        }
+    }
+
+    fun restIntent(ctx: Context): PendingIntent {
+        val intent = Intent(ctx, RestAlarmReceiver::class.java).setAction("com.fitmark.fitmark_app.REST_DONE")
+        return PendingIntent.getBroadcast(
+            ctx, 8, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /** 用系统闹钟在 seconds 秒后触发通知；后台/锁屏也能准点。 */
+    fun scheduleRest(ctx: Context, seconds: Int, title: String, body: String) {
+        try {
+            ensureChannel(ctx)
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val triggerAt = android.os.SystemClock.elapsedRealtime() + seconds * 1000L
+            val pi = restIntent(ctx)
+            val exact = android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+            if (exact) {
+                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi)
+            }
+        } catch (e: Exception) {
+            Log.w("fitmark", "rest schedule failed: ${e.message}")
+        }
+    }
+
+    fun cancelRest(ctx: Context) {
+        try {
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.cancel(restIntent(ctx))
+        } catch (_: Exception) {
         }
     }
 

@@ -95,7 +95,7 @@ Offset2? _mid(Pt? a, Pt? b) {
 
 /// 分析一段侧面训练视频的逐帧姿态，输出轨迹与指标。
 /// 纯函数：不依赖平台，便于单测。
-MotionResult analyzeMotion(MotionInput input) {
+MotionResult analyzeMotion(MotionInput input, {String? lift}) {
   final frames = input.frames
       .where((f) => _ok(_at(f, kLShoulder)) && _ok(_at(f, kRHip)))
       .toList();
@@ -142,7 +142,10 @@ MotionResult analyzeMotion(MotionInput input) {
   }
 
   final sSpan = span(shoulderLine), wSpan = span(wristLine);
-  final useWrist = wSpan > sSpan * 1.4 && wristLine.whereType<Offset2>().length > frames.length * 0.6;
+  final autoWrist = wSpan > sSpan * 1.4 && wristLine.whereType<Offset2>().length > frames.length * 0.6;
+  final useWrist = lift == 'bench' || lift == 'deadlift'
+      ? true
+      : (lift == 'squat' ? false : autoWrist);
   final proxyLabel = useWrist ? '手腕中点（杠铃）' : '肩点（杠铃）';
   final raw = (useWrist ? wristLine : shoulderLine);
 

@@ -20,7 +20,6 @@ class _TrainPageState extends State<TrainPage> {
   Timer? _tick;
   bool _busy = false;
   int? _open;
-  int _restTotal = 90;
   final Map<int, String> _notes = {};
   final Set<int> _skipped = {};
 
@@ -184,7 +183,7 @@ class _TrainPageState extends State<TrainPage> {
       );
 
   Widget _restCard() {
-    final total = _restTotal <= 0 ? 1 : _restTotal;
+    final total = app.restTotal <= 0 ? 1 : app.restTotal;
     final frac = (app.restLeft / total).clamp(0.0, 1.0);
     return Container(
       margin: const EdgeInsets.only(top: 12),
@@ -236,7 +235,8 @@ class _TrainPageState extends State<TrainPage> {
   Widget _blockExpanded(int i, (int, int)? cur) {
     final b = _plan.blocks[i];
     final done = app.sessionDone[i] ?? 0;
-    final w = estimateWeight(b, app.bodyweight, app.lastWeights, app.energy);
+    final curSet = done < b.sets ? done : b.sets - 1;
+    final w = app.sessionWeightAt(i, curSet, b);
     final isCur = cur != null && cur.$1 == i;
     final allDone = done >= b.sets;
     final m = muscleOf(b.ex) ?? _plan.muscle;
@@ -333,7 +333,7 @@ class _TrainPageState extends State<TrainPage> {
                 style: num(11, color: allDone ? C.ok : C.dim, w: FontWeight.w600)),
           ]),
         ),
-        for (var s = 0; s < b.sets; s++) _setRow(i, s, b, done, w, isCur),
+        for (var s = 0; s < b.sets; s++) _setRow(i, s, b, done, isCur),
         Container(height: 0.5, color: C.line),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
@@ -341,7 +341,7 @@ class _TrainPageState extends State<TrainPage> {
             Row(children: [
               Text('本次累计', style: fs(11, color: C.muted)),
               const Spacer(),
-              Text('${_blockVolume(i, b, done, w)} kg',
+              Text('${_blockVolume(i, b, done)} kg',
                   style: num(11.5, color: C.ink, w: FontWeight.w600)),
               const SizedBox(width: 14),
               Text('比上次', style: fs(11, color: C.muted)),
@@ -416,9 +416,9 @@ class _TrainPageState extends State<TrainPage> {
     if (s != null) setState(() => _notes[i] = s);
   }
 
-  /// 本动作已完成组的累计训练量（kg）。
-  int _blockVolume(int i, PlanBlock b, int done, double? w) {
-    if (w == null || done <= 0) return 0;
+  /// 本动作已完成组的累计训练量（kg），按每组实际重量算。
+  int _blockVolume(int i, PlanBlock b, int done) {
+    if (done <= 0) return 0;
     final reps = switch (b.reps) {
       '6-10' => 8,
       '5-8' => 6,
@@ -427,7 +427,12 @@ class _TrainPageState extends State<TrainPage> {
       '8-12' => 10,
       _ => 10,
     };
-    return (w * reps * done).round();
+    var vol = 0.0;
+    for (var k = 0; k < done; k++) {
+      final wk = app.sessionWeightAt(i, k, b);
+      if (wk != null) vol += wk * reps;
+    }
+    return vol.round();
   }
 
   String _deltaText(PlanBlock b, double? w) {
@@ -442,7 +447,7 @@ class _TrainPageState extends State<TrainPage> {
   Widget _blockCollapsed(int i, (int, int)? cur) {
     final b = _plan.blocks[i];
     final done = app.sessionDone[i] ?? 0;
-    final w = estimateWeight(b, app.bodyweight, app.lastWeights, app.energy);
+    final w = app.sessionWeightAt(i, done < b.sets ? done : b.sets - 1, b);
     final allDone = done >= b.sets;
 
     return Container(
@@ -512,8 +517,9 @@ class _TrainPageState extends State<TrainPage> {
         child: Text(t, style: fs(9.5, color: c, w: FontWeight.w600, ls: 0.4)),
       );
 
-  Widget _setRow(int i, int s, PlanBlock b, int done, double? w, bool blockCur) {
+  Widget _setRow(int i, int s, PlanBlock b, int done, bool blockCur) {
     final finished = s < done;
+    final w = app.sessionWeightAt(i, s, b);
     final skipped = _skipped.contains(i);
     final cur = _current();
     final isCurrent = !finished && cur != null && cur.$1 == i && cur.$2 == s;
@@ -622,7 +628,7 @@ class _TrainPageState extends State<TrainPage> {
     }
     final (i, s) = cur;
     final b = _plan.blocks[i];
-    final w = estimateWeight(b, app.bodyweight, app.lastWeights, app.energy);
+    final w = app.sessionWeightAt(i, s, b);
     return SafeArea(
       top: false,
       child: Container(
@@ -697,11 +703,10 @@ class _TrainPageState extends State<TrainPage> {
     if (done >= b.sets) return;
     setState(() {
       _busy = true;
-      _restTotal = b.rest;
       _open = null; // 完成后回到「当前动作」自动展开
     });
     app.markSessionSet(i, b.rest);
-    app.startRest(b.rest);
+    app.startRest(b.rest, label: b.name);
     if (mounted) setState(() => _busy = false);
     if (_done() >= _total()) {
       await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -725,8 +730,11 @@ class _TrainPageState extends State<TrainPage> {
   }
 
   void _adjustWeight(int i, PlanBlock b) {
-    final cur = estimateWeight(b, app.bodyweight, app.lastWeights, app.energy) ?? 0;
+    final done = app.sessionDone[i] ?? 0;
+    final curSet = done < b.sets ? done : b.sets - 1;
+    final cur = app.sessionWeightAt(i, curSet, b) ?? 0;
     var w = cur;
+    var onlyCurrent = false;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: C.card,
@@ -735,7 +743,10 @@ class _TrainPageState extends State<TrainPage> {
         builder: (ctx, setS) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('${b.name} · 这组重量', style: fs(15, w: FontWeight.w600)),
+            Text('${b.name} · 第 ${curSet + 1} 组重量', style: fs(15, w: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text('只影响当前组和后面未完成的组；已完成组不会被改。',
+                style: fs(11, color: C.muted), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconButton(
@@ -753,12 +764,37 @@ class _TrainPageState extends State<TrainPage> {
                 color: C.ember, iconSize: 26,
               ),
             ]),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => setS(() => onlyCurrent = !onlyCurrent),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: onlyCurrent ? C.ember : Colors.transparent,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: onlyCurrent ? C.ember : C.line, width: 1.4),
+                    ),
+                    child: onlyCurrent
+                        ? const FmIcon(FmIcons.check, size: 12, color: C.onEmber)
+                        : null,
+                  ),
+                  const SizedBox(width: 8),
+                  Text('仅修改当前组', style: fs(12.5, color: C.ink)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity, height: 46,
               child: FilledButton(
                 onPressed: () {
-                  app.setLastWeight(b.ex, w);
+                  app.setSessionWeights(i,
+                      fromSet: curSet, sets: b.sets, kg: w, onlyCurrent: onlyCurrent);
                   Navigator.of(ctx).pop();
                 },
                 style: FilledButton.styleFrom(

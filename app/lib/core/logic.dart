@@ -27,16 +27,18 @@ class WorkoutRecord {
   final String pain; // 疼痛标记，如「无」「膝 · 3/10」
   final String note;
   final double volume; // 本次训练容量（kg，按完成组 × 次数 × 重量估算；0 = 未记录）
+  final List<String> exs; // 本次包含的动作 key（用于动线分析限定三大项）
   const WorkoutRecord(this.title, this.minutes, this.burn, this.muscles, this.at,
-      {this.sets = 0, this.doneSets = 0, this.rpe = 0, this.pain = '', this.note = '', this.volume = 0});
+      {this.sets = 0, this.doneSets = 0, this.rpe = 0, this.pain = '', this.note = '', this.volume = 0, this.exs = const []});
   WorkoutRecord copyWith({int? rpe, String? pain, String? note}) => WorkoutRecord(
         title, minutes, burn, muscles, at,
         sets: sets, doneSets: doneSets, rpe: rpe ?? this.rpe, pain: pain ?? this.pain, note: note ?? this.note,
-        volume: volume,
+        volume: volume, exs: exs,
       );
   Map<String, dynamic> toJson() => {
         't': title, 'm': minutes, 'b': burn, 'mu': muscles, 'at': at.toIso8601String(),
         's': sets, 'ds': doneSets, 'r': rpe, 'p': pain, 'n': note, 'v': volume,
+        'x': exs,
       };
   factory WorkoutRecord.fromJson(Map<String, dynamic> j) => WorkoutRecord(
       j['t'] as String, (j['m'] as num).toInt(), (j['b'] as num).toInt(),
@@ -46,7 +48,21 @@ class WorkoutRecord {
       rpe: (j['r'] as num?)?.toInt() ?? 0,
       pain: j['p'] as String? ?? '',
       note: j['n'] as String? ?? '',
-      volume: (j['v'] as num?)?.toDouble() ?? 0);
+      volume: (j['v'] as num?)?.toDouble() ?? 0,
+      exs: (j['x'] as List?)?.cast<String>() ?? const []);
+}
+
+/// 有氧运动记录：MET 法估算消耗，计入当天「锻炼」一栏。
+class CardioEntry {
+  final String type;
+  final int minutes;
+  final int kcal;
+  final DateTime at;
+  const CardioEntry(this.type, this.minutes, this.kcal, this.at);
+  Map<String, dynamic> toJson() => {'t': type, 'm': minutes, 'k': kcal, 'at': at.toIso8601String()};
+  factory CardioEntry.fromJson(Map<String, dynamic> j) => CardioEntry(
+      j['t'] as String, (j['m'] as num).toInt(), (j['k'] as num).toInt(),
+      DateTime.parse(j['at'] as String));
 }
 
 class WeightPoint {

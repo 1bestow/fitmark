@@ -4,6 +4,7 @@ import '../../core/plan.dart';
 import '../../state.dart';
 import '../theme.dart';
 import '../components.dart';
+import '../icons.dart';
 
 /// 练后反馈（定稿 05）：总览三数 + RPE（可空）+ 疼痛部位 + 备注。
 class WorkoutSummaryPage extends StatefulWidget {
@@ -141,6 +142,21 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    onPressed: _saved ? null : () => _addExtra(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: C.ink,
+                      side: BorderSide(color: C.line),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const FmIcon(FmIcons.plus, size: 14, color: C.ink),
+                    label: Text('加练一个动作', style: fs(13, w: FontWeight.w600)),
+                  ),
+                ),
                 const SizedBox(height: 18),
                 Text('备注', style: fs(13, w: FontWeight.w600)),
                 const SizedBox(height: 8),
@@ -195,6 +211,103 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
       );
 
   Widget _sep() => Container(width: 1, height: 28, color: C.line);
+
+  Future<void> _addExtra() async {
+    final existing = app.sessionPlan!.blocks.map((b) => b.ex).toSet();
+    var syncFuture = false;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: C.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 580),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
+                child: Row(children: [
+                  Text('加练一个动作', style: fs(15, w: FontWeight.w700)),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(ctx),
+                    child: const FmIcon(FmIcons.close, size: 18, color: C.muted),
+                  ),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('选一个动作加到这次训练；组数、次数、休息按当前训练体系。',
+                      style: fs(11, color: C.dim)),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Flexible(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
+                  shrinkWrap: true,
+                  children: [
+                    for (final m in catalog.keys) ...[
+                      if (catalog[m]!.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 6),
+                          child: Text(muscleLabel[m] ?? '',
+                              style: fs(11, color: C.dim, ls: 1)),
+                        ),
+                        Wrap(spacing: 8, runSpacing: 8, children: [
+                          for (final ex in catalog[m]!)
+                            if (!existing.contains(ex.key))
+                              GestureDetector(
+                                onTap: () {
+                                  final b = extraBlock(
+                                    ex.key,
+                                    goal: app.activeCard.goal,
+                                    equip: app.equip,
+                                    minutes: app.minutes,
+                                    last: app.lastWeights,
+                                  );
+                                  app.addSessionExtra(b, forFuture: syncFuture);
+                                  Navigator.pop(ctx);
+                                },
+                                child: Chip2(ex.nameFor(app.equip), on: false),
+                              ),
+                        ]),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+                child: Row(children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: Checkbox(
+                      value: syncFuture,
+                      onChanged: (v) => setSheet(() => syncFuture = v!),
+                      activeColor: C.ember,
+                      checkColor: C.onEmber,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('以后也默认排这个动作', style: fs(11.5, color: C.muted)),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
 
   Future<void> _save() async {
     app.completeSession(rpe: _rpe ?? 0, pain: _pain.join('、'), note: _note.text.trim());
