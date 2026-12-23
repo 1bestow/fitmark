@@ -50,7 +50,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(app.bodyweight, 70.5);
 
-    Store.rootOverride = null;
   });
 
   testWidgets('首页体重卡：点按进入体重与饮食详情页', (tester) async {
@@ -65,6 +64,5 @@ void main() {
     expect(find.text('热量缺口'), findsOneWidget);
     expect(find.text('5 周前'), findsOneWidget);
 
-    Store.rootOverride = null;
   });
 }

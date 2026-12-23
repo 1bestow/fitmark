@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:fitmark_app/core/logic.dart';
+import 'package:fitmark_app/services/store.dart';
 import 'package:fitmark_app/state.dart';
 import 'package:fitmark_app/ui/pages/motion_page.dart';
 import 'package:fitmark_app/ui/theme.dart';
@@ -6,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // 这个用例会把动线结论写回训练记录并落盘，必须指向临时目录，别碰真实 store。
+  Store.rootOverride = Directory.systemTemp.createTempSync('fitmark_motion_').path;
   setUp(() {
     app.workouts.clear();
     app.workouts.add(WorkoutRecord('肩臂日', 25, 120, ['三角', '肱三'], DateTime.now()));

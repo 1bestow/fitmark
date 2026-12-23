@@ -45,6 +45,5 @@ void main() {
     expect(find.byType(SettingsPanel), findsOneWidget);
     expect(app.themeId, 'blackOrange');
 
-    Store.rootOverride = null;
   });
 }
