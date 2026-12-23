@@ -62,7 +62,7 @@ class RewardPage extends StatelessWidget {
           GestureDetector(
             onTap: () => Navigator.pop(context),
             behavior: HitTestBehavior.opaque,
-            child: const Padding(
+            child:  Padding(
               padding: EdgeInsets.all(8),
               child: FmIcon(FmIcons.back, size: 20, color: C.ink),
             ),
@@ -259,24 +259,24 @@ class _FlipCardState extends State<_FlipCard> with TickerProviderStateMixin {
         padding: const EdgeInsets.all(1),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFF7A3D), Color(0xFF3A2E28), Color(0xFF8B92A0)],
+            colors: [C.accentHi, C.accentDeep, C.muted],
           ),
-          boxShadow: const [
-            BoxShadow(color: Color(0x33FF5A1F), blurRadius: 28, offset: Offset(0, 12)),
+          boxShadow: [
+            BoxShadow(color: C.accent.withValues(alpha: 0.2), blurRadius: 28, offset: Offset(0, 12)),
           ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(21),
           child: Stack(children: [
             Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF1B2029), Color(0xFF12161C)],
+                  colors: [C.cardTop, C.cardBottom],
                 ),
               ),
               child: child,
@@ -322,7 +322,7 @@ class _FlipCardState extends State<_FlipCard> with TickerProviderStateMixin {
                     color: C.card2,
                     child: Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const FmIcon(FmIcons.camera, size: 26, color: C.dim),
+                         FmIcon(FmIcons.camera, size: 26, color: C.dim),
                         const SizedBox(height: 8),
                         Text('放一张照片', style: fs(12, color: C.dim)),
                       ]),
@@ -334,11 +334,11 @@ class _FlipCardState extends State<_FlipCard> with TickerProviderStateMixin {
                   bottom: 0,
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(14, 26, 14, 12),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x0012161C), Color(0xE612161C)],
+                        colors: [C.bg.withValues(alpha: 0), C.bg.withValues(alpha: 0.9)],
                       ),
                     ),
                     child: Text(g.title, style: fs(20, w: FontWeight.w800)),
@@ -375,11 +375,11 @@ class _FlipCardState extends State<_FlipCard> with TickerProviderStateMixin {
           ]),
           const SizedBox(height: 14),
           Row(children: [
-            const FmIcon(FmIcons.camera, size: 13, color: C.dim),
+             FmIcon(FmIcons.camera, size: 13, color: C.dim),
             const SizedBox(width: 6),
             Text('翻到背面 · 记一件好事', style: fs(12, color: C.dim)),
             const Spacer(),
-            const FmIcon(FmIcons.chevronRight, size: 14, color: C.dim),
+             FmIcon(FmIcons.chevronRight, size: 14, color: C.dim),
           ]),
         ]),
       ),
@@ -404,7 +404,7 @@ class _FlipCardState extends State<_FlipCard> with TickerProviderStateMixin {
             child: lives.isEmpty
                 ? Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const FmIcon(FmIcons.star, size: 24, color: C.dim),
+                       FmIcon(FmIcons.star, size: 24, color: C.dim),
                       const SizedBox(height: 10),
                       Text('还没有，等一件值得的', style: fs(12, color: C.dim)),
                     ]),
@@ -472,7 +472,7 @@ class _FlipCardState extends State<_FlipCard> with TickerProviderStateMixin {
               const Spacer(),
               GestureDetector(
                 onTap: () => Navigator.pop(context),
-                child: const FmIcon(FmIcons.close, size: 18, color: C.muted),
+                child:  FmIcon(FmIcons.close, size: 18, color: C.muted),
               ),
             ]),
             const SizedBox(height: 14),
@@ -585,7 +585,7 @@ class _ShinePainter extends CustomPainter {
     final grad = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: const [Color(0x00FFFFFF), Color(0x14FFFFFF), Color(0x00FFFFFF)],
+      colors: [C.ink.withValues(alpha: 0), C.ink.withValues(alpha: 0.08), C.ink.withValues(alpha: 0)],
     ).createShader(rect);
     canvas.drawRect(Offset.zero & size, Paint()..shader = grad);
   }
@@ -658,7 +658,7 @@ class _RewardEditPageState extends State<RewardEditPage> {
               GestureDetector(
                 onTap: () => Navigator.pop(context),
                 behavior: HitTestBehavior.opaque,
-                child: const Padding(
+                child:  Padding(
                   padding: EdgeInsets.all(8),
                   child: FmIcon(FmIcons.back, size: 20, color: C.ink),
                 ),
@@ -701,7 +701,7 @@ class _RewardEditPageState extends State<RewardEditPage> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xCC0B0D10),
+                                    color: C.bg.withValues(alpha: 0.8),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text('换一张', style: fs(12, color: C.ink)),
@@ -710,7 +710,7 @@ class _RewardEditPageState extends State<RewardEditPage> {
                             ])
                           : Center(
                               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                const FmIcon(FmIcons.camera, size: 26, color: C.dim),
+                                 FmIcon(FmIcons.camera, size: 26, color: C.dim),
                                 const SizedBox(height: 8),
                                 Text('选一张照片', style: fs(13, color: C.muted)),
                               ]),

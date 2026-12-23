@@ -15,11 +15,14 @@ class FitApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '刻练 FitMark',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: const _Boot(),
+    return ValueListenableBuilder<String>(
+      valueListenable: themeNotifier,
+      builder: (context, _, __) => MaterialApp(
+        title: '刻练 FitMark',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: const _Boot(),
+      ),
     );
   }
 }

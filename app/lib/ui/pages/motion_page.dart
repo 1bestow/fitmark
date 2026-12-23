@@ -233,7 +233,7 @@ class _MotionPageState extends State<MotionPage> {
           child: TextButton(
             onPressed: () => Navigator.of(context).pop(),
             style: TextButton.styleFrom(padding: EdgeInsets.zero, shape: const CircleBorder()),
-            child: const FmIcon(FmIcons.back, size: 18, color: C.ink),
+            child:  FmIcon(FmIcons.back, size: 18, color: C.ink),
           ),
         ),
         const SizedBox(width: 6),
@@ -327,7 +327,7 @@ class _MotionPageState extends State<MotionPage> {
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const FmIcon(FmIcons.warning, size: 16, color: C.rose),
+             FmIcon(FmIcons.warning, size: 16, color: C.rose),
             const SizedBox(width: 8),
             Text('没读出结果', style: fs(15, w: FontWeight.w800)),
           ]),
@@ -405,7 +405,7 @@ class _MotionPageState extends State<MotionPage> {
             Padding(
               padding: const EdgeInsets.only(bottom: 7),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(margin: const EdgeInsets.only(top: 6), width: 4, height: 4, decoration: const BoxDecoration(color: C.orange, shape: BoxShape.circle)),
+                Container(margin: const EdgeInsets.only(top: 6), width: 4, height: 4, decoration:  BoxDecoration(color: C.orange, shape: BoxShape.circle)),
                 const SizedBox(width: 9),
                 Expanded(child: Text(f, style: fs(12.5, color: C.ink, h: 1.65))),
               ]),
@@ -462,7 +462,7 @@ class _MotionPageState extends State<MotionPage> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const FmIcon(FmIcons.play, size: 15, color: C.ink),
+           FmIcon(FmIcons.play, size: 15, color: C.ink),
           const SizedBox(width: 8),
           Text('叠加回放视频', style: fs(14, w: FontWeight.w700)),
           const Spacer(),

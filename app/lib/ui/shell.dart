@@ -99,7 +99,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               wide
                   ? Row(children: [
                       _sidebar(),
-                      const VerticalDivider(width: 1, color: C.line),
+                       VerticalDivider(width: 1, color: C.line),
                       Expanded(child: body),
                     ])
                   : Column(children: [
@@ -128,14 +128,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(C.rChip),
           border: Border.all(color: C.cardEdge),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4)),
+            BoxShadow(color: C.shadow, blurRadius: 12, offset: const Offset(0, 4)),
           ],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Text('${d.month} 月 ${d.day} 日 ${_wk[d.weekday - 1]}',
               style: fs(12.5, color: C.ink, w: FontWeight.w600, ls: 0.2)),
           const SizedBox(width: 5),
-          const FmIcon(FmIcons.chevronDown, size: 14, color: C.dim),
+           FmIcon(FmIcons.chevronDown, size: 14, color: C.dim),
         ]),
       ),
     );
@@ -155,13 +155,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         const Spacer(),
         _ticketBadge(context),
         const SizedBox(width: 2),
-        const Padding(
+         Padding(
           padding: EdgeInsets.only(right: 4),
           child: StatusDot(color: C.ok, size: 5),
         ),
         IconButton(
           onPressed: () => showSettingsPanel(context),
-          icon: const FmIcon(FmIcons.settings, size: 20, color: C.muted),
+          icon:  FmIcon(FmIcons.settings, size: 20, color: C.muted),
           tooltip: '设置',
         ),
       ]),
@@ -182,7 +182,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         duration: const Duration(milliseconds: 260),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: on ? C.orange.withValues(alpha: 0.16) : const Color(0x0AFFFFFF),
+          color: on ? C.orange.withValues(alpha: 0.16) : C.ink.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(C.rChip),
           border: Border.all(
             color: on ? C.orange.withValues(alpha: 0.55) : C.line,
@@ -258,7 +258,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           Text(t, style: num(13, color: C.muted)),
           const Spacer(),
           Text('返回训练', style: fs(12, color: C.orange, w: FontWeight.w700)),
-          const FmIcon(FmIcons.back, size: 14, color: C.orange),
+           FmIcon(FmIcons.back, size: 14, color: C.orange),
         ]),
       ),
     );
@@ -276,7 +276,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           const Spacer(),
           IconButton(
             onPressed: () => showSettingsPanel(context),
-            icon: const FmIcon(FmIcons.settings, size: 20, color: C.dim),
+            icon:  FmIcon(FmIcons.settings, size: 20, color: C.dim),
           ),
           const SizedBox(height: 10),
         ]),
@@ -290,7 +290,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(C.rBar),
           border: Border.all(color: C.cardEdge),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.38), blurRadius: 18, offset: const Offset(0, 8)),
+            BoxShadow(color: C.shadow, blurRadius: 18, offset: const Offset(0, 8)),
           ],
         ),
         child: Row(

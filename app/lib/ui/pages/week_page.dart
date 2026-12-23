@@ -36,7 +36,7 @@ class WeekPage extends StatelessWidget {
               Row(children: [
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back, size: 20, color: C.muted),
+                  icon:  Icon(Icons.arrow_back, size: 20, color: C.muted),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 ),

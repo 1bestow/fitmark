@@ -1,50 +1,292 @@
 import 'package:flutter/material.dart';
 
-/// 刻练 KELIAN 设计系统 v2（依据《刻练-标志使用规范》与三份设计系统稿）
-/// 墨黑 #0B0D10 / 刻痕橙 #FF5A1F / 纸白 #F2EDE4 / 辅助灰 #8B92A0
-class C {
-  // 背景与层级
-  static const bg = Color(0xFF0B0D10); // ink 墨黑
-  static const card = Color(0xFF141820); // ink2 卡片
-  static const card2 = Color(0xFF1A1E25); // ink3 浮起
-  static const line = Color(0xFF242A33); // 分隔线
-  static const lineSoft = Color(0xFF1C2129); // 更弱的分隔
+/// 刻练 FitMark 设计系统 v3：语义化 Theme Token + 4 套纯色主题。
+///
+/// 说明：页面代码统一通过 [C] 取色（内部委托到当前 [AppPalette]），
+/// 切换主题时只需更新 [themeNotifier]，不需要重建各页面的取色逻辑。
+/// 预留 [AppPalette.id]/[name] 以及 [custom] 扩展字段，供后续纹理与个性化主题使用。
+class AppPalette {
+  final String id;
+  final String name;
+  final bool isDark;
+  final bool isDefault;
 
-  // 多层次卡片表面（Ambient Intelligence：上亮下暗的深灰渐变 + 边缘亮线）
-  static const cardTop = Color(0xFF161B24);
-  static const cardBottom = Color(0xFF10141B);
-  static const cardEdge = Color(0xFF2A323F);
-  static const cardEdgeHi = Color(0x22FFFFFF);
+  // 背景与层级
+  final Color bg;
+  final Color bg2;
+  final Color card;
+  final Color card2;
+  final Color cardTop;
+  final Color cardBottom;
+  final Color cardEdge;
+  final Color cardEdgeHi;
+  final Color line;
+  final Color lineSoft;
 
   // 前景
-  static const ink = Color(0xFFF2EDE4); // paper 纸白
-  static const muted = Color(0xFF8B92A0); // 辅助灰
-  static const dim = Color(0xFF6E7684); // 更暗说明
+  final Color ink;
+  final Color muted;
+  final Color dim;
+
+  // 强调与状态
+  final Color accent;
+  final Color accentDeep;
+  final Color accentHi;
+  final Color onAccent;
+  final Color ok;
+  final Color warn;
+  final Color err;
+  final Color blue;
+
+  // 阴影 / 遮罩 / 环境光 / 噪点
+  final Color shadow;
+  final Color scrim;
+  final Color glowA;
+  final Color glowB;
+  final Color dust;
+  final double noiseOpacity;
+
+  /// 预留：个性化主题扩展（本次不开放编辑）
+  final Map<String, Object?> custom;
+
+  const AppPalette({
+    required this.id,
+    required this.name,
+    required this.bg,
+    required this.bg2,
+    required this.card,
+    required this.card2,
+    required this.cardTop,
+    required this.cardBottom,
+    required this.cardEdge,
+    required this.cardEdgeHi,
+    required this.line,
+    required this.lineSoft,
+    required this.ink,
+    required this.muted,
+    required this.dim,
+    required this.accent,
+    required this.accentDeep,
+    required this.accentHi,
+    required this.onAccent,
+    required this.ok,
+    required this.warn,
+    required this.err,
+    required this.blue,
+    required this.shadow,
+    required this.scrim,
+    required this.glowA,
+    required this.glowB,
+    required this.dust,
+    required this.noiseOpacity,
+    this.isDark = true,
+    this.isDefault = false,
+    this.custom = const {},
+  });
+}
+
+const _whiteOrange = AppPalette(
+  id: 'whiteOrange',
+  name: '白橙',
+  isDark: false,
+  isDefault: true,
+  bg: Color(0xFFF7F3EA), // 米白底
+  bg2: Color(0xFFF2ECE0), // 次级背景
+  card: Color(0xFFFFFDF9),
+  card2: Color(0xFFF2ECE0),
+  cardTop: Color(0xFFFFFEFB),
+  cardBottom: Color(0xFFFAF4EA),
+  cardEdge: Color(0xFFE6DDD0),
+  cardEdgeHi: Color(0x66FFFFFF),
+  line: Color(0xFFE6DDD0),
+  lineSoft: Color(0xFFEFE8DC),
+  ink: Color(0xFF2B2623), // 墨黑
+  muted: Color(0xFF6E645F),
+  dim: Color(0xFF7C7169),
+  accent: Color(0xFFD23918), // 洛神珠
+  accentDeep: Color(0xFFB22F13),
+  accentHi: Color(0xFFEA5514), // 黄丹
+  onAccent: Color(0xFFFFFFFF),
+  ok: Color(0xFF2F7D5B),
+  warn: Color(0xFFB26A1B),
+  err: Color(0xFFB83B32),
+  blue: Color(0xFF5B7A99),
+  shadow: Color(0x222B2623),
+  scrim: Color(0x662B2623),
+  glowA: Color(0xFFD23918),
+  glowB: Color(0xFFE9B98F),
+  dust: Color(0xFFC9A27A),
+  noiseOpacity: 0.0,
+);
+
+const _blackOrange = AppPalette(
+  id: 'blackOrange',
+  name: '黑橙',
+  bg: Color(0xFF0B0D10),
+  bg2: Color(0xFF1A1E25),
+  card: Color(0xFF141820),
+  card2: Color(0xFF1A1E25),
+  cardTop: Color(0xFF161B24),
+  cardBottom: Color(0xFF10141B),
+  cardEdge: Color(0xFF2A323F),
+  cardEdgeHi: Color(0x22FFFFFF),
+  line: Color(0xFF242A33),
+  lineSoft: Color(0xFF1C2129),
+  ink: Color(0xFFF2EDE4),
+  muted: Color(0xFF8B92A0),
+  dim: Color(0xFF6E7684),
+  accent: Color(0xFFFF5A1F),
+  accentDeep: Color(0xFFD9480F),
+  accentHi: Color(0xFFFF8A52),
+  onAccent: Color(0xFFFFFFFF),
+  ok: Color(0xFF2FBF71),
+  warn: Color(0xFFFFB020),
+  err: Color(0xFFE5484D),
+  blue: Color(0xFF9AA3B2),
+  shadow: Color(0x57000000),
+  scrim: Color(0x99000000),
+  glowA: Color(0xFFFF5A1F),
+  glowB: Color(0xFF4C6FA8),
+  dust: Color(0xFF9DB4D6),
+  noiseOpacity: 1.0,
+);
+
+const _blueOrange = AppPalette(
+  id: 'blueOrange',
+  name: '蓝橙',
+  bg: Color(0xFF0B1D30),
+  bg2: Color(0xFF163352),
+  card: Color(0xFF10263D),
+  card2: Color(0xFF163352),
+  cardTop: Color(0xFF14304B),
+  cardBottom: Color(0xFF0D2236),
+  cardEdge: Color(0xFF2A4A6B),
+  cardEdgeHi: Color(0x22FFFFFF),
+  line: Color(0xFF23415F),
+  lineSoft: Color(0xFF1B3552),
+  ink: Color(0xFFF4F7FB),
+  muted: Color(0xFFA9BDD3),
+  dim: Color(0xFF7F97B0),
+  accent: Color(0xFFEA5514),
+  accentDeep: Color(0xFFC4460D),
+  accentHi: Color(0xFFFFBA99),
+  onAccent: Color(0xFFFFFFFF),
+  ok: Color(0xFF3FB37E),
+  warn: Color(0xFFE0A030),
+  err: Color(0xFFE5645A),
+  blue: Color(0xFF7FA6C9),
+  shadow: Color(0x66000B18),
+  scrim: Color(0xB3000A14),
+  glowA: Color(0xFFEA5514),
+  glowB: Color(0xFF2C5E8E),
+  dust: Color(0xFFD9B36C),
+  noiseOpacity: 1.0,
+);
+
+const _blackPurple = AppPalette(
+  id: 'blackPurple',
+  name: '鸢尾紫',
+  bg: Color(0xFF0F0F12),
+  bg2: Color(0xFF24232D),
+  card: Color(0xFF1A1A20),
+  card2: Color(0xFF24232D),
+  cardTop: Color(0xFF1E1D26),
+  cardBottom: Color(0xFF14141A),
+  cardEdge: Color(0xFF34323F),
+  cardEdgeHi: Color(0x22FFFFFF),
+  line: Color(0xFF2E2C3A),
+  lineSoft: Color(0xFF23222B),
+  ink: Color(0xFFF5F3FA),
+  muted: Color(0xFFA8A2B8),
+  dim: Color(0xFF7E778F),
+  accent: Color(0xFF917AD6),
+  accentDeep: Color(0xFF6E58A8),
+  accentHi: Color(0xFFB39DEE),
+  onAccent: Color(0xFFFFFFFF),
+  ok: Color(0xFF3FA67D),
+  warn: Color(0xFFD9A23F),
+  err: Color(0xFFE06370),
+  blue: Color(0xFF8E86C8),
+  shadow: Color(0x66000000),
+  scrim: Color(0xB3000000),
+  glowA: Color(0xFF6E58A8),
+  glowB: Color(0xFF917AD6),
+  dust: Color(0xFFB39DEE),
+  noiseOpacity: 1.0,
+);
+
+final Map<String, AppPalette> palettes = {
+  _whiteOrange.id: _whiteOrange,
+  _blackOrange.id: _blackOrange,
+  _blueOrange.id: _blueOrange,
+  _blackPurple.id: _blackPurple,
+};
+
+/// 默认主题（白橙）
+const String defaultThemeId = 'whiteOrange';
+
+/// 全局主题 id（设置页切换时更新；app.init() 从存储恢复）
+final ValueNotifier<String> themeNotifier = ValueNotifier<String>(defaultThemeId);
+
+AppPalette get palette => palettes[themeNotifier.value] ?? _whiteOrange;
+
+/// 当前主题 token 的便捷别名
+AppPalette get P => palette;
+
+/// 兼容旧名：页面仍使用 C.* 取色，内部委托给当前主题。
+class C {
+  static AppPalette get _p => palette;
+
+  // 背景与层级
+  static Color get bg => _p.bg;
+  static Color get card => _p.card;
+  static Color get card2 => _p.card2;
+  static Color get line => _p.line;
+  static Color get lineSoft => _p.lineSoft;
+
+  // 多层次卡片表面
+  static Color get cardTop => _p.cardTop;
+  static Color get cardBottom => _p.cardBottom;
+  static Color get cardEdge => _p.cardEdge;
+  static Color get cardEdgeHi => _p.cardEdgeHi;
+
+  // 前景
+  static Color get ink => _p.ink;
+  static Color get muted => _p.muted;
+  static Color get dim => _p.dim;
 
   // 主色与状态
-  static const orange = Color(0xFFFF5A1F);
-  static const orangeDeep = Color(0xFFD9480F);
-  static const ok = Color(0xFF2FBF71);
-  static const warn = Color(0xFFFFB020);
-  static const err = Color(0xFFE5484D);
+  static Color get accent => _p.accent;
+  static Color get accentDeep => _p.accentDeep;
+  static Color get accentHi => _p.accentHi;
+  static Color get onAccent => _p.onAccent;
+  static Color get orange => _p.accent;
+  static Color get orangeDeep => _p.accentDeep;
+  static Color get ok => _p.ok;
+  static Color get warn => _p.warn;
+  static Color get err => _p.err;
 
-  // 兼容旧名（页面仍在使用，语义已按新规范重定）
-  static const amber = orange;
-  static const amberLight = warn;
-  static const amberDim = Color(0x24FF5A1F); // 橙 14% 底
-  static const green = ok;
-  static const rose = err;
-  static const roseDim = Color(0x24E5484D);
-  static const ember = orange;
-  static const emberDim = Color(0x24FF5A1F);
-  static const orangeA12 = Color(0x1FFF5A1F); // 橙 12% 底
-  static const jade = ok;
-  static const gold = warn;
-  static const clay = err;
-  static const blue = Color(0xFF9AA3B2); // 第三宏量：中性灰蓝，不作强调
-  static const onEmber = Colors.white;
+  // 兼容旧名
+  static Color get amber => orange;
+  static Color get amberLight => warn;
+  static Color get amberDim => orange.withValues(alpha: 0.14);
+  static Color get green => ok;
+  static Color get rose => err;
+  static Color get roseDim => err.withValues(alpha: 0.14);
+  static Color get ember => orange;
+  static Color get emberDim => orange.withValues(alpha: 0.14);
+  static Color get orangeA12 => orange.withValues(alpha: 0.12);
+  static Color get jade => ok;
+  static Color get gold => warn;
+  static Color get clay => err;
+  static Color get blue => _p.blue;
+  static Color get onEmber => _p.onAccent;
 
-  // 半径
+  // 阴影 / 遮罩 / 环境
+  static Color get shadow => _p.shadow;
+  static Color get scrim => _p.scrim;
+
+  // 半径（与主题无关）
   static const rCard = 16.0;
   static const rBtn = 12.0;
   static const rChip = 999.0;
@@ -66,30 +308,50 @@ const fontFamily = 'NotoSansSC';
 const fontFallback = ['Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI'];
 
 ThemeData buildTheme() {
-  final base = ThemeData.dark(useMaterial3: true);
+  final p = palette;
+  final base = p.isDark ? ThemeData.dark(useMaterial3: true) : ThemeData.light(useMaterial3: true);
   final t = base.textTheme
-      .apply(bodyColor: C.ink, displayColor: C.ink, fontFamily: fontFamily, fontFamilyFallback: fontFallback);
+      .apply(bodyColor: p.ink, displayColor: p.ink, fontFamily: fontFamily, fontFamilyFallback: fontFallback);
   return base.copyWith(
-    scaffoldBackgroundColor: C.bg,
-    colorScheme: base.colorScheme.copyWith(primary: C.orange, surface: C.card),
+    brightness: p.isDark ? Brightness.dark : Brightness.light,
+    scaffoldBackgroundColor: p.bg,
+    colorScheme: base.colorScheme.copyWith(
+      brightness: p.isDark ? Brightness.dark : Brightness.light,
+      primary: p.accent,
+      onPrimary: p.onAccent,
+      surface: p.card,
+      onSurface: p.ink,
+      error: p.err,
+    ),
     textTheme: t,
-    dividerColor: C.line,
+    dividerColor: p.line,
+    iconTheme: IconThemeData(color: p.muted),
     splashFactory: InkSparkle.splashFactory,
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: C.card2,
+      backgroundColor: p.card2,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      contentTextStyle: fs(13, color: C.ink),
+      contentTextStyle: fs(13, color: p.ink),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.card,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: fs(16, w: FontWeight.w700, color: p.ink),
+      contentTextStyle: fs(13, color: p.ink, h: 1.5),
     ),
     datePickerTheme: DatePickerThemeData(
-      backgroundColor: C.card,
-      headerBackgroundColor: C.card2,
+      backgroundColor: p.card,
+      headerBackgroundColor: p.card2,
       surfaceTintColor: Colors.transparent,
     ),
+    inputDecorationTheme: InputDecorationTheme(
+      hintStyle: TextStyle(color: p.dim),
+      labelStyle: TextStyle(color: p.muted),
+    ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.orange : C.muted),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.accent : p.muted),
       trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? C.orange.withValues(alpha: 0.25) : C.line),
+          (s) => s.contains(WidgetState.selected) ? p.accent.withValues(alpha: 0.25) : p.line),
     ),
   );
 }

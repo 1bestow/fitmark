@@ -33,9 +33,9 @@ class EnergyDashboard extends StatelessWidget {
     required this.fatT,
   });
 
-  static const _carbC = Color(0xFFD9A15A);
-  static const _proteinC = Color(0xFF5CB37E);
-  static const _fatC = Color(0xFF6E9FC4);
+  static Color get _carbC => C.warn;
+  static Color get _proteinC => C.ok;
+  static Color get _fatC => C.blue;
 
   @override
   Widget build(BuildContext context) {
@@ -285,7 +285,7 @@ class _GaugePainter extends CustomPainter {
           colors: [
             color.withValues(alpha: 0.70),
             color,
-            const Color(0xFFFF9A5C),
+            C.accentHi,
             color,
           ],
           stops: const [0, 0.35, 0.72, 1],

@@ -62,7 +62,7 @@ class _TrainPageState extends State<TrainPage> {
   @override
   Widget build(BuildContext context) {
     if (app.sessionPlan == null) {
-      return const Scaffold(backgroundColor: C.bg, body: SizedBox.shrink());
+      return  Scaffold(backgroundColor: C.bg, body: SizedBox.shrink());
     }
     final cur = _current();
     final remainingMin = ((_total() - _done()) * 2.2).round();
@@ -102,7 +102,7 @@ class _TrainPageState extends State<TrainPage> {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(children: [
           IconButton(
-            icon: const FmIcon(FmIcons.back, size: 20, color: C.ink),
+            icon:  FmIcon(FmIcons.back, size: 20, color: C.ink),
             color: C.ink,
             onPressed: () => Navigator.of(context).maybePop(),
           ),
@@ -110,7 +110,7 @@ class _TrainPageState extends State<TrainPage> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const _PulseDot(color: C.ember, size: 6),
+                 _PulseDot(color: C.ember, size: 6),
                 const SizedBox(width: 6),
                 Text('训练中', style: fs(10, color: C.ember, w: FontWeight.w600, ls: 0.6)),
               ]),
@@ -140,7 +140,7 @@ class _TrainPageState extends State<TrainPage> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const _PulseDot(color: C.ok, size: 6),
+           _PulseDot(color: C.ok, size: 6),
           const SizedBox(width: 6),
           Text('训练进度', style: fs(11, w: FontWeight.w600, color: C.muted, ls: 0.4)),
           const Spacer(),
@@ -159,7 +159,7 @@ class _TrainPageState extends State<TrainPage> {
             value: _total() == 0 ? 0 : _done() / _total(),
             minHeight: 5,
             backgroundColor: C.line,
-            valueColor: const AlwaysStoppedAnimation(C.ember),
+            valueColor:  AlwaysStoppedAnimation(C.ember),
           ),
         ),
         const SizedBox(height: 8),
@@ -195,7 +195,7 @@ class _TrainPageState extends State<TrainPage> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const FmIcon(FmIcons.timer, size: 15, color: C.ember),
+           FmIcon(FmIcons.timer, size: 15, color: C.ember),
           const SizedBox(width: 8),
           Text('组间休息', style: fs(12, w: FontWeight.w600, color: C.ink)),
           const Spacer(),
@@ -225,7 +225,7 @@ class _TrainPageState extends State<TrainPage> {
             value: frac,
             minHeight: 4,
             backgroundColor: C.ember.withValues(alpha: 0.18),
-            valueColor: const AlwaysStoppedAnimation(C.ember),
+            valueColor:  AlwaysStoppedAnimation(C.ember),
           ),
         ),
       ]),
@@ -373,7 +373,7 @@ class _TrainPageState extends State<TrainPage> {
             if (b.note.isNotEmpty) ...[
               const SizedBox(height: 6),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const FmIcon(FmIcons.info, size: 12, color: C.dim),
+                 FmIcon(FmIcons.info, size: 12, color: C.dim),
                 const SizedBox(width: 6),
                 Expanded(child: Text(b.note, style: fs(10.5, color: C.dim, h: 1.4))),
               ]),
@@ -480,7 +480,7 @@ class _TrainPageState extends State<TrainPage> {
             Text(w == null ? '自重' : '${w.toStringAsFixed(1)} kg',
                 style: num(13, color: allDone ? C.dim : C.muted)),
             const SizedBox(width: 8),
-            const FmIcon(FmIcons.chevronRight, size: 15, color: C.dim),
+             FmIcon(FmIcons.chevronRight, size: 15, color: C.dim),
           ]),
         ),
       ),
@@ -501,7 +501,7 @@ class _TrainPageState extends State<TrainPage> {
       ),
       alignment: Alignment.center,
       child: done
-          ? const FmIcon(FmIcons.check, size: 13, color: C.ok)
+          ?  FmIcon(FmIcons.check, size: 13, color: C.ok)
           : Text('$n',
               style: num(11,
                   color: active ? C.onEmber : C.muted, w: FontWeight.w700)),
@@ -594,7 +594,7 @@ class _TrainPageState extends State<TrainPage> {
               Container(
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(color: C.ember, shape: BoxShape.circle),
+                decoration:  BoxDecoration(color: C.ember, shape: BoxShape.circle),
               ),
             ],
           ]),
@@ -645,7 +645,7 @@ class _TrainPageState extends State<TrainPage> {
                 child: OutlinedButton(
                   onPressed: () => _adjustWeight(i, b),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: C.line),
+                    side:  BorderSide(color: C.line),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   child: Text('修改重量', style: fs(11.5, color: C.muted)),
@@ -659,7 +659,7 @@ class _TrainPageState extends State<TrainPage> {
                 child: OutlinedButton(
                   onPressed: () => _skipExercise(i),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: C.line),
+                    side:  BorderSide(color: C.line),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   child: Text('跳过动作', style: fs(11.5, color: C.muted)),
@@ -751,7 +751,7 @@ class _TrainPageState extends State<TrainPage> {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconButton(
                 onPressed: () => setS(() => w = (w - 2.5).clamp(0, 400)),
-                icon: const FmIcon(FmIcons.minus, size: 18, color: C.muted),
+                icon:  FmIcon(FmIcons.minus, size: 18, color: C.muted),
                 color: C.muted, iconSize: 26,
               ),
               SizedBox(
@@ -760,7 +760,7 @@ class _TrainPageState extends State<TrainPage> {
               ),
               IconButton(
                 onPressed: () => setS(() => w = (w + 2.5).clamp(0, 400)),
-                icon: const FmIcon(FmIcons.plus, size: 18, color: C.orange),
+                icon:  FmIcon(FmIcons.plus, size: 18, color: C.orange),
                 color: C.ember, iconSize: 26,
               ),
             ]),
@@ -780,7 +780,7 @@ class _TrainPageState extends State<TrainPage> {
                       border: Border.all(color: onlyCurrent ? C.ember : C.line, width: 1.4),
                     ),
                     child: onlyCurrent
-                        ? const FmIcon(FmIcons.check, size: 12, color: C.onEmber)
+                        ?  FmIcon(FmIcons.check, size: 12, color: C.onEmber)
                         : null,
                   ),
                   const SizedBox(width: 8),

@@ -6,6 +6,7 @@ import 'package:fitmark_app/ui/pages/diet_page.dart';
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 void main() {
@@ -32,22 +33,33 @@ void main() {
           unitGrams: 200,
           estimated: false),
     ]);
+    FoodDb.resetCustom();
   });
 
-  testWidgets('输入食物名 → 出现成分表联想（含量与每份克数）', (tester) async {
+  testWidgets('整句输入 → 识别预览 → 确认入账；没认出的名字 → 打开新建', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 2400));
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DietPage())));
     await settle(tester);
 
-    await tester.enterText(find.byType(TextField), '馒头');
+    await tester.enterText(find.byType(TextField), '馒头100g');
+    await settle(tester);
+    await tester.tap(find.text('识别'));
     await settle(tester);
 
-    expect(find.textContaining('每 100g 223 kcal'), findsOneWidget);
-    expect(find.textContaining('谷类及其制品'), findsWidgets);
+    // 预览弹层出现，先确认不入账
+    expect(find.text('识别结果'), findsOneWidget);
+    expect(find.textContaining('馒头'), findsWidgets);
+    expect(find.textContaining('约 223 kcal'), findsWidgets);
+    await tester.tap(find.text('确认入账'));
+    await settle(tester);
+    expect(find.text('馒头'), findsWidgets);
+    expect(find.textContaining('223 kcal'), findsWidgets);
 
-    // 换成库里没有的词 → 给出可执行的兜底提示，而不是静默失败
+    // 没认出的词：点识别直接打开新建条目
     await tester.enterText(find.byType(TextField), '叫不出名字的菜');
     await settle(tester);
-    expect(find.textContaining('食物库里没有'), findsOneWidget);
+    await tester.tap(find.text('识别'));
+    await settle(tester);
+    expect(find.text('新建食物条目'), findsOneWidget);
   });
 }

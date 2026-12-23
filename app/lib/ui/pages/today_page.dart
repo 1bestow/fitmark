@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../state.dart';
 import '../ambient.dart';
 import '../brand.dart';
@@ -7,11 +8,13 @@ import '../theme.dart';
 import '../components.dart' show WeightCurve;
 import '../widgets/energy_dashboard.dart';
 import '../widgets/settings_sheet.dart';
+import '../widgets/weight_ruler.dart';
 import '../../core/plan.dart';
 import '../../core/logic.dart';
 import 'train_page.dart';
 import 'cardio_page.dart';
 import 'weight_page.dart';
+import 'weight_detail_page.dart';
 
 class TodayPage extends StatelessWidget {
   const TodayPage({super.key, this.variant = 0});
@@ -72,7 +75,7 @@ class TodayPage extends StatelessWidget {
       elevated: true,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Row(children: [
-        const FmIcon(FmIcons.info, size: 18, color: C.orange),
+         FmIcon(FmIcons.info, size: 18, color: C.orange),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -116,7 +119,7 @@ class TodayPage extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
       child: Row(children: [
-        const FmIcon(FmIcons.sparkle, size: 13, color: C.dim),
+         FmIcon(FmIcons.sparkle, size: 13, color: C.dim),
         const SizedBox(width: 7),
         Expanded(
           child: Text(s, style: fs(11.5, color: C.muted, h: 1.35)),
@@ -171,7 +174,7 @@ class TodayPage extends StatelessWidget {
           ),
           Text("TODAY'S FOCUS", style: caps(9.5, color: C.muted, ls: 1.9)),
           const Spacer(),
-          const StatusDot(color: C.orange, size: 5),
+           StatusDot(color: C.orange, size: 5),
           const SizedBox(width: 6),
           Text('按恢复推荐', style: fs(10.5, color: C.orange, w: FontWeight.w600)),
         ]),
@@ -200,7 +203,7 @@ class TodayPage extends StatelessWidget {
           const SizedBox(width: 10),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: C.line),
+                side:  BorderSide(color: C.line),
                 foregroundColor: C.ink,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
                 minimumSize: const Size(0, 48)),
@@ -251,7 +254,7 @@ class TodayPage extends StatelessWidget {
             value: total == 0 ? 0 : done / total,
             minHeight: 6,
             backgroundColor: C.line,
-            valueColor: const AlwaysStoppedAnimation(C.orange),
+            valueColor:  AlwaysStoppedAnimation(C.orange),
           ),
         ),
         const SizedBox(height: 10),
@@ -301,7 +304,7 @@ class TodayPage extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const FmIcon(FmIcons.check, size: 20, color: C.ok),
+            child:  FmIcon(FmIcons.check, size: 20, color: C.ok),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -330,7 +333,7 @@ class TodayPage extends StatelessWidget {
             child: Row(children: [
               Text('查看详情', style: fs(11.5, color: C.orange, w: FontWeight.w600)),
               const SizedBox(width: 2),
-              const FmIcon(FmIcons.chevronRight, size: 13, color: C.orange),
+               FmIcon(FmIcons.chevronRight, size: 13, color: C.orange),
             ]),
           ),
         ]),
@@ -485,57 +488,10 @@ class TodayPage extends StatelessWidget {
           const SizedBox(width: 6),
           Text(title, style: fs(13, w: FontWeight.w700, ls: 0.2)),
           const Spacer(),
-          const FmIcon(FmIcons.back, size: 13, color: C.dim),
+           FmIcon(FmIcons.back, size: 13, color: C.dim),
         ]);
 
-    final left = FmCard(
-      padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WeightTrendPage())),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const FmIcon(FmIcons.scale, size: 15, color: C.muted),
-          const SizedBox(width: 6),
-          Text('体重趋势', style: fs(13, w: FontWeight.w700, ls: 0.2)),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => showWeightDialog(context),
-            behavior: HitTestBehavior.opaque,
-            child: Row(children: [
-              const FmIcon(FmIcons.edit, size: 12, color: C.orange),
-              const SizedBox(width: 3),
-              Text('记录', style: fs(11, color: C.orange, w: FontWeight.w600)),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: 6),
-        if (app.bodyweight > 0) ...[
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(app.bodyweight.toStringAsFixed(1), style: num(28)),
-            const SizedBox(width: 4),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: Text('kg', style: fs(11, color: C.muted)),
-            ),
-            const Spacer(),
-            if (app.goalWeight > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Text('目标 ${app.goalWeight.toStringAsFixed(0)}', style: fs(10, color: C.dim)),
-              ),
-          ]),
-          const SizedBox(height: 4),
-          if (trend.length >= 2)
-            WeightCurve(trend, goal: app.goalWeight, height: 34)
-          else
-            Text('记两次体重后出现趋势线', style: fs(10, color: C.dim, h: 1.5)),
-        ] else
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 4),
-            child: Text('还没有体重记录，点「记录」记一次，才能算趋势和目标差。',
-                style: fs(10.5, color: C.dim, h: 1.55)),
-          ),
-      ]),
-    );
+    final left = _WeightCard(trend: trend);
 
     final right = FmCard(
       padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
@@ -693,6 +649,131 @@ class _FocusBackdrop extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 首页体重卡：点按进入「体重与饮食详情页」，长按出现相机式刻度条（仅此用）。
+class _WeightCard extends StatefulWidget {
+  const _WeightCard({required this.trend});
+  final List<double> trend;
+
+  @override
+  State<_WeightCard> createState() => _WeightCardState();
+}
+
+class _WeightCardState extends State<_WeightCard> {
+  bool _ruler = false;
+  double _kg = 0;
+  double _startKg = 0;
+
+  void _begin(LongPressStartDetails d) {
+    HapticFeedback.mediumImpact();
+    final kg = app.bodyweight > 0 ? app.bodyweight : 70.0;
+    setState(() {
+      _startKg = kg;
+      _kg = kg;
+      _ruler = true;
+    });
+  }
+
+  void _move(LongPressMoveUpdateDetails d) {
+    final raw = _startKg + d.offsetFromOrigin.dx / kRulerPxPerKg;
+    final kg = (raw.clamp(30.0, 250.0) * 10).round() / 10;
+    if (kg != _kg) {
+      HapticFeedback.selectionClick();
+      setState(() => _kg = kg);
+    }
+  }
+
+  void _end(LongPressEndDetails d) {
+    final kg = _kg;
+    HapticFeedback.lightImpact();
+    setState(() => _ruler = false);
+    if ((kg - app.bodyweight).abs() > 0.001) app.setWeight(kg);
+  }
+
+  void _cancel() {
+    if (_ruler) setState(() => _ruler = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trend = widget.trend;
+    final card = FmCard(
+      padding: const EdgeInsets.fromLTRB(14, 13, 12, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          FmIcon(FmIcons.scale, size: 15, color: C.muted),
+          const SizedBox(width: 6),
+          Text('体重', style: fs(13, w: FontWeight.w700, ls: 0.2)),
+          const Spacer(),
+          GestureDetector(
+            onTap: () => showWeightDialog(context),
+            behavior: HitTestBehavior.opaque,
+            child: Row(children: [
+              FmIcon(FmIcons.edit, size: 12, color: C.orange),
+              const SizedBox(width: 3),
+              Text('记录', style: fs(11, color: C.orange, w: FontWeight.w600)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        if (app.bodyweight > 0) ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(app.bodyweight.toStringAsFixed(1), style: num(28)),
+            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Text('kg', style: fs(11, color: C.muted)),
+            ),
+            const Spacer(),
+            if (app.goalWeight > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Text('目标 ${app.goalWeight.toStringAsFixed(0)}', style: fs(10, color: C.dim)),
+              ),
+          ]),
+          const SizedBox(height: 4),
+          if (trend.length >= 2)
+            WeightCurve(trend, goal: app.goalWeight, height: 34)
+          else
+            Text('记两次体重后出现趋势线', style: fs(10, color: C.dim, h: 1.5)),
+        ] else
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Text('还没有体重记录，点「记录」记一次，才能算趋势和目标差。',
+                style: fs(10.5, color: C.dim, h: 1.55)),
+          ),
+      ]),
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WeightDetailPage())),
+      onLongPressStart: _begin,
+      onLongPressMoveUpdate: _move,
+      onLongPressEnd: _end,
+      onLongPressCancel: _cancel,
+      child: Stack(children: [
+        card,
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: !_ruler,
+            child: AnimatedOpacity(
+              opacity: _ruler ? 1 : 0,
+              duration: Duration(milliseconds: _ruler ? 140 : 190),
+              curve: _ruler ? M.ease : Curves.easeIn,
+              child: AnimatedScale(
+                scale: _ruler ? 1.0 : 0.9,
+                duration: const Duration(milliseconds: 160),
+                curve: M.ease,
+                child: WeightRulerOverlay(value: _kg),
+              ),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

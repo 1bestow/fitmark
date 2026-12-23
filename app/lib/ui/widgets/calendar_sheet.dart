@@ -56,7 +56,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
         : (sum / trackDays.length).round();
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration:  BoxDecoration(
         color: C.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -71,11 +71,11 @@ class _CalendarSheetState extends State<_CalendarSheet> {
             const Spacer(),
             IconButton(
               onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)),
-              icon: const Icon(Icons.chevron_left, color: C.muted),
+              icon:  Icon(Icons.chevron_left, color: C.muted),
             ),
             IconButton(
               onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)),
-              icon: const Icon(Icons.chevron_right, color: C.muted),
+              icon:  Icon(Icons.chevron_right, color: C.muted),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, today),
@@ -135,7 +135,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(color: C.card2, borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
-              const Icon(Icons.donut_small_outlined, size: 15, color: C.muted),
+               Icon(Icons.donut_small_outlined, size: 15, color: C.muted),
               const SizedBox(width: 6),
               Text(trackDays.isEmpty ? '本月还没记录' : '低于目标的平均剩余', style: fs(11.5, color: C.muted)),
               const Spacer(),

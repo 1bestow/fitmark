@@ -104,7 +104,7 @@ class _RecordCard extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Row(children: [
-          const FmIcon(FmIcons.sparkle, size: 14, color: C.orange),
+           FmIcon(FmIcons.sparkle, size: 14, color: C.orange),
           const SizedBox(width: 8),
           Text('复盘', style: fs(12, w: FontWeight.w700, color: C.ink)),
           const Spacer(),
@@ -127,7 +127,7 @@ class _RecordCard extends StatelessWidget {
         if (r.pain.isNotEmpty && r.pain != '无') ...[
           const SizedBox(height: 10),
           Row(children: [
-            const FmIcon(FmIcons.info, size: 13, color: C.err),
+             FmIcon(FmIcons.info, size: 13, color: C.err),
             const SizedBox(width: 6),
             Text('疼痛：${r.pain}', style: fs(12, color: C.err)),
           ]),
@@ -238,7 +238,7 @@ class MotionAnalysisCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const FmIcon(FmIcons.camera, size: 16, color: C.ink),
+           FmIcon(FmIcons.camera, size: 16, color: C.ink),
           const SizedBox(width: 8),
           Text('动线分析', style: fs(15, w: FontWeight.w700)),
           const Spacer(),
@@ -258,7 +258,7 @@ class MotionAnalysisCard extends StatelessWidget {
               side: BorderSide(color: C.line),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            icon: const FmIcon(FmIcons.play, size: 14, color: C.ink),
+            icon:  FmIcon(FmIcons.play, size: 14, color: C.ink),
             label: Text('选择训练视频', style: fs(13, w: FontWeight.w600)),
           ),
         ),
@@ -279,7 +279,7 @@ class _OnePerDayNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      const FmIcon(FmIcons.info, size: 13, color: C.dim),
+       FmIcon(FmIcons.info, size: 13, color: C.dim),
       const SizedBox(width: 8),
       Expanded(
         child: Text('一天只记一次训练：练完这里就是当天的记录，明天再回来会重新问「今天想怎么练」。',

@@ -37,14 +37,22 @@ class Store {
   static Future<String?> read() async {
     try {
       if (isDesktop) {
+        // 多个候选目录可能都存有数据（例如某个目录写入失败后回退到别处）。
+        // 取最近修改的那份，避免下次启动读到旧副本、设置"丢档"。
+        String? bestDir;
+        DateTime? bestAt;
         for (final dir in _candidates) {
           final f = File('$dir\\$_fileName');
-          if (await f.exists()) {
-            activePath = dir;
-            return await f.readAsString();
+          if (!await f.exists()) continue;
+          final at = (await f.lastModified()).toUtc();
+          if (bestAt == null || at.isAfter(bestAt)) {
+            bestAt = at;
+            bestDir = dir;
           }
         }
-        return null;
+        if (bestDir == null) return null;
+        activePath = bestDir;
+        return await File('$bestDir\\$_fileName').readAsString();
       }
       final sp = await SharedPreferences.getInstance();
       return sp.getString(_key);

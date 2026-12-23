@@ -30,7 +30,7 @@ class TrainingCardEntry extends StatelessWidget {
               MaterialPageRoute<void>(builder: (_) => const ProfilesPage()),
             ),
             child: Row(children: [
-              const FmIcon(FmIcons.rank, size: 18, color: C.orange),
+               FmIcon(FmIcons.rank, size: 18, color: C.orange),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -40,7 +40,7 @@ class TrainingCardEntry extends StatelessWidget {
                   style: fs(12.5, w: FontWeight.w600),
                 ),
               ),
-              const FmIcon(FmIcons.chevronRight, size: 16, color: C.dim),
+               FmIcon(FmIcons.chevronRight, size: 16, color: C.dim),
             ]),
           ),
         );
@@ -111,8 +111,8 @@ class _ProfilesPageState extends State<ProfilesPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      builder: (bctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(bctx).viewInsets.bottom),
         child: _SheetBody(child: child),
       ),
     );
@@ -127,7 +127,7 @@ class _ProfilesPageState extends State<ProfilesPage> {
           Expanded(child: Text(title, style: fs(16, w: FontWeight.w700))),
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
-            child: const Padding(
+            child:  Padding(
               padding: EdgeInsets.all(4),
               child: FmIcon(FmIcons.close, size: 20, color: C.muted),
             ),
@@ -361,7 +361,7 @@ class _ProfilesPageState extends State<ProfilesPage> {
                 child: Row(children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const FmIcon(FmIcons.back, size: 20, color: C.ink),
+                    icon:  FmIcon(FmIcons.back, size: 20, color: C.ink),
                   ),
                   Text('训练体系', style: fs(19, w: FontWeight.w700)),
                   const Spacer(),
@@ -404,7 +404,7 @@ class _ProfilesPageState extends State<ProfilesPage> {
                             child: FmCard(
                               onTap: _importFromFile,
                               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                const FmIcon(FmIcons.upload, size: 18, color: C.orange),
+                                 FmIcon(FmIcons.upload, size: 18, color: C.orange),
                                 const SizedBox(width: 8),
                                 Text('导入训练卡', style: fs(13.5, w: FontWeight.w600)),
                               ]),
@@ -415,7 +415,7 @@ class _ProfilesPageState extends State<ProfilesPage> {
                             child: FmCard(
                               onTap: () => _exportCard(active),
                               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                const FmIcon(FmIcons.share, size: 18, color: C.orange),
+                                 FmIcon(FmIcons.share, size: 18, color: C.orange),
                                 const SizedBox(width: 8),
                                 Text('导出训练卡', style: fs(13.5, w: FontWeight.w600)),
                               ]),
@@ -460,7 +460,7 @@ class _SheetBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.86),
-      decoration: const BoxDecoration(
+      decoration:  BoxDecoration(
         color: C.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -499,7 +499,7 @@ class _ActionRow extends StatelessWidget {
           FmIcon(icon, size: 18, color: danger ? C.err : C.orange),
           const SizedBox(width: 12),
           Expanded(child: Text(label, style: fs(14.5, color: danger ? C.err : C.ink))),
-          const FmIcon(FmIcons.chevronRight, size: 15, color: C.dim),
+           FmIcon(FmIcons.chevronRight, size: 15, color: C.dim),
         ]),
       ),
     );
@@ -518,17 +518,17 @@ class _Cover extends StatelessWidget {
       final fallback = Container(
         height: h,
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF15191F), Color(0xFF20252E)],
+            colors: [C.card, C.card2],
           ),
         ),
         child: Center(child: FmMark(size: h * 0.42)),
       );
       return ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(C.rCard)),
+        borderRadius:  BorderRadius.vertical(top: Radius.circular(C.rCard)),
         child: Stack(children: [
           SizedBox(
             height: h,
@@ -551,7 +551,7 @@ class _Cover extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.5),
+                color: C.scrim,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text('v${card.version}', style: fs(11, color: C.ink.withValues(alpha: 0.85))),
@@ -610,7 +610,7 @@ class _PersonaCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(child: Text(title, style: fs(14, w: FontWeight.w600))),
-              const FmIcon(FmIcons.chevronRight, size: 15, color: C.dim),
+               FmIcon(FmIcons.chevronRight, size: 15, color: C.dim),
             ]),
           ),
         );
@@ -669,7 +669,7 @@ class _PersonaCard extends StatelessWidget {
               Expanded(child: _stat('训练频率', '${card.freqText}\n${card.rotationText}', sub2: true)),
             ]),
             const SizedBox(height: 12),
-            const Divider(height: 1, color: C.line),
+             Divider(height: 1, color: C.line),
             const SizedBox(height: 6),
             Text('角色卡内容', style: fs(12, color: C.muted)),
             section('训练理念与方法论', card.philosophy, FmIcons.info),
@@ -677,13 +677,13 @@ class _PersonaCard extends StatelessWidget {
             section('动作库与训练模板', templateBody, FmIcons.dumbbell),
             section('安全约束与适用条件', safetyBody, FmIcons.heart),
             const SizedBox(height: 2),
-            const Divider(height: 1, color: C.line),
+             Divider(height: 1, color: C.line),
             const SizedBox(height: 10),
             Row(children: [
               GestureDetector(
                 onTap: onEdit,
                 child: Row(children: [
-                  const FmIcon(FmIcons.edit, size: 15, color: C.orange),
+                   FmIcon(FmIcons.edit, size: 15, color: C.orange),
                   const SizedBox(width: 6),
                   Text(card.isBuiltin ? '创建我的衍生版本' : '编辑训练卡',
                       style: fs(13, w: FontWeight.w600, color: C.orange)),
@@ -693,14 +693,14 @@ class _PersonaCard extends StatelessWidget {
               GestureDetector(
                 onTap: onRules,
                 child: Row(children: [
-                  const FmIcon(FmIcons.info, size: 15, color: C.orange),
+                   FmIcon(FmIcons.info, size: 15, color: C.orange),
                   const SizedBox(width: 6),
                   Text('查看规则', style: fs(13, w: FontWeight.w600, color: C.orange)),
                 ]),
               ),
             ]),
             const SizedBox(height: 14),
-            const Divider(height: 1, color: C.line),
+             Divider(height: 1, color: C.line),
             const SizedBox(height: 10),
             Text('档案', style: fs(12, color: C.muted)),
             const SizedBox(height: 8),
@@ -840,7 +840,7 @@ class _MarkdownLite extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.only(top: 7, right: 8),
-              child: Container(width: 4, height: 4, decoration: const BoxDecoration(color: C.orange, shape: BoxShape.circle)),
+              child: Container(width: 4, height: 4, decoration:  BoxDecoration(color: C.orange, shape: BoxShape.circle)),
             ),
             Expanded(child: Text(line.substring(2).trim(), style: fs(13, h: 1.55))),
           ]),
@@ -975,7 +975,7 @@ class _EditCardSheetState extends State<_EditCardSheet> {
           ),
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
-            child: const Padding(padding: EdgeInsets.all(4), child: FmIcon(FmIcons.close, size: 20, color: C.muted)),
+            child:  Padding(padding: EdgeInsets.all(4), child: FmIcon(FmIcons.close, size: 20, color: C.muted)),
           ),
         ]),
         const SizedBox(height: 6),
@@ -1035,10 +1035,10 @@ class _EditCardSheetState extends State<_EditCardSheet> {
               Row(children: [
                 OutlinedButton.icon(
                   onPressed: _pickCover,
-                  icon: const FmIcon(FmIcons.camera, size: 16, color: C.orange),
+                  icon:  FmIcon(FmIcons.camera, size: 16, color: C.orange),
                   label: Text(_cover == null ? '选择封面图' : '更换封面图', style: fs(12.5, color: C.orange)),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: C.line),
+                    side:  BorderSide(color: C.line),
                     minimumSize: const Size(0, 42),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),

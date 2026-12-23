@@ -7,7 +7,7 @@ import '../../core/mood.dart';
 import '../../core/logic.dart';
 import 'week_page.dart';
 
-const _moodColors = <Color>[C.ok, C.orange, C.muted, C.blue, C.err];
+List<Color> get _moodColors => [C.ok, C.orange, C.muted, C.blue, C.err];
 
 class MoodPage extends StatefulWidget {
   const MoodPage({super.key});
@@ -67,7 +67,7 @@ class _MoodPageState extends State<MoodPage> {
             child: Row(children: [
               Text('每周总结', style: fs(12.5, color: C.orange, w: FontWeight.w600)),
               const SizedBox(width: 2),
-              const FmIcon(FmIcons.chevronRight, size: 14, color: C.orange),
+               FmIcon(FmIcons.chevronRight, size: 14, color: C.orange),
             ]),
           ),
         ]),
@@ -77,7 +77,7 @@ class _MoodPageState extends State<MoodPage> {
           accent: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const FmIcon(FmIcons.sparkle, size: 15, color: C.orange),
+               FmIcon(FmIcons.sparkle, size: 15, color: C.orange),
               const SizedBox(width: 7),
               Text('这一天过得怎么样', style: fs(14, w: FontWeight.w700)),
               const Spacer(),
@@ -102,11 +102,11 @@ class _MoodPageState extends State<MoodPage> {
                 contentPadding: const EdgeInsets.all(12),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(C.rBtn),
-                  borderSide: const BorderSide(color: C.line),
+                  borderSide:  BorderSide(color: C.line),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(C.rBtn),
-                  borderSide: const BorderSide(color: C.orange, width: 1.2),
+                  borderSide:  BorderSide(color: C.orange, width: 1.2),
                 ),
               ),
             ),
@@ -145,7 +145,7 @@ class _MoodPageState extends State<MoodPage> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Column(children: [
               for (var i = 0; i < days.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: C.line),
+                if (i > 0)  Divider(height: 1, color: C.line),
                 InkWell(
                   onTap: () => setState(() {
                     app.setDate(DateTime.tryParse(days[i]) ?? d);

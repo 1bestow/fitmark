@@ -37,7 +37,7 @@ void main() {
     final names = <String>{};
     for (final r in rows) {
       final row = r as List;
-      expect(row.length, 9);
+      expect(row.length, anyOf(9, 10));
       final name = row[0] as String;
       expect(name.trim(), isNotEmpty);
       names.add(name);
@@ -47,6 +47,13 @@ void main() {
       expect(u, inInclusiveRange(1, 1000), reason: '$name 份量越界');
       final s = (row[6] as num).toInt();
       expect(s, anyOf(0, 1));
+      if (row.length > 9) {
+        expect(row[9], isA<Map>(), reason: '$name 量词表应为对象');
+        (row[9] as Map).forEach((k, v) {
+          expect(k, isA<String>());
+          expect((v as num).toInt(), inInclusiveRange(1, 3000), reason: '$name 量词 $k 克数越界');
+        });
+      }
     }
 
     final byName = {for (final r in rows) (r as List)[0] as String: r};
@@ -62,7 +69,7 @@ void main() {
     final f = File('assets/data/foods.json');
     final rows = jsonDecode(f.readAsStringSync()) as List;
     final names = rows.map((r) => (r as List)[0] as String).toSet();
-    for (final p in ['馒头', '米饭', '鸡蛋', '纯牛奶', '鸡胸肉（熟）']) {
+    for (final p in ['馒头', '米饭', '鸡蛋', '纯牛奶', '鸡胸肉（熟）', '方便面', '薯片', '番茄炒蛋', '酥肉', '咸菜', '全麦面包', '奶茶']) {
       expect(names.contains(p), isTrue, reason: '缺少 $p');
     }
   });

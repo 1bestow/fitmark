@@ -21,7 +21,7 @@ class WeightTrendPage extends StatelessWidget {
             child: Row(children: [
               GestureDetector(
                 onTap: () => Navigator.of(context).pop(),
-                child: const Padding(
+                child:  Padding(
                   padding: EdgeInsets.all(8),
                   child: FmIcon(FmIcons.back, size: 20, color: C.ink),
                 ),

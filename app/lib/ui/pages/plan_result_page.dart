@@ -52,7 +52,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
     for (var i = 0; i < plan.blocks.length; i++) {
       rows.add(_row(context, i));
       if (i != plan.blocks.length - 1) {
-        rows.add(const SizedBox(height: 1, child: DecoratedBox(decoration: BoxDecoration(color: C.line))));
+        rows.add( SizedBox(height: 1, child: DecoratedBox(decoration: BoxDecoration(color: C.line))));
       }
     }
 
@@ -64,7 +64,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(children: [
             IconButton(
-              icon: const FmIcon(FmIcons.back, size: 20, color: C.ink),
+              icon:  FmIcon(FmIcons.back, size: 20, color: C.ink),
               color: C.ink,
               onPressed: () => Navigator.of(context).maybePop(),
             ),
@@ -102,7 +102,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Container(width: 7, height: 7,
-                        decoration: const BoxDecoration(color: C.jade, shape: BoxShape.circle)),
+                        decoration:  BoxDecoration(color: C.jade, shape: BoxShape.circle)),
                     const SizedBox(width: 7),
                     Text('为什么是这套', style: fs(11.5, w: FontWeight.w600)),
                     const Spacer(),
@@ -140,7 +140,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
                   border: Border.all(color: C.clay.withValues(alpha: 0.28)),
                 ),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const FmIcon(FmIcons.info, size: 14, color: C.err),
+                   FmIcon(FmIcons.info, size: 14, color: C.err),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text('首组先热身 · 估算的重量标了「估算」 · 不超过历史最佳重量',
@@ -175,7 +175,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
                   child: OutlinedButton(
                     onPressed: _more,
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: C.line),
+                      side:  BorderSide(color: C.line),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -263,7 +263,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
                   border: Border.all(color: C.line, style: BorderStyle.solid),
                 ),
                 child: Row(children: [
-                  const FmIcon(FmIcons.plus, size: 13, color: C.muted),
+                   FmIcon(FmIcons.plus, size: 13, color: C.muted),
                   const SizedBox(width: 4),
                   Text('再生成 3 套', style: fs(10.5, color: C.muted)),
                 ]),
@@ -376,7 +376,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconButton(
                 onPressed: () => setS(() => w = (w - 2.5).clamp(0, 400)),
-                icon: const FmIcon(FmIcons.minus, size: 18, color: C.muted),
+                icon:  FmIcon(FmIcons.minus, size: 18, color: C.muted),
                 color: C.muted, iconSize: 26,
               ),
               SizedBox(
@@ -385,7 +385,7 @@ class _PlanResultPageState extends State<PlanResultPage> {
               ),
               IconButton(
                 onPressed: () => setS(() => w = (w + 2.5).clamp(0, 400)),
-                icon: const FmIcon(FmIcons.plus, size: 18, color: C.orange),
+                icon:  FmIcon(FmIcons.plus, size: 18, color: C.orange),
                 color: C.ember, iconSize: 26,
               ),
             ]),

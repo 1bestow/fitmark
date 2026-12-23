@@ -54,7 +54,7 @@ class _CardioPageState extends State<CardioPage> {
             child: Row(children: [
               GestureDetector(
                 onTap: () => Navigator.of(context).pop(),
-                child: const Padding(
+                child:  Padding(
                   padding: EdgeInsets.all(8),
                   child: FmIcon(FmIcons.back, size: 20, color: C.ink),
                 ),
@@ -103,15 +103,15 @@ class _CardioPageState extends State<CardioPage> {
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: C.line),
+                                  borderSide:  BorderSide(color: C.line),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: C.line),
+                                  borderSide:  BorderSide(color: C.line),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: C.ember),
+                                  borderSide:  BorderSide(color: C.ember),
                                 ),
                               ),
                             ),
@@ -221,7 +221,7 @@ class _CardioPageState extends State<CardioPage> {
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 9),
                               child: Row(children: [
-                                const FmIcon(FmIcons.run, size: 16, color: C.muted),
+                                 FmIcon(FmIcons.run, size: 16, color: C.muted),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -239,7 +239,7 @@ class _CardioPageState extends State<CardioPage> {
                                 const SizedBox(width: 6),
                                 GestureDetector(
                                   onTap: () => setState(() => app.removeCardio(e)),
-                                  child: const FmIcon(FmIcons.close, size: 15, color: C.dim),
+                                  child:  FmIcon(FmIcons.close, size: 15, color: C.dim),
                                 ),
                               ]),
                             ),

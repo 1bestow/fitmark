@@ -17,6 +17,7 @@ import 'core/profile.dart';
 import 'core/tcard.dart';
 import 'core/reward.dart';
 import 'services/notif.dart';
+import 'ui/theme.dart' show defaultThemeId, palettes, themeNotifier;
 
 final app = AppState();
 
@@ -65,6 +66,8 @@ class AppState extends ChangeNotifier {
   int variant = 0;
   /// 首页样式：false=卡片版（当前），true=极简三线版（演示页样式）
   bool compactHome = false;
+  /// 主题 id：whiteOrange（默认）/ blackOrange / blueOrange / blackPurple
+  String themeId = defaultThemeId;
   int tab = 0; // 0 今日 1 计划 2 饮食 3 趋势 4 恢复
 
   // ---- 训练卡 ----
@@ -209,6 +212,9 @@ class AppState extends ChangeNotifier {
         energy = pe.Energy.values[(m['en'] as num?)?.toInt() ?? pe.Energy.normal.index];
     muscle = pe.Muscle.values[(m['mu'] as num?)?.toInt() ?? pe.Muscle.full.index];
         compactHome = m['ch'] == true;
+        final th = m['th'] as String?;
+        themeId = (th != null && palettes.containsKey(th)) ? th : defaultThemeId;
+        themeNotifier.value = themeId;
         for (final e in (m['cards'] as List? ?? [])) {
           try {
             final c = TrainingCard.fromJson(e, local: true);
@@ -328,6 +334,7 @@ class AppState extends ChangeNotifier {
         'bw': bodyweight, 'gw': goalWeight, 'min': minutes,
         'g': goal.index, 'e': equip.index, 'en': energy.index, 'mu': muscle.index,
         'ch': compactHome,
+        'th': themeId,
         'cards': cards.where((c) => !c.isBuiltin).map((c) => c.toStoreJson()).toList(),
         'ac': activeCardId,
         'cs': cardSince,
@@ -775,6 +782,14 @@ class AppState extends ChangeNotifier {
     persist();
   }
 
+  /// 切换主题：立即生效并持久化（themeNotifier 驱动 MaterialApp 与页面重建）
+  void setTheme(String id) {
+    if (!palettes.containsKey(id) || id == themeId) return;
+    themeId = id;
+    themeNotifier.value = id;
+    persist();
+  }
+
   void setFeedback(int index, {int? rpe, String? pain, String? note}) {    if (index < 0 || index >= workouts.length) return;
     workouts[index] = workouts[index].copyWith(rpe: rpe, pain: pain, note: note);
     persist();
@@ -1198,6 +1213,8 @@ class AppState extends ChangeNotifier {
     muscle = pe.Muscle.full;
     variant = 0;
     compactHome = false;
+    themeId = defaultThemeId;
+    themeNotifier.value = themeId;
     foods.clear();
     workouts.clear();
     weights.clear();

@@ -1,12 +1,12 @@
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../components.dart';
 import '../brand.dart' show FmTag, FmTagKind;
 import '../theme.dart';
 import '../../services/store.dart';
 import '../../state.dart';
 import '../../core/nutrition.dart';
-import 'ruler_field.dart';
 
 /// 右侧抽屉式设置：宽屏约半屏、手机满宽减去边距，不整屏覆盖。
 Future<void> showSettingsPanel(BuildContext context) {
@@ -14,10 +14,10 @@ Future<void> showSettingsPanel(BuildContext context) {
     context: context,
     barrierDismissible: true,
     barrierLabel: '设置',
-    barrierColor: const Color(0x99000000),
+    barrierColor: C.scrim,
     transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (_, _, _) {
-      final w = MediaQuery.of(context).size.width;
+    pageBuilder: (dialogContext, _, _) {
+      final w = MediaQuery.sizeOf(dialogContext).width;
       final panelW = w >= 900
           ? (w * 0.46).clamp(360.0, 560.0)
           : (w - 24).clamp(300.0, 560.0);
@@ -61,6 +61,22 @@ class _SettingsPanelState extends State<SettingsPanel> {
 
   bool reminder = true;
 
+  late final TextEditingController _ageC = TextEditingController(text: '${_age.round()}');
+  late final TextEditingController _htC = TextEditingController(text: '${_ht.round()}');
+  late final TextEditingController _bwC = TextEditingController(text: _bw.toStringAsFixed(1));
+  late final TextEditingController _gwC = TextEditingController(text: _gw.toStringAsFixed(1));
+
+  @override
+  void dispose() {
+    _ageC.dispose();
+    _htC.dispose();
+    _bwC.dispose();
+    _gwC.dispose();
+    super.dispose();
+  }
+
+  String _fmtKg(double v) => v.toStringAsFixed(1);
+
   void _apply() {
     final before = app.bodyweight;
     app.female = _female;
@@ -92,7 +108,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: C.err, foregroundColor: Colors.white),
+            style: FilledButton.styleFrom(backgroundColor: C.err, foregroundColor: C.onAccent),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('清空'),
           ),
@@ -111,6 +127,10 @@ class _SettingsPanelState extends State<SettingsPanel> {
       _act = 1;
       _loss = 0.5;
       _hadBw = false;
+      _ageC.text = '${_age.round()}';
+      _htC.text = '${_ht.round()}';
+      _bwC.text = _fmtKg(_bw);
+      _gwC.text = _fmtKg(_gw);
     });
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已清空，回到新用户状态')));
@@ -134,7 +154,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
           Container(
             height: 52,
             padding: const EdgeInsets.only(left: 16, right: 6),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: C.line)),
             ),
             child: Row(children: [
@@ -142,7 +162,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
               const Spacer(),
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded, size: 20, color: C.muted),
+                icon: Icon(Icons.close_rounded, size: 20, color: C.muted),
               ),
             ]),
           ),
@@ -162,58 +182,62 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       const SizedBox(width: 8),
                       _chip('女', _female, () => setState(() => _female = true)),
                     ]),
-                    const SizedBox(height: 8),
-                    if (!_hadBw)
-                      Text('还没填过体重：下面是默认起点，请按实际调整；保存后会记一条体重。',
+                    const SizedBox(height: 10),
+                    if (!_hadBw) ...[
+                      Text('还没填过体重：按实际填写即可；保存后会记一条体重。',
                           style: fs(10.5, color: C.dim, h: 1.4)),
-                    const SizedBox(height: 6),
-                    RulerField(
-                      label: '年龄',
-                      value: _age,
-                      min: 14,
-                      max: 85,
-                      step: 1,
-                      unit: '岁',
-                      decimals: 0,
-                      onChanged: (v) => setState(() => _age = v),
-                    ),
-                    const SizedBox(height: 12),
-                    RulerField(
-                      label: '身高',
-                      value: _ht,
-                      min: 140,
-                      max: 210,
-                      step: 1,
-                      unit: 'cm',
-                      decimals: 0,
-                      onChanged: (v) => setState(() => _ht = v),
-                    ),
-                    const SizedBox(height: 12),
-                    RulerField(
-                      label: '当前体重',
-                      value: _bw,
-                      min: 40,
-                      max: 160,
-                      step: 0.1,
-                      unit: 'kg',
-                      decimals: 1,
-                      onChanged: (v) => setState(() {
-                        final old = _bw;
-                        _bw = v;
-                        if ((_gw - old).abs() < 0.001) _gw = v;
-                      }),
-                    ),
-                    const SizedBox(height: 12),
-                    RulerField(
-                      label: '目标体重',
-                      value: _gw,
-                      min: 40,
-                      max: 120,
-                      step: 0.5,
-                      unit: 'kg',
-                      decimals: 1,
-                      onChanged: (v) => setState(() => _gw = v),
-                    ),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(
+                        child: _numField(
+                          label: '年龄',
+                          unit: '岁',
+                          controller: _ageC,
+                          onChanged: (v) => setState(() => _age = v.clamp(14, 85)),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _numField(
+                          label: '身高',
+                          unit: 'cm',
+                          controller: _htC,
+                          onChanged: (v) => setState(() => _ht = v.clamp(140, 210)),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 10),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(
+                        child: _numField(
+                          label: '当前体重',
+                          unit: 'kg',
+                          controller: _bwC,
+                          decimal: true,
+                          onChanged: (v) {
+                            final old = _bw;
+                            setState(() {
+                              _bw = v.clamp(40, 160);
+                              if ((_gw - old).abs() < 0.001) {
+                                _gw = _bw;
+                                _gwC.text = _fmtKg(_gw);
+                              }
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _numField(
+                          label: '目标体重',
+                          unit: 'kg',
+                          controller: _gwC,
+                          decimal: true,
+                          onChanged: (v) => setState(() => _gw = v.clamp(40, 120)),
+                        ),
+                      ),
+                    ]),
                   ]),
                 ),
                 const SizedBox(height: 14),
@@ -271,6 +295,20 @@ class _SettingsPanelState extends State<SettingsPanel> {
                   ]),
                 ),
                 const SizedBox(height: 14),
+                Text('主题', style: fs(11.5, color: C.muted, ls: 1.2)),
+                const SizedBox(height: 8),
+                FmCard(
+                  pad: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final p in palettes.values) _themeChip(p),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text('切换即时生效并保存。白橙为默认主题。',
+                        style: fs(11, color: C.dim, h: 1.5)),
+                  ]),
+                ),
+                const SizedBox(height: 14),
                 Text('界面样式', style: fs(11.5, color: C.muted, ls: 1.2)),
                 const SizedBox(height: 8),
                 FmCard(
@@ -295,7 +333,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       const Spacer(),
                       Switch(
                         value: reminder,
-                        activeThumbColor: C.ember,
+                        activeThumbColor: C.accent,
                         onChanged: (v) async {
                           setState(() => reminder = v);
                           if (v) {
@@ -311,7 +349,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
                         Platform.isWindows
                             ? 'Windows 端：系统通知在手机生效，桌面仅保留开关'
                             : (app.notifReady ? '通知已就绪' : '通知未就绪（首次启动会请求权限）'),
-                        style: fs(10.5, color: Platform.isWindows ? C.dim : (app.notifReady ? C.jade : C.dim))),
+                        style: fs(10.5, color: Platform.isWindows ? C.dim : (app.notifReady ? C.ok : C.dim))),
                   ]),
                 ),
                 const SizedBox(height: 14),
@@ -345,7 +383,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
                     Text('关于', style: fs(12.5, w: FontWeight.w600)),
                     const SizedBox(height: 8),
                     for (final t in [
-                      '刻练 FitMark · v0.12.0',
+                      '刻练 FitMark · v0.13.0',
                       '计划引擎、三线口径、恢复规则为离线纯函数',
                       '动线分析在 fitmark-motion（导入视频）',
                       '数据只存在本机；开源 MIT',
@@ -362,7 +400,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(top: BorderSide(color: C.line)),
             ),
             child: SizedBox(
@@ -370,8 +408,8 @@ class _SettingsPanelState extends State<SettingsPanel> {
               height: 46,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: C.ember,
-                  foregroundColor: const Color(0xFF1A0F07),
+                  backgroundColor: C.accent,
+                  foregroundColor: C.onAccent,
                 ),
                 onPressed: _apply,
                 child: Text('保存', style: fs(14, w: FontWeight.w700)),
@@ -388,14 +426,99 @@ class _SettingsPanelState extends State<SettingsPanel> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: on ? C.ember : C.card2,
+            color: on ? C.accent : C.card2,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: on ? C.ember : C.line),
+            border: Border.all(color: on ? C.accent : C.line),
           ),
           child: Text(label,
               style: fs(12,
                   w: FontWeight.w600,
-                  color: on ? const Color(0xFF1A0F07) : C.ink)),
+                  color: on ? C.onAccent : C.ink)),
         ),
       );
+
+  Widget _themeChip(AppPalette p) {
+    final on = palette.id == p.id;
+    return GestureDetector(
+      onTap: () {
+        app.setTheme(p.id);
+        setState(() {});
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: on ? C.accent.withValues(alpha: 0.14) : C.card2,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: on ? C.accent : C.line, width: on ? 1.4 : 1),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              color: p.bg,
+              shape: BoxShape.circle,
+              border: Border.all(color: p.line),
+            ),
+            child: Center(
+              child: Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
+              ),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(p.name,
+              style: fs(12, w: FontWeight.w600, color: on ? C.accent : C.ink)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _numField({
+    required String label,
+    required String unit,
+    required TextEditingController controller,
+    required ValueChanged<double> onChanged,
+    bool decimal = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: fs(11, color: C.dim)),
+        const SizedBox(height: 5),
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(decimal ? r'[0-9.]' : r'[0-9]')),
+          ],
+          textAlign: TextAlign.right,
+          style: fs(17, w: FontWeight.w700),
+          cursorColor: C.accent,
+          onChanged: (t) {
+            final v = double.tryParse(t.trim());
+            if (v != null) onChanged(v);
+          },
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+            filled: true,
+            fillColor: C.card2,
+            suffixText: unit,
+            suffixStyle: fs(11, color: C.dim),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: C.line),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: C.accent, width: 1.4),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

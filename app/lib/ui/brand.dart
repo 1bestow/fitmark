@@ -6,19 +6,19 @@ import 'icons.dart';
 /// 品牌标记：四根竖条，顶端严格共线（斜率 80/172 ≈ 24.9°），末格反白。
 /// 依据《刻练-标志使用规范》1024 基准等比缩放。
 class FmMark extends StatelessWidget {
-  const FmMark({super.key, this.size = 28, this.animated = false, this.progress = 1, this.nowColor = C.ink});
+  const FmMark({super.key, this.size = 28, this.animated = false, this.progress = 1, this.nowColor});
 
   final double size;
   /// 为 true 时按 progress 从基线生长（0..1）
   final bool animated;
   final double progress;
-  final Color nowColor;
+  final Color? nowColor;
 
   @override
   Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
-        child: CustomPaint(painter: _MarkPainter(animated ? progress : 1, nowColor)),
+        child: CustomPaint(painter: _MarkPainter(animated ? progress : 1, nowColor ?? C.ink)),
       );
 }
 
@@ -102,7 +102,7 @@ class FmCard extends StatelessWidget {
         boxShadow: elevated
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.34),
+                  color: C.shadow,
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -120,7 +120,7 @@ class FmCard extends StatelessWidget {
             child: IgnorePointer(
               child: Container(
                 height: 1,
-                decoration: const BoxDecoration(
+                decoration:  BoxDecoration(
                   gradient: LinearGradient(
                     colors: [Colors.transparent, C.cardEdgeHi, Colors.transparent],
                   ),
@@ -149,7 +149,7 @@ class CornerTicksPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     final p = Paint()
-      ..color = Colors.white.withValues(alpha: 0.16)
+      ..color = C.ink.withValues(alpha: 0.16)
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
     const inset = 7.0;
@@ -406,10 +406,10 @@ class AnimatedCount extends StatelessWidget {
 
 /// 勾选落款：描边从左到右画开
 class CheckDraw extends StatefulWidget {
-  const CheckDraw({super.key, this.size = 20, this.color = C.orange, this.replayKey});
+  const CheckDraw({super.key, this.size = 20, this.color, this.replayKey});
 
   final double size;
-  final Color color;
+  final Color? color;
   final Object? replayKey;
 
   @override
@@ -444,7 +444,7 @@ class _CheckDrawState extends State<CheckDraw> with SingleTickerProviderStateMix
         animation: _c,
         builder: (context, child) => CustomPaint(
           size: Size.square(widget.size),
-          painter: _CheckPainter(_c.value, widget.color),
+          painter: _CheckPainter(_c.value, widget.color ?? C.orange),
         ),
       );
 }
@@ -478,9 +478,9 @@ class _CheckPainter extends CustomPainter {
 
 /// 蓄力脉冲：训练中的呼吸点
 class PulseDot extends StatefulWidget {
-  const PulseDot({super.key, this.size = 10, this.color = C.orange});
+  const PulseDot({super.key, this.size = 10, this.color});
   final double size;
-  final Color color;
+  final Color? color;
 
   @override
   State<PulseDot> createState() => _PulseDotState();
@@ -501,7 +501,7 @@ class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin
         height: widget.size * 2.6,
         child: AnimatedBuilder(
           animation: _c,
-          builder: (context, child) => CustomPaint(painter: _PulsePainter(_c.value, widget.size, widget.color)),
+          builder: (context, child) => CustomPaint(painter: _PulsePainter(_c.value, widget.size, widget.color ?? C.orange)),
         ),
       );
 }

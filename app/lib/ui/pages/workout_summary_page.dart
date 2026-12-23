@@ -29,7 +29,7 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
   Widget build(BuildContext context) {
     final p = app.sessionPlan;
     if (p == null) {
-      return const Scaffold(backgroundColor: C.bg, body: SizedBox.shrink());
+      return  Scaffold(backgroundColor: C.bg, body: SizedBox.shrink());
     }
     final done = app.sessionDoneSets;
     final total = app.sessionTotal;
@@ -153,7 +153,7 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
                       side: BorderSide(color: C.line),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    icon: const FmIcon(FmIcons.plus, size: 14, color: C.ink),
+                    icon:  FmIcon(FmIcons.plus, size: 14, color: C.ink),
                     label: Text('加练一个动作', style: fs(13, w: FontWeight.w600)),
                   ),
                 ),
@@ -234,7 +234,7 @@ class _WorkoutSummaryPageState extends State<WorkoutSummaryPage> {
                   const Spacer(),
                   GestureDetector(
                     onTap: () => Navigator.pop(ctx),
-                    child: const FmIcon(FmIcons.close, size: 18, color: C.muted),
+                    child:  FmIcon(FmIcons.close, size: 18, color: C.muted),
                   ),
                 ]),
               ),

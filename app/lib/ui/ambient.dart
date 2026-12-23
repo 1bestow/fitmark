@@ -14,37 +14,43 @@ class AmbientBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = palette;
+    final dark = p.isDark;
     return Stack(
       children: [
-        const Positioned.fill(child: ColoredBox(color: C.bg)),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('assets/img/noise.png'),
-                  repeat: ImageRepeat.repeat,
-                  scale: 1.4,
+        Positioned.fill(child: ColoredBox(color: p.bg)),
+        if (p.noiseOpacity > 0)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: p.noiseOpacity,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    image: DecorationImage(
+                      image: AssetImage('assets/img/noise.png'),
+                      repeat: ImageRepeat.repeat,
+                      scale: 1.4,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         Positioned(
           top: -160,
           right: -140,
           child: IgnorePointer(
-            child: _Glow(size: 420, color: C.orange, alpha: 0.085),
+            child: _Glow(size: 420, color: p.glowA, alpha: dark ? 0.085 : 0.055),
           ),
         ),
         Positioned(
           bottom: -200,
           left: -160,
           child: IgnorePointer(
-            child: _Glow(size: 480, color: const Color(0xFF4C6FA8), alpha: 0.05),
+            child: _Glow(size: 480, color: p.glowB, alpha: dark ? 0.05 : 0.035),
           ),
         ),
-        const Positioned.fill(child: IgnorePointer(child: _DustField())),
+        if (dark) const Positioned.fill(child: IgnorePointer(child: _DustField())),
         Positioned.fill(child: child),
       ],
     );
@@ -110,9 +116,9 @@ class _DustPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     const tau = math.pi * 2;
-    const specs = [
+    final specs = [
       (0.14, 0.24, C.orange, 1.5),
-      (0.76, 0.18, Color(0xFF9DB4D6), 1.2),
+      (0.76, 0.18, palette.dust, 1.2),
       (0.58, 0.72, C.orange, 1.1),
     ];
     for (var i = 0; i < specs.length; i++) {
@@ -163,9 +169,9 @@ class GlowMark extends StatelessWidget {
 
 /// 带微弱外发光的状态点。
 class StatusDot extends StatelessWidget {
-  final Color color;
+  final Color? color;
   final double size;
-  const StatusDot({super.key, this.color = C.orange, this.size = 6});
+  const StatusDot({super.key, this.color, this.size = 6});
 
   @override
   Widget build(BuildContext context) {
@@ -174,9 +180,9 @@ class StatusDot extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color,
+        color: color ?? C.orange,
         boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.55), blurRadius: size * 2.4, spreadRadius: size * 0.25),
+          BoxShadow(color: (color ?? C.orange).withValues(alpha: 0.55), blurRadius: size * 2.4, spreadRadius: size * 0.25),
         ],
       ),
     );

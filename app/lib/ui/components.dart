@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'theme.dart';
@@ -72,9 +72,9 @@ class Chip2 extends StatelessWidget {
 /// 细横条：双段进度（已用 / 剩余）
 class MiniBar extends StatelessWidget {
   final double pct; // 0..1
-  final Color color;
+  final Color? color;
   final double h;
-  const MiniBar(this.pct, {super.key, this.color = C.amber, this.h = 4});
+  const MiniBar(this.pct, {super.key, this.color, this.h = 4});
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(99),
@@ -85,7 +85,7 @@ class MiniBar extends StatelessWidget {
             FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: pct.clamp(0, 1),
-              child: Container(color: color),
+              child: Container(color: color ?? C.amber),
             ),
           ]),
         ),
@@ -97,16 +97,16 @@ class Ring extends StatelessWidget {
   final double pct; // 0..1
   final String center;
   final String sub;
-  final Color color;
+  final Color? color;
   final double size;
-  const Ring(this.pct, {super.key, required this.center, required this.sub, this.color = C.amber, this.size = 116});
+  const Ring(this.pct, {super.key, required this.center, required this.sub, this.color, this.size = 116});
 
   @override
   Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
         child: CustomPaint(
-          painter: _RingPainter(pct.clamp(0, 1), color),
+          painter: _RingPainter(pct.clamp(0, 1), color ?? C.amber),
           child: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(center, style: num(size * 0.22)),
@@ -147,13 +147,13 @@ class _RingPainter extends CustomPainter {
 class Spark extends StatelessWidget {
   final List<double> values;
   final double height;
-  final Color color;
-  const Spark(this.values, {super.key, this.height = 120, this.color = C.amber});
+  final Color? color;
+  const Spark(this.values, {super.key, this.height = 120, this.color});
   @override
   Widget build(BuildContext context) => SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(painter: _SparkPainter(values, color)),
+        child: CustomPaint(painter: _SparkPainter(values, color ?? C.amber)),
       );
 }
 
@@ -295,8 +295,8 @@ class WeightCurve extends StatelessWidget {
   final List<double> values;
   final double goal;
   final double height;
-  final Color color;
-  const WeightCurve(this.values, {super.key, required this.goal, this.height = 46, this.color = C.orange});
+  final Color? color;
+  const WeightCurve(this.values, {super.key, required this.goal, this.height = 46, this.color});
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -306,7 +306,7 @@ class WeightCurve extends StatelessWidget {
           tween: Tween(begin: 0, end: 1),
           duration: M.dEnter,
           curve: M.ease,
-          builder: (_, t, __) => CustomPaint(painter: _WeightCurvePainter(values, goal, color, t)),
+          builder: (_, t, __) => CustomPaint(painter: _WeightCurvePainter(values, goal, color ?? C.orange, t)),
         ),
       );
 }

@@ -299,9 +299,9 @@ class _PlanPageState extends State<PlanPage> {
               ]),
             ),
             if (on)
-              const FmIcon(FmIcons.check, size: 16, color: C.orange, stroke: 2.2)
+               FmIcon(FmIcons.check, size: 16, color: C.orange, stroke: 2.2)
             else
-              const FmIcon(FmIcons.chevronRight, size: 16, color: C.dim),
+               FmIcon(FmIcons.chevronRight, size: 16, color: C.dim),
           ]),
         ),
       ),
@@ -342,7 +342,7 @@ class _PlanPageState extends State<PlanPage> {
           child: OutlinedButton(
             onPressed: () => setState(() => _step -= 1),
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: C.line),
+              side:  BorderSide(color: C.line),
               foregroundColor: C.muted,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(C.rBtn)),
               textStyle: fs(12.5, w: FontWeight.w600),
