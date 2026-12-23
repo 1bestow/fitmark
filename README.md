@@ -48,7 +48,9 @@ demo/index.html
 
 演示页之外，有一个可安装的原生客户端，一套代码出 Android 与 Windows。当前是第一版，视觉与交互按品牌规范重做过一轮。
 
-**下载**：[Releases → v0.13.0](https://github.com/1bestow/fitmark/releases/tag/v0.13.0)（Android APK，debug 签名，minSdk 23）。
+**下载**：[Releases → v0.13.0](https://github.com/1bestow/fitmark/releases/tag/v0.13.0)（Android APK，release 签名，minSdk 24）。
+
+> 自 v0.13.0 起 APK 改用独立的 release 签名（v2+v3）。如果你装过旧版 debug 签名版本，请先卸载旧版再安装这一个；以后升级沿用同一签名，可直接覆盖安装。
 
 | 今日 | 计划向导 | 生成的结果 |
 |---|---|---|
@@ -86,6 +88,7 @@ flutter build windows --release
 flutter build apk --release
 ```
 
+> 发布签名：keystore 放在 `app/android/app/`、`app/android/key.properties` 写 `storeFile/keyAlias/keyPassword/storePassword`（均在 `.gitignore` 里，不入库）；没有这两个文件时自动回退 debug 签名，clone 后仍可直接构建。
 > 字体用内置的 Noto Sans SC（`app/assets/fonts`，OFL），不依赖系统字体回退，因此中文在 Windows 与 Android 上字形一致。
 > 状态：Windows 版在 1920×1080 与 1266×713 两种窗口下逐页点过；Android 版在 MuMu 模拟器（Android 12，1600×900 横屏）验证过启动、首页、训练页与休息倒计时，真机完整流程仍待实测。
 
